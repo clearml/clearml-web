@@ -51,7 +51,7 @@
     (columnResized)="columnResized.emit($event)"
     (cardsCollapsedToggle)="cardsCollapsedChanged.emit()"
     >
-    <ng-template pTemplate="cardFilter">
+    <ng-template smTemplate="cardFilter">
       <sm-table-card-filter [options]="filtersOptions()"
         [value]="filtersValues()"
         [subValue]="filtersSubValues()[modelsTableColFields.TAGS]"
@@ -66,7 +66,7 @@
       ></sm-table-card-filter>
     </ng-template>
     <!--CHECKBOX TEMPLATE-->
-    <ng-template let-col pTemplate="checkbox">
+    <ng-template let-col smTemplate="checkbox">
 <!--      @if (!hideSelectAll) {-->
         <div class="d-flex align-items-center">
           @if (col.id === modelsTableColFields.SELECTED) {
@@ -93,7 +93,7 @@
 
     <!--SORT FILTER TEMPLATE-->
 
-    <ng-template let-col pTemplate="sort-filter">
+    <ng-template let-col smTemplate="sort-filter">
       <sm-table-filter-sort
         [column]="col"
         [value]="filtersValues()[col.id]"
@@ -115,11 +115,11 @@
 
     <ng-template let-col
       let-model="rowData"
-      pTemplate="body">
+      smTemplate="body">
       @switch (col.id) {
         @case (modelsTableColFields.NAME) {
           <div class="d-flex flex-row flex-nowrap ellipsis">
-            <div class="model-name" [smTooltip]="model.name" smShowTooltipIfEllipsis>{{model.name}}</div>
+            <div class="model-name" data-id="modelName" [smTooltip]="model.name" smShowTooltipIfEllipsis>{{model.name}}</div>
             @if (model?.system_tags?.includes('shared')) {
               <i class="al-icon al-ico-link sm ms-2"></i>
             }
@@ -129,17 +129,17 @@
           <sm-tag-list [tags]="model.tags" [sysTags]="getSysTags(model)"></sm-tag-list>
         }
         @case (modelsTableColFields.USER) {
-          <span class="ellipsis" [smTooltip]="model.user?.name ? model.user?.name : 'Unknown User'"
+          <span class="ellipsis" data-id="modelUser" [smTooltip]="model.user?.name ? model.user?.name : 'Unknown User'"
           smShowTooltipIfEllipsis>{{model.user?.name ? model.user?.name : 'Unknown User'}}</span>
         }
         @case (modelsTableColFields.PROJECT) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="model?.project?.name"
+          <span class="ellipsis" data-id="modelProject" smShowTooltipIfEllipsis [smTooltip]="model?.project?.name"
             >
             {{model?.project?.name}}
           </span>
         }
         @case (modelsTableColFields.TASK) {
-          <span class="ellipsis" [smTooltip]="model.task?.name"
+          <span class="ellipsis" data-id="modelTask" [smTooltip]="model.task?.name"
             smShowTooltipIfEllipsis>
             {{model.task?.name}}
           </span>
@@ -149,25 +149,26 @@
           [status]="model?.ready? 'published': 'created'"></sm-status-icon-label>
         }
         @case (modelsTableColFields.LAST_UPDATE) {
-          <span class="ellipsis"
+          <span class="ellipsis" data-id="modelLastUpdate"
           [smTooltip]="model.last_update | date : timeFormatString">{{model.last_update | timeAgo}}</span>
         }
         @case (modelsTableColFields.SELECTED) {
           <mat-checkbox #cb
+                        data-id="modelRowCheckbox"
                         smClickStopPropagation
                         [checked]="checkedModels() | isRowSelected:model"
                         (click)="rowSelectedChanged({ value: cb.checked, event: $event}, model)">
           </mat-checkbox>
         }
         @case (modelsTableColFields.COMMENT) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="model.comment">{{model.comment}}</span>
+          <span class="ellipsis" data-id="modelComment" smShowTooltipIfEllipsis [smTooltip]="model.comment">{{model.comment}}</span>
         }
         @default {
           @if (col.type==='metadata') {
             <span smShowTooltipIfEllipsis
             [smTooltip]="model | colGetter: col">{{model | colGetter: col}}</span>
           } @else {
-            <sm-hyper-param-metric-column [roundedMetricValue]="roundedMetricValues[col.id]"
+            <sm-hyper-param-metric-column [roundedMetricValue]="roundedMetricValues()[col.id]"
               [col]="col"
               [experiment]="model"
               (expandClicked)="columnsWidthChanged($event)">
@@ -177,7 +178,7 @@
       }
     </ng-template>
 
-    <ng-template let-model="rowData" let-selected="selected" pTemplate="card">
+    <ng-template let-model="rowData" let-selected="selected" smTemplate="card">
       <sm-table-card
         [selected]="selected"
         [cardName]="model.name"
@@ -210,6 +211,7 @@
         [showLabel]="!cardsCollapsed()">
       </sm-status-icon-label>
         <mat-checkbox #cb
+                      data-id="modelRowCheckbox"
                       smClickStopPropagation
                       [checked]="checkedModels() | isRowSelected:model"
                       [disableRipple]="true"
@@ -224,10 +226,10 @@
     <ng-template #compactCol>
       @if (!cardsCollapsed()) {
         <div animate.enter="enter" animate.leave="leaving" class="ellipsis compact-columns-data" [class.selected]="selected">
-          Updated {{model.last_update | timeAgo}} by {{model.user?.name || 'Unknown User'}}
+          <span data-id="modelCardSummary">Updated {{model.last_update | timeAgo}} by {{model.user?.name || 'Unknown User'}}
           @if (model.task) {
             <span class="dot">●</span>{{model.task.name}}
-          }
+          }</span>
         </div>
       }
     </ng-template>
@@ -236,10 +238,10 @@
 <ng-template #noDataTemplate let-noDataTop="noDataTop" let-minimizedView="minimizedView">
   @if (hasActiveFilters()) {
     <div class="no-output" [class.centered]="minimizedView" [style.top.px]="noDataTop">
-      <span>No matching results. <a class="link" (click)="clearTableFiltersAndSearch.emit(tableFilters())">Clear filters</a></span>
+      <span data-id="modelsNoResultsMessage">No matching results. <a class="link" data-id="clearFiltersLink" (click)="clearTableFiltersAndSearch.emit(tableFilters())">Clear filters</a></span>
     </div>
   } @else if (modelsUpdated) {
-    <div class="no-output" [class.centered]="minimizedView" [style.top.px]="noDataTop"><span>No data to show</span></div>
+    <div class="no-output" [class.centered]="minimizedView" [style.top.px]="noDataTop"><span data-id="modelsEmptyState">No data to show</span></div>
   }
 </ng-template>
 </div>

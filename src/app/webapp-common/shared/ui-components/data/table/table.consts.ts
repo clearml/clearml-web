@@ -17,6 +17,38 @@ export const TABLE_SORT_ORDER = {
   DESC: -1 as TableSortOrderEnum,
 };
 
+/**
+ * Sort and filter descriptors for `sm-table`.
+ *
+ * These were previously imported from `primeng/api` by ~74 files, including NgRx actions,
+ * reducers, selectors and the URL encoder in `shared/utils/tableParamEncode.ts` — which put a
+ * third-party table library's types into persisted application state and shareable URLs. They
+ * are declared here, shape-identical to the PrimeNG originals, so the table implementation can
+ * change without touching state or URL compatibility.
+ */
+export interface SortMeta {
+  field: string;
+  order: number;
+}
+
+/**
+ * Row expand / collapse payloads. Previously `TableRowExpandEvent` / `TableRowCollapseEvent`
+ * from `primeng/table`; declared locally with the same shape so consumer signatures are unchanged.
+ */
+export interface TableRowExpandEvent<T = {id?: string}> {
+  originalEvent?: Event;
+  data?: T;
+}
+
+export type TableRowCollapseEvent<T = {id?: string}> = TableRowExpandEvent<T>;
+
+export interface FilterMetadata {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- matches the original shape; filter values are heterogeneous (string[], number, Date range, …) and narrowing here would break ~50 call sites.
+  value?: any;
+  matchMode?: string;
+  operator?: string;
+}
+
 declare type FilterMatchModeEnum = 'startsWith' | 'contains' | 'endsWidth' | 'equals' | 'notEquals' | 'in';
 
 

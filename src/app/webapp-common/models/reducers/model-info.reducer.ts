@@ -1,3 +1,4 @@
+import {FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {
   modelExperimentsTableFilterChanged,
   modelsExperimentsTableClearAllFilters,
@@ -11,7 +12,6 @@ import {
 import {SelectedModel, TableModel} from '../shared/models.model';
 import {cloneDeep} from 'lodash-es';
 import {ITableExperiment} from '@common/experiments/shared/common-experiment-model.model';
-import {FilterMetadata} from 'primeng/api';
 import {createReducer, on} from '@ngrx/store';
 import {ScalarKeyEnum} from '~/business-logic/model/events/scalarKeyEnum';
 import {MetricsPlotEvent} from '~/business-logic/model/events/metricsPlotEvent';

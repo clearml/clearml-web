@@ -11,11 +11,12 @@
     @if (heightAboveLimit()) {
       <div
         class="label"
+        data-id="snippetErrorLabel"
         [class.mt-2]="missingSource()">
         {{missingSource() ? 'Source not available' : 'Unable to load image'}}
       </div>
     }
-    <div class="file-path w-100" [smTooltip]="baseFile()" smShowTooltipIfEllipsis>{{baseFile()}}</div>
+    <div class="file-path w-100" data-id="snippetFilePath" [smTooltip]="baseFile()" smShowTooltipIfEllipsis>{{baseFile()}}</div>
   </div>
   <div class="d-flex justify-content-between buttons-footer align-items-center">
     <div class="clickable-icon d-flex align-items-center justify-content-center pointer"
@@ -30,7 +31,7 @@
       smTooltip="Open Image"
       (click)="openImageClicked.emit()"
       >
-      <i class="al-icon sm-md al-ico-export"></i>
+      <i class="al-icon sm-md al-ico-export" data-id="openImageButton"></i>
     </div>
   </div>
 </div>

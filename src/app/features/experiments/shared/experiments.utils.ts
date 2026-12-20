@@ -1,8 +1,9 @@
 import {isExample} from '@common/shared/utils/shared-utils';
 import {ExperimentTagsEnum} from '~/features/experiments/shared/experiments.const';
+import {ITableExperiment} from '@common/experiments/shared/common-experiment-model.model';
 
 
-export function isDevelopment(entity): boolean {
+export function isDevelopment(entity: ITableExperiment): boolean {
   return false;
 }
 

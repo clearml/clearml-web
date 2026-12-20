@@ -1,4 +1,4 @@
-import {AfterViewInit, ComponentRef, Directive, ElementRef, Input, OnDestroy} from '@angular/core';
+import { AfterViewInit, ComponentRef, Directive, ElementRef, Input, OnDestroy, inject } from '@angular/core';
 import {DomService} from '@common/shared/services/dom-service.service';
 import {fromEvent, merge, Subscription} from 'rxjs';
 import {filter, take, tap} from 'rxjs/operators';
@@ -10,6 +10,10 @@ import {selectScaleFactor} from '@common/core/reducers/view.reducer';
   selector: '[appendComponentOnTopElement]',
   })
 export class AppendComponentOnTopElementDirective implements OnDestroy, AfterViewInit {
+  private hostElement = inject(ElementRef);
+  private domService = inject(DomService);
+  private store = inject(Store);
+
   private timer: number;
   @Input() set componentToAppend(componentToAppend: any) {
     this._componentToAppend = componentToAppend;
@@ -33,14 +37,14 @@ export class AppendComponentOnTopElementDirective implements OnDestroy, AfterVie
   }
 
   private scaleFactor = 1;
-  private _componentToAppend;
-  private _shouldAppendComponent;
+  private _componentToAppend: any;
+  private _shouldAppendComponent: boolean;
   private _init = false;
   private subscription: Subscription;
   private componentRef: ComponentRef<any>;
 
-  constructor(private hostElement: ElementRef, private domService: DomService, private store: Store) {
-    store.select(selectScaleFactor)
+  constructor() {
+    this.store.select(selectScaleFactor)
       .pipe(filter(s => !!s), take(1))
       .subscribe(scale => this.scaleFactor = scale / 100);
   }

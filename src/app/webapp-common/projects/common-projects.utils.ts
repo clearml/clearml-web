@@ -6,7 +6,7 @@ import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {isEqual} from 'lodash-es';
 
-export const getPipelineRequest = (nested, searchQuery, selectedProjectName, selectedProjectId): ProjectsGetAllExRequest => ({
+export const getPipelineRequest = (nested: boolean, searchQuery: any, selectedProjectName: any, selectedProjectId: any): ProjectsGetAllExRequest => ({
 
   ...(nested ? {
     children_type: ChildrenTypeEnum.Pipeline,
@@ -24,7 +24,7 @@ export const getPipelineRequest = (nested, searchQuery, selectedProjectName, sel
   stats_with_children: nested
 });
 
-export const getReportRequest = (nested, searchQuery, selectedProjectName, selectedProjectId): ProjectsGetAllExRequest => ({
+export const getReportRequest = (nested: boolean, searchQuery: any, selectedProjectName: any, selectedProjectId: any): ProjectsGetAllExRequest => ({
 
   children_type: ChildrenTypeEnum.Report,
   shallow_search: nested,

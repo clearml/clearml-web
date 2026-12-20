@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output, viewChild} from '@angular/core';
+import {Component, input, output, viewChild} from '@angular/core';
 import {MatMenuTrigger} from '@angular/material/menu';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {ClipboardModule} from 'ngx-clipboard';
@@ -8,7 +8,6 @@ import {ClickStopPropagationDirective} from '@common/shared/ui-components/direct
   selector: 'sm-id-badge',
   templateUrl: './id-badge.component.html',
   styleUrls: ['./id-badge.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TooltipDirective,
     ClipboardModule,

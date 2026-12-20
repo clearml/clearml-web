@@ -1,6 +1,6 @@
 import {InjectionToken} from '@angular/core';
 import {makeEnvironmentProviders} from '@angular/core';
-import {ActionReducer, provideState, StoreConfig} from '@ngrx/store';
+import {Action, ActionReducer, provideState, StoreConfig} from '@ngrx/store';
 import {provideEffects} from '@ngrx/effects';
 import {servingFeature, servingFeatureKey, State} from '@common/serving/serving.reducer';
 import {ServingEffects} from '@common/serving/serving.effects';
@@ -10,11 +10,11 @@ import {createUserPrefFeatureReducer} from '@common/core/meta-reducers/user-pref
 import {merge, pick} from 'lodash-es';
 import {commonProjectsProviders} from '@common/projects/common-projects.providers';
 
+// colsOrder / columnFilters / columnsWidth / tableSortFields are intentionally NOT synced here:
+// they are persisted per-tab by the serving container (see ServingComponent.preferencesKey /
+// hydrateTabPreferences) so the Inference and Service tabs keep independent column preferences
+// (DAG-19835). Only genuinely global keys remain shared.
 export const servingSyncedKeys = [
-  'tableSortFields',
-  'columnFilters',
-  'columnsWidth',
-  'colsOrder',
   'hiddenCharts'
 ];
 
@@ -27,7 +27,7 @@ const getInitState = (userPreferences: UserPreferences) => ({
   metaReducers: [
     (reducer: ActionReducer<State>) => {
       let onInit = true;
-      return (state, action) => {
+      return (state: State, action: Action) => {
         const nextState = reducer(state, action);
         if (onInit) {
           onInit = false;

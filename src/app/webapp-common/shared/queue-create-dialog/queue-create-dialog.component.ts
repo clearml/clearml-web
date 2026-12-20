@@ -1,11 +1,12 @@
 import * as createNewQueueActions from './queue-create-dialog.actions';
 import * as createQueueSelectors from './queue-create-dialog.reducer';
 
-import {ChangeDetectionStrategy, Component, DestroyRef, inject} from '@angular/core';
+import {Component, DestroyRef, inject} from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import {Store} from '@ngrx/store';
 import {CREATION_STATUS} from './queue-create-dialog.reducer';
 import {Queue} from '@common/workers-and-queues/actions/queues.actions';
+import {QueuesCreateRequest} from '~/business-logic/model/queues/queuesCreateRequest';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {DialogTemplateComponent} from '@common/shared/ui-components/overlay/dialog-template/dialog-template.component';
 import {
@@ -16,7 +17,6 @@ import {
   selector: 'sm-queue-create-dialog',
   templateUrl: './queue-create-dialog.component.html',
   styleUrls: ['./queue-create-dialog.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogTemplateComponent,
     CreateNewQueueFormComponent
@@ -51,11 +51,11 @@ export class QueueCreateDialogComponent {
     })
   }
 
-  public createQueue(queue) {
+  public createQueue(queue: Queue) {
     if (this.queue.id) {
       this.store.dispatch(createNewQueueActions.updateQueue({queue: {queue: this.queue.id, name: queue.name, display_name: queue.display_name}}));
     } else {
-      this.store.dispatch(createNewQueueActions.createNewQueue(queue));
+      this.store.dispatch(createNewQueueActions.createNewQueue(queue as unknown as QueuesCreateRequest));
     }
   }
 }

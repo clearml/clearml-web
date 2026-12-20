@@ -1,7 +1,6 @@
 import {Component, computed, effect, input, output, signal, viewChild} from '@angular/core';
 import {FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {Subscription} from 'rxjs';
-import {FilterMetadata} from 'primeng/api';
 import {ReplaceViaMapPipe} from '@common/shared/pipes/replaceViaMap';
 import {MatChipListbox, MatChipOption, MatChipRemove, MatChipRow} from '@angular/material/chips';
 import {TagsMenuComponent} from '@common/shared/ui-components/tags/tags-menu/tags-menu.component';
@@ -19,7 +18,7 @@ import {
   IOption
 } from '@common/shared/ui-components/inputs/select-autocomplete-for-template-forms/select-autocomplete-for-template-forms.component';
 import {sortByArr} from '@common/shared/pipes/show-selected-first.pipe';
-import {ColHeaderTypeEnum, ISmCol} from '@common/shared/ui-components/data/table/table.consts';
+import {ColHeaderTypeEnum, ISmCol, FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {EXPERIMENTS_TABLE_COL_FIELDS} from '~/features/experiments/shared/experiments.const';
 import {MatIconButton} from '@angular/material/button';
 
@@ -64,7 +63,7 @@ export class GlobalSearchFilterComponent {
   protected filterForm: FormGroup;
   tagMenuTrigger = viewChild<MatMenuTrigger>('tagsMenuTrigger');
   tagMenu = viewChild(TagsMenuComponent);
-  sortOptionsList(list: IOption[], values) {
+  sortOptionsList(list: IOption[], values: string[]) {
     return list.toSorted((a, b) =>
       sortByArr(a.value, b.value, [null,  ...(values || [])]));
   }
@@ -73,6 +72,7 @@ export class GlobalSearchFilterComponent {
     this.filterForm = this.fb.group({
       statusFilter: new FormControl([]),
       typeFilter: new FormControl([]),
+      categoryFilter: new FormControl([]),
       tagsFilter: new FormControl([]),
       userFilter: new FormControl([]),
     });
@@ -83,6 +83,7 @@ export class GlobalSearchFilterComponent {
       const currentFilters = this.filters();
       const statusValuesFromFilters = currentFilters['status']?.value;
       const typeValuesFromFilters = currentFilters['type']?.value;
+      const categoryValuesFromFilters = currentFilters['category']?.value;
       const usersValuesFromFilters = currentFilters['users']?.value;
 
       // Update statusFilter (which is now a FormControl)
@@ -118,6 +119,8 @@ export class GlobalSearchFilterComponent {
         this.typeFilter.setValue([], {emitEvent: false});
       }
 
+      this.categoryFilter.setValue(Array.isArray(categoryValuesFromFilters) ? categoryValuesFromFilters : [],
+        {emitEvent: false});
 
       // Update tagsFilter based on external filters
       const tagsFromFilters = currentFilters['tags']?.value; // These are expected to be string[]
@@ -141,6 +144,10 @@ export class GlobalSearchFilterComponent {
       this.filterChanged.emit({col: 'type', value: value});
     });
 
+    this.categoryFilter.valueChanges.subscribe(value => {
+      this.filterChanged.emit({col: 'category', value: value});
+    });
+
     this.tagsFilter.valueChanges.subscribe(value => {
       this.filterChanged.emit({col: 'tags', value: value});
     });
@@ -150,7 +157,7 @@ export class GlobalSearchFilterComponent {
     });
   }
 
-  setSearchTerm($event) {
+  setSearchTerm($event: any) {
     this.pageNumber.set(1);
     this.searchTerm = $event;
   }
@@ -182,6 +189,10 @@ export class GlobalSearchFilterComponent {
     return this.filterForm.get('typeFilter') as FormControl;
   }
 
+  get categoryFilter(): FormControl {
+    return this.filterForm.get('categoryFilter') as FormControl;
+  }
+
   get tagsFilter(): FormControl {
     return this.filterForm.get('tagsFilter') as FormControl;
   }
@@ -203,12 +214,17 @@ export class GlobalSearchFilterComponent {
   statusOptions = input(['created', 'in_progress', 'completed']);
   isFiltered = input<boolean>()
   typeOptions = input([]);
-  showUserFilter = input();
+  categoryOptions = input<string[]>([]);
+  showUserFilter = input<boolean>();
+  // Apps carry no tags, so the section is opt-out rather than always on.
+  showTagsFilter = input(true);
   statusOptionsLabels = input<Record<string, string>>();
   usersOptions = input<User[]>();
-  selectedUsers = computed(() => {
-    return this.filters()['users']?.value?.map(userId=> this.usersOptions().find(user=> user.id === userId));
-  });
+  // The option list can lag the selection (app owner names are resolved asynchronously,
+  // and a filter can arrive pre-set from the URL), so an unresolved id still gets a chip.
+  selectedUsers = computed(() =>
+    (this.filters()['users']?.value ?? []).map((userId: string) =>
+      this.usersOptions()?.find(user => user.id === userId) ?? {id: userId, name: 'Unknown user'} as User));
   usersOptionsLabels = computed(() => {
     return this.sortOptionsList(this.usersOptions()?.map(user => ({
       label: user.name ? user.name : 'Unknown User',
@@ -216,6 +232,11 @@ export class GlobalSearchFilterComponent {
       tooltip: ''
     })) ?? [],this.sortByUsersList() );
   });
+  // Only custom apps carry an owner, so on a workspace without any the menu could only ever
+  // open empty. Offer the section once there is somebody to pick - or already picked, so a
+  // filter restored from the URL stays removable while its names are still resolving.
+  protected showUsers = computed(() =>
+    this.showUserFilter() && (this.usersOptions()?.length > 0 || this.selectedUsers().length > 0));
   usersMenuChangedState= (open: boolean)=> {
     this.usersMenuOpen.set(open)
   }
@@ -241,11 +262,11 @@ export class GlobalSearchFilterComponent {
   }
 
   removeTag(removedTag: string) {
-    this.tagsFilter.setValue(this.tagsFilter.value.filter(tag => tag !== removedTag));
+    this.tagsFilter.setValue(this.tagsFilter.value.filter((tag: string) => tag !== removedTag));
   }
 
   removeSelectedUser(usedId: string){
-    this.userFilter.setValue(this.userFilter.value.filter(user => user !== usedId));
+    this.userFilter.setValue(this.userFilter.value.filter((user: string) => user !== usedId));
 
   }
 
@@ -262,7 +283,7 @@ export class GlobalSearchFilterComponent {
 
   protected readonly EXPERIMENTS_STATUS_LABELS = EXPERIMENTS_TYPE_LABELS;
 
-  usersFilterChanged(filterChangedEvent) {
+  usersFilterChanged(filterChangedEvent: {value: string[]; andFilter?: boolean}) {
     this.userFilter.setValue([...filterChangedEvent.value]);
   }
   usersSearchValueChanged(search: { value: string; loadMore?: boolean }) {

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {Component, inject, input, output} from '@angular/core';
 import {WorkerExt} from '@common/workers-and-queues/actions/workers.actions';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {
@@ -10,6 +10,7 @@ import {
 import {CopyClipboardComponent} from '@common/shared/ui-components/indicators/copy-clipboard/copy-clipboard.component';
 import {SimpleTableComponent} from '@common/shared/ui-components/data/simple-table/simple-table.component';
 import {RouterLink} from '@angular/router';
+import {KliqueViewNavigationService} from '~/shared/services/klique-view-navigation.service';
 import {MatTab, MatTabGroup} from '@angular/material/tabs';
 import {MatIconButton} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
@@ -20,7 +21,6 @@ import {DurationFormaterPipe} from '@common/shared/pipes/duration-formater.pipe'
   selector: 'sm-worker-info',
   templateUrl: './worker-info.component.html',
   styleUrls: ['./worker-info.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TooltipDirective,
     VerticalLabeledRowComponent,
@@ -37,6 +37,8 @@ import {DurationFormaterPipe} from '@common/shared/pipes/duration-formater.pipe'
   ]
 })
 export class WorkerInfoComponent {
+  private kliqueNav = inject(KliqueViewNavigationService);
+
   selectedWorker = input<WorkerExt>();
   deselectWorker = output();
 
@@ -45,4 +47,12 @@ export class WorkerInfoComponent {
     {header: 'NEXT TASK', class: ''},
     {header: 'IN QUEUE', class: ''},
   ];
+
+  openTaskLink(task: {id?: string; project?: {id?: string}}, event: MouseEvent) {
+    event.preventDefault();
+    if (!task?.id) {
+      return;
+    }
+    this.kliqueNav.navigate(['/projects', task.project?.id ?? '*', 'tasks', task.id], true);
+  }
 }

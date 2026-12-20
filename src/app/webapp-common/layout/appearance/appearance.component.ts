@@ -1,42 +1,39 @@
-import {Component, inject} from '@angular/core';
-import {FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {Component, inject, Signal} from '@angular/core';
+import {FormsModule} from '@angular/forms';
 import {MatListOption, MatSelectionList} from '@angular/material/list';
-import { DialogTemplateComponent } from '../../shared/ui-components/overlay/dialog-template/dialog-template.component';
-import { selectUserTheme } from '@common/core/reducers/view.reducer';
-import { Store } from '@ngrx/store';
-import { userThemeChanged } from '@common/core/actions/layout.actions';
+import {DialogTemplateComponent} from '../../shared/ui-components/overlay/dialog-template/dialog-template.component';
+import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {NgOptimizedImage} from '@angular/common';
-import {CdkTrapFocus} from '@angular/cdk/a11y';
 
-interface Themes {
+export interface AppearanceDialogData {
+  userTheme: Signal<'light' | 'dark' | 'system'>;
+  imgBasePath: string;
+}
+
+interface Theme {
   value: 'light' | 'dark' | 'system';
   name: string;
 }
 
 @Component({
-    selector: 'sm-appearance',
-    templateUrl: './appearance.component.html',
-    styleUrls: ['./appearance.component.scss'],
-    imports: [
-        DialogTemplateComponent,
-        NgOptimizedImage,
-        MatSelectionList,
-        MatListOption,
-        FormsModule,
-    ]
+  selector: 'sm-appearance',
+  templateUrl: './appearance.component.html',
+  styleUrls: ['./appearance.component.scss'],
+  imports: [
+    DialogTemplateComponent,
+    NgOptimizedImage,
+    MatSelectionList,
+    MatListOption,
+    FormsModule,
+  ]
 })
 export class AppearanceComponent {
-  themes: Themes[] = [
+  protected dialog = inject(MatDialogRef)
+  protected data: AppearanceDialogData = inject(MAT_DIALOG_DATA);
+
+  protected readonly themes: Theme[] = [
     {value: 'light', name: 'Light'},
     {value: 'dark', name: 'Dark'},
     {value: 'system', name: 'System'},
   ];
-  private store = inject(Store);
-  protected userTheme = this.store.selectSignal(selectUserTheme);
-
-
-  setUserTheme(theme: 'light' | 'dark' | 'system') {
-    this.store.dispatch(userThemeChanged({theme}));
-  }
-
 }

@@ -1,25 +1,18 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  EventEmitter,
-  Input,
-  Output,
-  Renderer2,
-  ViewChild
-} from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, Output, Renderer2, ViewChild, inject } from '@angular/core';
 import {MatIcon} from '@angular/material/icon';
 
 @Component({
     selector: 'al-drawer',
     templateUrl: './drawer.component.html',
     styleUrls: ['./drawer.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatIcon
     ]
 })
 export class DrawerComponent {
+  private renderer = inject(Renderer2);
+  private ref = inject(ElementRef);
+
 
   public closed              = false;
 
@@ -30,9 +23,6 @@ export class DrawerComponent {
   @ViewChild('drawerContainer', { static: true }) drawerContainer: ElementRef;
   @ViewChild('fixedWidth', { static: true }) fixedWidth: ElementRef;
   @ViewChild('closedLabel', { static: true }) closedLabel: ElementRef;
-
-  constructor(private renderer: Renderer2, private ref: ElementRef) {
-  }
 
   toggleDrawer() {
     if (!this.closed) {

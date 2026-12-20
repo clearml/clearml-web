@@ -18,6 +18,7 @@
       [class.pointer]="column().sortable"
       [smTooltip]="tooltip() ? column().header: undefined"
       class="ellipsis menu-button"
+      data-id="sortHeader"
       [class.active]="this.sortOrder()?.order || isFiltered()"
     >{{column().header}}</div>
     <sm-menu
@@ -71,6 +72,7 @@
                 [loading]="loading()"
                 (loadMore)="loadMore()"
                 class="mx-auto my-2"
+                data-id="loadMoreButton"
               ></sm-dots-load-more>
             }
             <div fixedOptions>
@@ -86,12 +88,13 @@
         }
       }
       @if (column().columnExplain && options()?.length) {
-        <div class="column-explanation">{{column().columnExplain}}</div>
+        <div class="column-explanation" data-id="columnExplainText">{{column().columnExplain}}</div>
       }
     </sm-menu>
   } @else {
     <div [smTooltip]="tooltip() ? column().header : undefined"
       class="menu-button pointer"
+      data-id="sortHeader"
       [class.active]="this.sortOrder()?.order"
       (click)="column().sortable && switchSortOrder($event)">{{column().header}}
     </div>

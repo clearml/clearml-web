@@ -6,22 +6,22 @@
       } @else {
         <div class="cred-row">
           <div class="label">Label</div>
-          <div class="value">{{newCredential?.label}}</div>
+          <div class="value" data-id="credentialLabelValue">{{newCredential?.label}}</div>
         </div>
       }
     }
     <div class="cred-row">
       <div class="label">Access key</div>
-      <div class="value">{{newCredential?.access_key}}</div>
+      <div class="value" data-id="credentialAccessKeyValue">{{newCredential?.access_key}}</div>
     </div>
     <div class="cred-row">
       <div class="label">Secret key</div>
-      <div class="value">{{newCredential?.secret_key}}</div>
+      <div class="value" data-id="credentialSecretKeyValue">{{newCredential?.secret_key}}</div>
     </div>
     @if (expirationEnabled()) {
       <div class="cred-row">
         <div class="label">Expiration</div>
-        <div class="value">{{newCredential?.expire ? (newCredential?.expire | date: timeFormatString) : 'Never'}}</div>
+        <div class="value" data-id="credentialExpirationValue">{{newCredential?.expire ? (newCredential?.expire | date: timeFormatString) : 'Never'}}</div>
       </div>
     }
 
@@ -29,19 +29,19 @@
   <div [class.mt-4]="serviceUserMode">
     @if (!serviceUserMode) {
       <mat-tab-group [(selectedIndex)]="selectedIndex" mat-stretch-tabs="false" mat-align-tabs="center">
-        <mat-tab label="LOCAL PYTHON" ></mat-tab>
-        <mat-tab label="JUPYTER NOTEBOOK" ></mat-tab>
+        <mat-tab label="LOCAL PYTHON" data-id="localPythonTab"></mat-tab>
+        <mat-tab label="JUPYTER NOTEBOOK" data-id="jupyterNotebookTab"></mat-tab>
       </mat-tab-group>
     }
     <div class="code-container" [class.jupyter]="isJupyter()">
       @if (!isJupyter()) {
         @if (serviceUserMode){
-          <div class="instructions mt-2 mb-2">Copy the below configuration to the ClearML Agents clearml.conf file</div>
+          <div class="instructions mt-2 mb-2">Copy the below configuration to the {{ configService.configuration().brandName }} Agents clearml.conf file</div>
         } @else {
           <div class="instructions mt-2 mb-2">Copy the below info for input to 'clearml-init' configuration request, or modify your existing clearml.conf</div>
         }
         <div class="mt-2 w-100 code">
-          <div class="content">
+          <div class="content" data-id="pythonConfigCode">
             <span class="variable">api</span> &#123;
             @if (credentialsComment) {
               <div class="ms-2">
@@ -86,9 +86,9 @@
       }
     </div>
   } @else {
-    <div class="instructions mt-2 mb-2">Add the below to your notebook to configure ClearML</div>
+    <div class="instructions mt-2 mb-2">Add the below to your notebook to configure {{ configService.configuration().brandName }}</div>
     <div class="code">
-      <div class="content">
+      <div class="content" data-id="jupyterConfigCode">
         <div>
           %env<span class="variable ms-2">CLEARML_WEB_HOST</span><span class="operation">=</span><span class="string">"{{WEB_SERVER_URL}}"</span>
         </div>
@@ -117,9 +117,9 @@
   }
 </div>
 <ng-template #jupyter>
-  <div class="instructions">Add the below to your notebook to configure ClearML</div>
+  <div class="instructions">Add the below to your notebook to configure {{ configService.configuration().brandName }}</div>
   <div class="code">
-    <div class="content" #jupyterCodeEl>{{jupyterCode}}</div>
+    <div class="content" #jupyterCodeEl data-id="jupyterCodeContent">{{jupyterCode}}</div>
     <sm-copy-clipboard
       [label]="''"
       [copyIcon]="'al-icon sm-md al-ico-copy-to-clipboard'"
@@ -131,8 +131,8 @@
 @if (!serviceUserMode && !expirationEnabled()) {
   <form (submit)="onUpdateLabel()">
     <mat-form-field appearance="outline" class="label-input no-bottom">
-      <input matInput [(ngModel)]="label" placeholder="Credentials label" name="credentials" [value]="newCredential?.label || ''">
+      <input matInput [(ngModel)]="label" placeholder="Credentials label" name="credentials" [value]="newCredential?.label || ''" data-id="credentialsLabelInput">
     </mat-form-field>
-    <button mat-stroked-button class="label-button" type="submit" [disabled]="label === newCredential?.label">UPDATE LABEL</button>
+    <button mat-stroked-button class="label-button" type="submit" [disabled]="label === newCredential?.label" data-id="updateLabelButton">UPDATE LABEL</button>
   </form>
 }

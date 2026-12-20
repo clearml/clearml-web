@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, inject, input, output} from '@angular/core';
+import {Component, computed, effect, inject, input, output} from '@angular/core';
 import {FormBuilder, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatDialogActions} from '@angular/material/dialog';
 import {MatButton} from '@angular/material/button';
@@ -17,7 +17,6 @@ export interface QueueFormData {
   selector: 'sm-create-new-queue-form',
   templateUrl: './create-new-queue-form.component.html',
   styleUrls: ['./create-new-queue-form.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatDialogActions,
     MatButton,

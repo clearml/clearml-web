@@ -40,6 +40,7 @@
       @if (chipCtrl.value && isNewName$() && allowAddingOptions()) {
         <mat-option
           class="item"
+          data-id="addItemOption"
           [value]="chipCtrl.value"
           (onSelectionChange)="addOption($event)"
 
@@ -48,7 +49,7 @@
         </mat-option>
       }
       @for (option of filteredItems(); track option.label) {
-        <mat-option [value]="option.value">
+        <mat-option data-id="autocompleteOption" [value]="option.value">
           {{option.label}}
         </mat-option>
       }

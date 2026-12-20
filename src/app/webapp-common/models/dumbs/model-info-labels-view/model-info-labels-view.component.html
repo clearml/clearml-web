@@ -26,18 +26,18 @@
                        required
                        matInput>
                 @if (parameterLabel.invalid && parameterLabel?.errors?.required) {
-                  <mat-error>
+                  <mat-error data-id="parameterLabelRequiredError">
                     Required
                   </mat-error>
                 }
               </mat-form-field>
               @if (labelsForm?.errors?.uniqueName) {
-                <mat-error class='outside-error'>
+                <mat-error class='outside-error' data-id="labelsUniqueError">
                   Labels must be unique.
                 </mat-error>
               }
               @if (labelsForm?.errors?.uniqueName2 && labelsForm?.errors?.uniqueName2[i]) {
-                <span class="outside-error">
+                <span class="outside-error" data-id="labelUniqueError">
                   Label must be unique.
                 </span>
               }
@@ -53,12 +53,12 @@
                        matInput
                        required>
                 @if (parameterKey.invalid && parameterKey?.errors?.required) {
-                  <mat-error>
+                  <mat-error data-id="parameterKeyRequiredError">
                     Required
                   </mat-error>
                 }
                 @if (parameterKey.invalid && parameterKey?.errors?.pattern) {
-                  <mat-error>
+                  <mat-error data-id="parameterKeyPatternError">
                     Only integers are allowed
                   </mat-error>
                 }
@@ -82,7 +82,7 @@
     <cdk-virtual-scroll-viewport itemSize="48" class="table">
       <div *cdkVirtualFor="let row of formData; trackBy: trackById" class="d-flex">
         @for (col of columns; track col.id) {
-          <div class="cell">{{ row[col.id] }}</div>
+          <div class="cell" data-id="labelTableValue">{{ $any(row)[col.id] }}</div>
         }
       </div>
     </cdk-virtual-scroll-viewport>

@@ -15,7 +15,7 @@
         @if (Number.isFinite(highlighted.percent)) {
           <div class="caption">
             <div>{{ highlighted.caption }}</div>
-            <div class="caption-value">({{ highlighted.value | humanizeResult:units() }})</div>
+            <div class="caption-value">({{ highlighted.valueFmt }})</div>
           </div>
           <div>{{ highlighted.percent }}%</div>
         }
@@ -49,7 +49,7 @@
       }
         {{ donutData().labels[$index] }}
         <span class="quantity" data-id="annotationCount">
-          ({{ slice | humanizeResult: units() }})
+          ({{ formattedValues()[$index] }})
         </span>
       </div>
     }

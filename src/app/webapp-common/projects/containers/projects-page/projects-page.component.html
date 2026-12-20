@@ -12,14 +12,18 @@
   (projectSettingsClicked)="openProjectSettings($event)"
 >
   <sm-projects-header
+    [showOtherHomesFilter]="true"
     (orderByChanged)="orderByChanged($event)"
     [tags]="projectsTags$ | ngrxPush"
     [sortByField]="projectsOrderBy$ | ngrxPush"
     [sortOrder]="projectsSortOrder$ | ngrxPush"
   >
-    <button mat-flat-button data-id="New Project" (click)="openProjectDialog('create')">
-      <mat-icon fontSet="al" fontIcon="al-ico-add"></mat-icon>
-      NEW PROJECT
-    </button>
+    <!-- nothing can be created under a Home project (DAG-20977) -->
+    @if (!isHomeProject(selectedProject)) {
+      <button mat-flat-button data-id="New Project" (click)="openProjectDialog('create')">
+        <mat-icon fontSet="al" fontIcon="al-ico-add"></mat-icon>
+        NEW PROJECT
+      </button>
+    }
   </sm-projects-header>
 </sm-projects-list>

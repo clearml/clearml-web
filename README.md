@@ -2,13 +2,13 @@
 
 ## Building the UI from source
 ### Prerequisite
-* Node 24 with pnpm@10
+* Node 18 with latest npm
 * use git to clone the project to your local machine 
 
 ### Build
 * `cd clearml-web` to the root of the project
-* run `pnpm install  --force --frozen-lockfile` to install required node modules
-* run `pnpm run build`
+* run `npm ci` to install required node modules
+* run `npm run build`
 
 
 ### Development

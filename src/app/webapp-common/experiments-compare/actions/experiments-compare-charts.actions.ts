@@ -39,7 +39,7 @@ export const setSelectedExperiments = createAction(
 
 export const setExperimentHistogram = createAction(
   EXPERIMENTS_COMPARE_METRICS_CHARTS_ + 'SET_EXPERIMENT_HISTOGRAM',
-  props<{payload; axisType: ScalarKeyEnum}>()
+  props<{payload: any; axisType: ScalarKeyEnum}>()
 );
 
 export const setAxisCache = createAction(

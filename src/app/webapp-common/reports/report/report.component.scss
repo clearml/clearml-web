@@ -38,20 +38,28 @@
 
   .content {
     padding: 3px 0 0 22px;
+    // The description tab (.hover-button) is placed against the report, not the viewport, which
+    // put it under the side nav once that grew a pinned drawer.
+    position: relative;
 
     mat-drawer-content {
       z-index: 2;
     }
 
+    // A maximized widget iframe (app.component.ts) is position: fixed, but this container is the stacking context
+    // it paints in, so the container itself must clear the side nav (z-index 550); CDK overlays (1000) stay above.
     mat-drawer-container.iframe-maximized {
-      z-index: 15;
+      z-index: 999;
     }
   }
 
   .hover-button {
     position: absolute;
-    left: 28px;
-    top: 192px;
+    // The button is rotated about its centre, so its 144x30 box shows as a 30x144 tab 57px
+    // ((144 - 30) / 2) right of where the box starts: this lands the tab on the content's
+    // 22px left padding, where the description textarea leaves room for it.
+    left: calc(22px - 57px);
+    top: 64px;
     width: 0;
     height: 0;
     z-index: 14;

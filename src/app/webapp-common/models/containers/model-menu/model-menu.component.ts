@@ -6,7 +6,9 @@ import {
   restoreSelectedModels
 } from '../../actions/models-menu.actions';
 import {htmlTextShort} from '@common/shared/utils/shared-utils';
-import {ICONS} from '@common/constants';
+import {ICONS, MESSAGES_SEVERITY} from '@common/constants';
+import {clickLinkSafely, UNSAFE_URL_MESSAGE} from '@common/shared/utils/safe-url';
+import {addMessage} from '@common/core/actions/layout.actions';
 import {MatDialog} from '@angular/material/dialog';
 import {AdminService} from '~/shared/services/admin.service';
 import {ConfirmDialogComponent} from '@common/shared/ui-components/overlay/confirm-dialog/confirm-dialog.component';
@@ -145,10 +147,9 @@ export class ModelMenuComponent extends BaseContextMenuComponent {
         map(({signed: signedUrl}) => signedUrl),
         take(1)
       ).subscribe(signed => {
-      const a = document.createElement('a') as HTMLAnchorElement;
-      a.target = '_blank';
-      a.href = signed;
-      a.click();
+      if (!clickLinkSafely(signed)) {
+        this.store.dispatch(addMessage(MESSAGES_SEVERITY.WARN, UNSAFE_URL_MESSAGE));
+      }
     });
   };
 

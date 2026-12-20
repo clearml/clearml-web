@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   contentChild,
   input,
@@ -16,7 +15,6 @@ import {MatIconButton} from '@angular/material/button';
     selector: 'sm-multi-line-tooltip',
     templateUrl: `./multi-line-tooltip.component.html`,
     styleUrls: ['./multi-line-tooltip.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatMenuModule,
     MatIcon,

@@ -1,8 +1,7 @@
 import {createAction, props} from '@ngrx/store';
 import {TableModel} from '../models/shared/models.model';
-import {ISmCol} from '../shared/ui-components/data/table/table.consts';
+import {ISmCol, SortMeta} from '../shared/ui-components/data/table/table.consts';
 import {ModelsViewModesEnum} from '../models/models.consts';
-import {SortMeta} from 'primeng/api';
 
 const SELECT_MODEL_PREFIX = '[select model]';
 

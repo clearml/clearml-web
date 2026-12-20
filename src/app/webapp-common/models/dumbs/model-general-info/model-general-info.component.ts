@@ -1,19 +1,22 @@
 import {
-  ChangeDetectionStrategy,
   Component,
-  EventEmitter,
+  computed,
+  effect,
   inject,
-  Input,
+  input,
   LOCALE_ID,
-  Output,
+  output,
   viewChild
 } from '@angular/core';
+import {computedPrevious} from 'ngxtension/computed-previous';
 import {get} from 'lodash-es';
 import {SelectedModel} from '../../shared/models.model';
 import {NA} from '~/app.constants';
 import {TAGS} from '@common/tasks/tasks.constants';
 import {formatDate} from '@angular/common';
-import {TIME_FORMAT_STRING} from '@common/constants';
+import {MESSAGES_SEVERITY, TIME_FORMAT_STRING} from '@common/constants';
+import {clickLinkSafely, UNSAFE_URL_MESSAGE} from '@common/shared/utils/safe-url';
+import {addMessage} from '@common/core/actions/layout.actions';
 import {Store} from '@ngrx/store';
 import {activateModelEdit, cancelModelEdit} from '../../actions/models-info.actions';
 import {AdminService} from '~/shared/services/admin.service';
@@ -27,12 +30,20 @@ import {RouterLink} from '@angular/router';
 import {MatIconButton} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {NAPipe} from '@common/shared/pipes/na.pipe';
+import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
+
+interface ModelGeneralInfoKpi {
+  label: string;
+  value: string;
+  downloadable?: boolean;
+  href?: string;
+  task?: string;
+}
 
 @Component({
   selector: 'sm-model-general-info',
   templateUrl: './model-general-info.component.html',
   styleUrls: ['./model-general-info.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     InlineEditComponent,
     CopyClipboardComponent,
@@ -42,7 +53,8 @@ import {NAPipe} from '@common/shared/pipes/na.pipe';
     MatIconModule,
     RouterLink,
     MatIconButton,
-    NAPipe
+    NAPipe,
+    TooltipDirective
   ]
 })
 export class ModelGeneralInfoComponent {
@@ -50,33 +62,24 @@ export class ModelGeneralInfoComponent {
   private adminService = inject(AdminService);
   private locale = inject(LOCALE_ID);
 
-  public kpis: { label: string; value: string; downloadable?: boolean; href?: string; task?: string }[];
-  private _model: SelectedModel;
-  public isLocalFile: boolean;
   protected description = viewChild(InlineEditComponent);
 
-  @Input() editable: boolean;
-  @Input() projectId: string;
+  editable = input<boolean>();
+  projectId = input<string>();
+  model = input<SelectedModel>();
+  commentChanged = output<string>();
 
-  @Input() set model(model: SelectedModel) {
-    if (this._model?.id !== model?.id) {
-      this.description().inlineCanceled();
-    }
-    this._model = model;
-    if (model) {
-      this.isLocalFile = this.adminService.isLocalFile(model.uri);
-      this.kpis = [
-        {label: 'CREATED AT', value: model.created ? (formatDate(model.created, TIME_FORMAT_STRING, this.locale)) : 'NA'},
-        {label: 'UPDATED AT', value: model.last_update ? (formatDate(model.last_update, TIME_FORMAT_STRING, this.locale)) : 'NA'},
-        {label: 'FRAMEWORK', value: model.framework || NA},
-        {label: 'STATUS', value: (model.ready !== undefined) ? (model.ready ? 'Published' : 'Draft') : NA},
-        {label: 'MODEL URL', value: model.uri || NA, downloadable: true},
-        {label: 'USER', value: get( model,'user.name', NA)},
-        {label: 'ARCHIVED', value: model && model.system_tags && model.system_tags.includes(TAGS.HIDDEN) ? 'Yes' : 'No'},
-        {label: 'PROJECT', value: get(model, 'project.name', NA)},
-      ];
-    } else {
-      this.kpis = [
+  private modelId = computed(() => this.model()?.id);
+  private previousModelId = computedPrevious(this.modelId);
+
+  protected isLocalFile = computed(() => this.adminService.isLocalFile(this.model()?.uri));
+
+  protected isValidModelUrl = computed(() => this.adminService.isValidUri(this.model()?.uri));
+
+  protected kpis = computed<ModelGeneralInfoKpi[]>(() => {
+    const model = this.model();
+    if (!model) {
+      return [
         {label: 'CREATED AT', value: '-'},
         {label: 'UPDATED AT', value: '-'},
         {label: 'FRAMEWORK', value: '-'},
@@ -87,23 +90,35 @@ export class ModelGeneralInfoComponent {
         {label: 'PROJECT', value: '-'},
       ];
     }
+    return [
+      {label: 'CREATED AT', value: model.created ? (formatDate(model.created, TIME_FORMAT_STRING, this.locale)) : 'NA'},
+      {label: 'UPDATED AT', value: model.last_update ? (formatDate(model.last_update, TIME_FORMAT_STRING, this.locale)) : 'NA'},
+      {label: 'FRAMEWORK', value: model.framework || NA},
+      {label: 'STATUS', value: (model.ready !== undefined) ? (model.ready ? 'Published' : 'Draft') : NA},
+      {label: 'MODEL URL', value: model.uri || NA, downloadable: true},
+      {label: 'USER', value: get(model, 'user.name', NA)},
+      {label: 'ARCHIVED', value: model.system_tags?.includes(TAGS.HIDDEN) ? 'Yes' : 'No'},
+      {label: 'PROJECT', value: get(model, 'project.name', NA)},
+    ];
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.previousModelId() !== this.modelId()) {
+        this.description().inlineCanceled();
+      }
+    });
   }
 
-  get model(): SelectedModel {
-    return this._model;
-  }
-
-  @Output() commentChanged = new EventEmitter<string>();
-
-  commentValueChanged(value) {
+  commentValueChanged(value: string) {
     this.commentChanged.emit(value);
   }
 
   public canShowModel() {
-    return !!this.model && !'Custom'.includes(this.model.framework);
+    return !!this.model() && !'Custom'.includes(this.model().framework);
   }
 
-  editExperimentComment(edit) {
+  editExperimentComment(edit: boolean) {
     edit && this.store.dispatch(activateModelEdit('ModelComment'));
   }
 
@@ -112,7 +127,7 @@ export class ModelGeneralInfoComponent {
   }
 
   downloadModelClicked() {
-    const url = this.model.uri;
+    const url = this.model().uri;
     this.store.dispatch(getSignedUrl({url}));
     this.store.select(selectSignedUrl(url))
       .pipe(
@@ -120,10 +135,9 @@ export class ModelGeneralInfoComponent {
         map(({signed: signedUrl}) => signedUrl),
         take(1)
       ).subscribe(signed => {
-      const a = document.createElement('a') as HTMLAnchorElement;
-      a.target = '_blank';
-      a.href = signed;
-      a.click();
+      if (!clickLinkSafely(signed)) {
+        this.store.dispatch(addMessage(MESSAGES_SEVERITY.WARN, UNSAFE_URL_MESSAGE));
+      }
     });
   }
 }

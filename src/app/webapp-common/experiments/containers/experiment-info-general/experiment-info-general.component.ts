@@ -1,4 +1,4 @@
-import {Component, ElementRef, viewChild, inject, ChangeDetectionStrategy, computed, effect} from '@angular/core';
+import {Component, ElementRef, viewChild, inject, computed, effect} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {
   selectExperimentInfoData,
@@ -17,7 +17,6 @@ import {RefreshService} from '@common/core/services/refresh.service';
   selector: 'sm-experiment-info-general',
   templateUrl: './experiment-info-general.component.html',
   styleUrls: ['./experiment-info-general.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ExperimentDetailsComponent
   ]
@@ -45,7 +44,7 @@ export class ExperimentInfoGeneralComponent {
     });
   }
 
-  commentChanged(comment) {
+  commentChanged(comment: string) {
     this.store.dispatch(experimentDetailsUpdated({id: this.selectedExperimentId(), changes: {comment}}));
   }
 }

@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed, DestroyRef,
   ElementRef,
@@ -29,7 +28,6 @@ import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/
   selector: 'sm-workers-graph',
   templateUrl: './workers-stats.component.html',
   styleUrls: ['./workers-stats.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatFormFieldModule,
     FormsModule,
@@ -54,13 +52,13 @@ export class WorkersStatsComponent {
     chart: this.chartData(),
     refreshChart: signal(!this.chartData())
   }))
-  public yAxisLabel = computed(() => this.activeWorker() ? this.yAxisLabels[this.currentParam()] : 'Count');
+  public yAxisLabel = computed(() => this.activeWorker() ? (this.yAxisLabels as Record<string, string>)[this.currentParam()] : 'Count');
 
   formatY = computed(() => {
     // Capture the dependencies
-    const unitType = this.activeWorker() && this.units[this.currentParam()];
+    const unitType = this.activeWorker() && (this.units as Record<string, string>)[this.currentParam()];
     // Return the actual formatting function
-    return (tick) => {
+    return (tick: number) => {
       const { humanizedValue, humanizedUnit } = humanizeUsage(unitType, tick);
       return `${humanizedValue} ${humanizedUnit}`;
     };
@@ -119,7 +117,7 @@ export class WorkersStatsComponent {
     const maxPoints = Math.min(0.8 * this.chartRef().nativeElement.clientWidth || 1000, 1000);
     this.store.dispatch(setStatsParams({timeFrame: event, param: this.currentParam(), maxPoints}));
   }
-  units = {
+  units: Record<string, string> = {
     memory_used: 'Byte',
     gpu_memory_used: 'Byte',
     'network_rx;network_tx': 'B/s'

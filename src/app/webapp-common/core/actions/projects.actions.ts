@@ -214,6 +214,15 @@ export const setShowHidden = createAction(
   props<{ show: boolean }>()
 );
 
+/**
+ * An admin's "Users' Home projects" choice on the projects page (DAG-20977): also list the other
+ * users' Homes. Only sent while users.get_current_user can_list_other_homes says it takes effect.
+ */
+export const setShowOtherHomes = createAction(
+  PROJECTS_PREFIX + 'set show other homes',
+  props<{ show: boolean }>()
+);
+
 export const setHideExamples = createAction(
   PROJECTS_PREFIX + 'set hide examples]',
   props<{ hide: boolean }>()

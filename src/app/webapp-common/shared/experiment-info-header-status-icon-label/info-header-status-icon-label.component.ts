@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {Component, input} from '@angular/core';
 import {EXPERIMENTS_STATUS_LABELS} from '~/features/experiments/shared/experiments.const';
 import {UpperCasePipe} from '@angular/common';
 
@@ -6,7 +6,6 @@ import {UpperCasePipe} from '@angular/common';
   selector: 'sm-info-header-status-icon-label',
   templateUrl: './info-header-status-icon-label.component.html',
   styleUrls: ['./info-header-status-icon-label.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     UpperCasePipe
   ]

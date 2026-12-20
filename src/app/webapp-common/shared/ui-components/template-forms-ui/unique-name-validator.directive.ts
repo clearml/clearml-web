@@ -1,7 +1,7 @@
 import {Directive, input } from '@angular/core';
 import {AbstractControl, NG_VALIDATORS, ValidationErrors, Validator, ValidatorFn} from '@angular/forms';
 
-export const uniqueNameValidator = (names, forbiddenPrefix?, valuePrefix?): ValidatorFn =>
+export const uniqueNameValidator = (names: string[], forbiddenPrefix?: string, valuePrefix?: string): ValidatorFn =>
   (control: AbstractControl): Record<string, any> | null => {
     const originValue = control.value?.label ?? control.value?.name ?? control.value;
     let value = originValue ? originValue.trim() : originValue;

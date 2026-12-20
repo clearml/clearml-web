@@ -19,7 +19,7 @@ export class AdminCredentialTableBaseDirective {
     this.dialog = inject(MatDialog);
   }
 
-  confirmPopUp(credential) {
+  confirmPopUp(credential: CredentialKey) {
     const confirmDialogRef: MatDialogRef<any, boolean> = this.dialog.open(ConfirmDialogComponent, {
       data: {
         title: 'Are you sure?',

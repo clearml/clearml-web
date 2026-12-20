@@ -1,26 +1,22 @@
-import {Injectable} from '@angular/core';
-import {TasksEditRequest} from '../../../../business-logic/model/tasks/tasksEditRequest';
-import {IExperimentInfo, ISelectedExperiment} from '../experiment-info.model';
+import {inject, Injectable} from '@angular/core';
+import {TasksEditRequest} from '~/business-logic/model/tasks/tasksEditRequest';
+import {IExperimentInfo} from '../experiment-info.model';
 import {IExecutionForm} from '../experiment-execution.model';
-import {Execution} from '../../../../business-logic/model/tasks/execution';
+import {Execution} from '~/business-logic/model/tasks/execution';
 import {isEqual} from 'lodash-es';
-import {CommonExperimentConverterService} from '../../../../webapp-common/experiments/shared/services/common-experiment-converter.service';
-import {IHyperParamsForm} from '../../../../webapp-common/experiments/shared/experiment-hyper-params.model';
-import {IExperimentModelInfo} from '../../../../webapp-common/experiments/shared/common-experiment-model.model';
+import {CommonExperimentConverterService} from '@common/experiments/shared/services/common-experiment-converter.service';
+import {IExperimentModelInfo} from '@common/experiments/shared/common-experiment-model.model';
 
 
 @Injectable()
 export class ExperimentConverterService {
-
-  constructor(private commonExperimentConverterService: CommonExperimentConverterService) {
-  }
-
+  private commonExperimentConverterService = inject(CommonExperimentConverterService);
 
   convertExperiment(experimentInfo: IExperimentInfo, selectedExperiment: IExperimentInfo, experimentInfoBeforeChange: IExperimentInfo): TasksEditRequest {
     const convertedExperiment                   = this.commonExperimentConverterService.convertCommonExperiment(experimentInfo, selectedExperiment, experimentInfoBeforeChange);
 
-    const executionInfoNoOutputDest             = {...experimentInfo.execution, output: {...experimentInfo.execution.output, destination: null}};
-    const executionInfoNoOutputDestBeforeChange = {...experimentInfoBeforeChange.execution, output: {...experimentInfoBeforeChange.execution.output, destination: null}};
+    const executionInfoNoOutputDest             = {...experimentInfo.execution, output: {...experimentInfo.execution.output, destination: null as string}};
+    const executionInfoNoOutputDestBeforeChange = {...experimentInfoBeforeChange.execution, output: {...experimentInfoBeforeChange.execution.output, destination: null as string}};
 
     if (!isEqual(executionInfoNoOutputDest, executionInfoNoOutputDestBeforeChange) ||
       !isEqual(experimentInfo.model, experimentInfoBeforeChange.model) ||

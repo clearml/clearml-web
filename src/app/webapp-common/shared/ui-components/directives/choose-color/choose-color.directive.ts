@@ -26,13 +26,13 @@ export class ChooseColorDirective {
   smChooseColor= input();
   defaultColor = computed(() => {
     if(typeof this.smChooseColor() === 'string') {
-      return  hexToRgb(this.smChooseColor());
+      return  hexToRgb(this.smChooseColor() as string);
     } else {
       return this.smChooseColor();
     }
   });
 
-  private defaultColorString = computed(() => colorToString(this.defaultColor()));
+  private defaultColorString = computed(() => colorToString(this.defaultColor() as string | number[]));
 
 
   public onMouseDown(event: MouseEvent): void {
@@ -43,7 +43,7 @@ export class ChooseColorDirective {
   public onClick(event: MouseEvent): void {
     const elementsWithClass = this.colorButtonClass() ? Array.from(this.el.nativeElement.querySelectorAll(this.colorButtonClass()!)): [];
     const matchingEl  = elementsWithClass.find(el => el === event.target);
-    const matchingRef = this.colorButtonRef()['nativeElement'] ?? this.colorButtonRef();
+    const matchingRef = (this.colorButtonRef() as unknown as Record<string, unknown>)['nativeElement'] ?? this.colorButtonRef();
 
     if (matchingEl || matchingRef === event.target) {
       event.stopPropagation();

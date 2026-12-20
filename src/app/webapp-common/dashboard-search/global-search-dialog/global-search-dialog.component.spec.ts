@@ -15,6 +15,9 @@ import {ApiServingService} from '~/business-logic/api-services/serving.service';
 import {ActivatedRoute} from '@angular/router';
 import {MatDialogRef} from '@angular/material/dialog';
 import {from} from 'rxjs';
+import {searchInitialState} from '@common/dashboard-search/dashboard-search.reducer';
+import {initRootProjects} from '@common/core/reducers/projects.reducer';
+import {initViewState} from '@common/core/reducers/view.reducer';
 
 describe('GlobalSearchDialogComponent', () => {
   let component: GlobalSearchDialogComponent;
@@ -35,7 +38,9 @@ describe('GlobalSearchDialogComponent', () => {
                 url: '',
               }
             },
-            search: {},
+            search: searchInitialState,
+            rootProjects: initRootProjects,
+            views: initViewState,
             users: {
               currentUser: {
                 id: '123'

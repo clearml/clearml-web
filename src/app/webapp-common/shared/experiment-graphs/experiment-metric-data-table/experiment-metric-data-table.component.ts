@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input, OnInit, output, signal} from '@angular/core';
+import {Component, computed, input, OnInit, output, signal, TrackByFunction} from '@angular/core';
 import {Task} from '~/business-logic/model/tasks/task';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {sortMetricsList} from '@common/tasks/tasks.utils';
@@ -9,7 +9,8 @@ import {
 } from '@common/shared/ui-components/data/selectable-grouped-filter-list/selectable-grouped-filter-list.component';
 import {MatFormField, MatSuffix} from '@angular/material/form-field';
 import {MatDrawer, MatDrawerContainer, MatDrawerContent} from '@angular/material/sidenav';
-import {TableModule} from 'primeng/table';
+import {MatTableModule} from '@angular/material/table';
+import {ScrollingModule} from '@angular/cdk/scrolling';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {
   ShowTooltipIfEllipsisDirective
@@ -39,7 +40,6 @@ interface tableRow {
     './experiment-metric-data-table.component.scss'
   ],
   templateUrl: './experiment-metric-data-table.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SelectableGroupedFilterListComponent,
     MatFormField,
@@ -47,7 +47,8 @@ interface tableRow {
     MatDrawerContainer,
     MatDrawer,
     MatDrawerContent,
-    TableModule,
+    MatTableModule,
+    ScrollingModule,
     ShowTooltipIfEllipsisDirective,
     TooltipDirective,
     ClickStopPropagationDirective,
@@ -84,9 +85,15 @@ export class ExperimentMetricDataTableComponent implements OnInit {
   public scrolled: boolean;
   public showFilterTooltip: boolean;
 
-  trackByFunction(index: number, item) {
+  trackByFunction(index: number, item: {id?: string; name?: string}) {
     return item?.id || item?.name || index;
   }
+
+  /**
+   * Row identity for the metric-values table. The old `rowTrackBy` looked for `id`/`name`, which
+   * `tableRow` never has, so it silently fell back to the index; metric + variant is the actual key.
+   */
+  protected trackRow: TrackByFunction<tableRow> = (_index, row) => `${row.metricId}${row.variantId}`;
 
   clear() {
     this.variantFilter.reset('');
@@ -141,7 +148,7 @@ export class ExperimentMetricDataTableComponent implements OnInit {
     if (!this.lastMetrics()) {
       return null;
     }
-    const metricVariantList = {};
+    const metricVariantList: Record<string, Record<string, unknown>> = {};
     sortMetricsList(Object.keys(this.lastMetrics() ?? {})).map((metricId) => Object.keys(this.lastMetrics()[metricId]).map(variantId => {
       const metric = this.lastMetrics()[metricId][variantId].metric;
       const variant = this.lastMetrics()[metricId][variantId].variant;
@@ -151,7 +158,7 @@ export class ExperimentMetricDataTableComponent implements OnInit {
         metricVariantList[metric] = {[variant]: {}};
       }
     }));
-    return metricVariantList;
+    return metricVariantList as GroupedList;
   });
 
   dataTableFiltered = computed<tableRow[]>(() => {
@@ -166,4 +173,11 @@ export class ExperimentMetricDataTableComponent implements OnInit {
   });
 
   colKeys = ['first', 'last', 'min', 'max', 'mean'];
+
+  /**
+   * The header row declares one fewer column than the body rows: its first cell carries
+   * `colspan="2"` to span the frozen metric + variant pair, the way PrimeNG's `[colSpan]` did.
+   */
+  protected headerColumns = ['filterHeader', ...this.colKeys];
+  protected bodyColumns = ['metric', 'variant', ...this.colKeys];
 }

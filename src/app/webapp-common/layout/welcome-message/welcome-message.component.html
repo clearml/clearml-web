@@ -1,6 +1,6 @@
 <sm-dialog-template [displayX]="true"
-  [header]="queue? 'NO WORKERS ASSIGNED TO QUEUE': (step() === 1 ? 'Welcome to ClearML' : (showTabs? 'CREATE NEW TASK' : 'GETTING STARTED'))"
-  [subHeader]="showTabs ? 'To create a new task you can either run your ML code instrumented with the ClearML SDK, or relaunch a previously run task by cloning it.' : ''"
+  [header]="queue? 'NO WORKERS ASSIGNED TO QUEUE': (step() === 1 ? 'Welcome to ' + brandName() : (showTabs? 'CREATE NEW TASK' : 'GETTING STARTED'))"
+  [subHeader]="showTabs ? 'To create a new task you can either run your ML code instrumented with the ' + brandName() + ' SDK, or relaunch a previously run task by cloning it.' : ''"
   (xClicked)="closeDialog()" [closeOnX]="false"
   [iconClass]="queue?'al-ico-queues': 'i-welcome-researcher'" xmlns="http://www.w3.org/1999/html">
 
@@ -13,6 +13,7 @@
           (click)="showSection(link)"
           (keyup)="showSection(link)"
           tabindex="1"
+          data-id="welcomeNavTab"
         >{{link}}</div>
       }
       <div
@@ -21,6 +22,7 @@
         (click)="showSection('videoTab')"
         (keyup)="showSection('videoTab')"
         tabindex="1"
+        data-id="welcomeVideoTab"
       >
         <i class="al-icon al-ico-video sm-md"></i>
       </div>
@@ -35,42 +37,44 @@
             <mat-icon fontSet="al" fontIcon="al-ico-card-example" class="xl foreground"></mat-icon>
             <span class="background"></span>
           </span>
-          <div class="mt-2">See the pre-loaded examples to quickly get familiar with ClearML’s various capabilities.</div>
+          <div class="mt-2">See the pre-loaded examples to quickly get familiar with {{brandName()}}’s various capabilities.</div>
         </div>
-        <div class="info">
-          <mat-icon fontSet="al" fontIcon="al-ico-help-outlined" class="xl"></mat-icon>
-          <div class="mt-2">Browse "Pro Tips" in the Help menu to jump start your work flow.</div>
-        </div>
+        @if (!kliqueView()) {
+          <div class="info">
+            <mat-icon fontSet="al" fontIcon="al-ico-help-outlined" class="xl"></mat-icon>
+            <div class="mt-2">Browse "Pro Tips" in the Help menu to jump start your work flow.</div>
+          </div>
+        }
         <div class="info">
           <mat-icon fontSet="al" fontIcon="al-ico-documentation" class="xl"></mat-icon>
-          <div class="mt-2">Check out the <a target="_blank" [href]="docsLink()">ClearML docs</a> for advanced information and in depth how-to’s.
+          <div class="mt-2">Check out the <a target="_blank" [href]="docsLink()" data-id="brandDocsLink">{{brandName()}} docs</a> for advanced information and in depth how-to’s.
         </div>
       </div>
     </div>
     <div class="separator"></div>
     <div class="d-flex justify-content-center">
-      <button mat-flat-button (click)="nextSteps($event)">GET STARTED</button>
+      <button mat-flat-button (click)="nextSteps($event)" data-id="getStartedButton">GET STARTED</button>
     </div>
   </div>
 } @else {
   <div class="steps-content">
     @if (queue) {
-      <div class="text">
-        {{entityName}} have been enqueued on the <b>{{queue?.display_name || queue?.name}}</b> queue, which is currently not serviced by any worker. They will remain in the 'pending' state until a ClearML worker services this queue.
+      <div class="text" data-id="queueEnqueuedMessage">
+        {{entityName}} have been enqueued on the <b>{{queue?.display_name || queue?.name}}</b> queue, which is currently not serviced by any worker. They will remain in the 'pending' state until a {{brandName()}} worker services this queue.
       </div>
     }
     @if (!currentLink || currentLink === links[0]) {
       @for (step of steps(); track step.id) {
         <div class="step-container">
-          <div class="step-header">{{step.header}}</div>
-          <div class="step">{{step.title}}</div>
-          @if (step.title==='2. Configure') {
+          <div class="step-header" data-id="stepHeader">{{step.header}}</div>
+          <div class="step" data-id="stepTitle">{{step.title}}</div>
+          @if (step.name === 'configure') {
             <mat-tab-group mat-stretch-tabs="false" mat-align-tabs="center" [(selectedIndex)]="target">
               <mat-tab label="LOCAL PYTHON" data-id="LocalPythonTab"></mat-tab>
               <mat-tab label="JUPYTER NOTEBOOK" data-id="JupyterNotebookTab"></mat-tab>
             </mat-tab-group>
           }
-          <div class="sub-note mt-2 mb-2">{{isJupyter() ? 'Set the ClearML environment for your notebook':'Run the ClearML setup script'}}</div>
+          <div class="sub-note mt-2 mb-2" data-id="stepSubNote">{{isJupyter() ? 'Set the ' + brandName() + ' environment for your notebook' : 'Run the ' + brandName() + ' setup script'}}</div>
           <div class="code">
             <div class="content" #stepCode>{{step.code}}</div>
             <sm-copy-clipboard
@@ -83,7 +87,7 @@
             <div class="sub-note"><mat-icon fontSet="al" fontIcon="al-ico-info-circle" class="me-1 sm"></mat-icon>
             @if ((isJupyter() && ((queue && $index === 2) || (!queue && $index === 1)))) {
               @if (accessKey()) {
-                Manage your API credentials in the <a class="ms-1" target="_blank" href="settings/workspace-configuration">workspace settings page</a>
+                Manage your API credentials in the <a class="ms-1" target="_blank" href="settings/workspace-configuration" data-id="workspaceSettingsLink">workspace settings page</a>
               } @else {
                 Fill in your API credentials (if you don’t have any, create new credentials)
               }
@@ -99,7 +103,7 @@
     }
     <div class="step-container cred-step" [class.jupyter]="isJupyter()" [class.first-step]="!credentialsCreated()" [class.has-ws]="community() && workspace.name" [class.has-label]="credentialsLabel">
       @if (!isJupyter()) {
-        <div class="sub-note" >Complete the clearml configuration information as prompted.</div>
+        <div class="sub-note" >Complete the {{brandName()}} configuration information as prompted.</div>
       }
       @if (!credentialsCreated()) {
         <button mat-flat-button class="my-2" data-id="New Credentials" (click)="createCredentials()">
@@ -130,10 +134,10 @@
               <span class="variable">credentials</span> &#123;
             </div>
             <div class="ms-4">
-              <span class="string">"access_key"</span><span class="operation mx-1">=</span><span class="string">"{{accessKey()}}"</span>
+              <span class="string">"access_key"</span><span class="operation mx-1">=</span><span class="string" data-id="accessKeyValue">"{{accessKey()}}"</span>
             </div>
             <div class="ms-4">
-              <span class="string">"secret_key"</span><span class="operation mx-1">=</span><span class="string">"{{secretKey()}}"</span>
+              <span class="string">"secret_key"</span><span class="operation mx-1">=</span><span class="string" data-id="secretKeyValue">"{{secretKey()}}"</span>
             </div>
             <div class="ms-2">
               &#125;
@@ -146,7 +150,7 @@
             [clipboardText]="getCopyConfig()"></sm-copy-clipboard>
         </div>
     @if (!showTabs) {
-      <div class="sub-note"><mat-icon fontSet="al" fontIcon="al-ico-info-circle" class="me-1 sm info"></mat-icon>Manage your API credentials in the<a class="ms-1" target="_blank" href="settings/workspace-configuration">workspace settings page</a></div>
+      <div class="sub-note"><mat-icon fontSet="al" fontIcon="al-ico-info-circle" class="me-1 sm info"></mat-icon>Manage your API credentials in the<a class="ms-1" target="_blank" href="settings/workspace-configuration" data-id="workspaceSettingsLink">workspace settings page</a></div>
     }
   </div>
 </div>
@@ -157,7 +161,7 @@
       @if (!showTabs) {
         <div class="step">3. Integrate</div>
       }
-      <div class="sub-note">Add ClearML to your code. For example:</div>
+      <div class="sub-note">Add {{brandName()}} to your code. For example:</div>
       <div class="code">
         @if (!showTabs) {
           <div class="content">
@@ -175,14 +179,14 @@
             <div>
               <span class="variable">import</span> matplotlib.pyplot <span class="variable">as</span> plt
             </div>
-            <div># Add the following two lines to your code, to have ClearML automatically log your task</div>
+            <div># Add the following two lines to your code, to have {{brandName()}} automatically log your task</div>
             <div>
               <span class="variable">from</span> clearml <span class="variable">import</span> Task
             </div>
             <div>task = Task.init(project_name=<span class="string">'My Project'</span>, task_name=<span class="string">'My Task'</span>)</div>
             <div># Create a plot using matplotlib, or you can also use plotly</div>
             <div><code>plt.scatter(np.random.rand(50), np.random.rand(50), c=np.random.rand(50), alpha=0.5)</code></div>
-            <div># Plot will be reported automatically to clearml</div>
+            <div># Plot will be reported automatically to {{brandName()}}</div>
             <div>plt.show()</div>
             <div># Report some scalars</div>
             <div>
@@ -235,7 +239,8 @@
 @if (queue) {
   <div class="text">
     <mat-checkbox [checked]="doNotShowAgain"
-                  (change)="doNotShowThisAgain($event.checked)">
+                  (change)="doNotShowThisAgain($event.checked)"
+                  data-id="dontShowAgainCheckbox">
       Don’t show again
     </mat-checkbox>
   </div>

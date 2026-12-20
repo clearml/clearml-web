@@ -13,8 +13,8 @@
         [startPosition]="cursorPosition"
       ></sm-code-editor>
       <div class="buttons justify-content-center">
-        <button mat-stroked-button (click)="closeScript()">CANCEL</button>
-        <button mat-flat-button (click)="updateScript(editor.aceCode)">OK</button>
+        <button mat-stroked-button data-id="cancelScriptEditButton" (click)="closeScript()">CANCEL</button>
+        <button mat-flat-button data-id="saveScriptEditButton" (click)="updateScript(editor.aceCode)">OK</button>
       </div>
     </div>
   } @else {
@@ -26,7 +26,7 @@
               <mat-label data-id="taskNameHeader">Task Name</mat-label>
               <input matInput placeholder="my task" formControlName="name" data-id="taskNameField">
               @if (codeFormGroup.controls.name.invalid) {
-                <mat-error>
+                <mat-error data-id="taskNameError">
                   @if (codeFormGroup.controls.name.errors?.required) {
                     Name is required
                   }
@@ -62,6 +62,7 @@
                 <mat-label>Repository URL</mat-label>
                 <input
                   matInput placeholder="git@github.com:clearml/clearml.git" formControlName="repo"
+                  data-id="repoUrlInput"
                   (focusout)="typeChange(codeFormGroup.controls.type.value)"
                 >
               </mat-form-field>
@@ -78,19 +79,19 @@
                   @case (gitTypes[0]) {
                     <mat-form-field appearance="outline">
                       <mat-label>Branch</mat-label>
-                      <input matInput placeholder="main" formControlName="branch">
+                      <input matInput placeholder="main" formControlName="branch" data-id="branchInput">
                     </mat-form-field>
                   }
                   @case (gitTypes[1]) {
                     <mat-form-field appearance="outline">
                       <mat-label>Commit</mat-label>
-                      <input matInput placeholder="d4f9424589f320ec503db873799f451582174d90" formControlName="commit">
+                      <input matInput placeholder="d4f9424589f320ec503db873799f451582174d90" formControlName="commit" data-id="commitInput">
                     </mat-form-field>
                   }
                   @case (gitTypes[2]) {
                     <mat-form-field appearance="outline">
                       <mat-label>Tag</mat-label>
-                      <input matInput placeholder="version-1" formControlName="tag">
+                      <input matInput placeholder="version-1" formControlName="tag" data-id="tagInput">
                     </mat-form-field>
                   }
                 }
@@ -101,7 +102,7 @@
           <section>
             <mat-form-field appearance="outline">
               <mat-label>Working Directory</mat-label>
-              <input matInput placeholder="src" formControlName="directory">
+              <input matInput placeholder="src" formControlName="directory" data-id="directoryInput">
             </mat-form-field>
             <mat-radio-group aria-label="Select Binary Type" formControlName="binaryType" class="d-block mt-4" (change)="binaryChanged($event.value)">
               <mat-radio-button value="python" data-id="pythonRadioButton">Python</mat-radio-button>
@@ -109,9 +110,9 @@
             </mat-radio-group>
             <mat-form-field appearance="outline">
               <mat-label>Binary</mat-label>
-              <input matInput [placeholder]="shell() ? '/bin/bash' : 'python3'" formControlName="binary">
+              <input matInput [placeholder]="shell() ? '/bin/bash' : 'python3'" formControlName="binary" data-id="binaryInput">
               @if (codeFormGroup.controls.binary.errors?.shellBinary) {
-                <mat-error>Please specify a valid shell binary</mat-error>
+                <mat-error data-id="shellBinaryError">Please specify a valid shell binary</mat-error>
               }
             </mat-form-field>
             <div class="d-flex git">
@@ -127,32 +128,32 @@
                 @case ('script') {
                   <mat-form-field appearance="outline">
                     <mat-label>Script</mat-label>
-                    <input matInput [placeholder]="shell() ? 'entry_point.sh' : 'entry_point.py'" formControlName="script">
+                    <input matInput [placeholder]="shell() ? 'entry_point.sh' : 'entry_point.py'" formControlName="script" data-id="scriptPathInput">
                   </mat-form-field>
                 }
                 @case ('module') {
                   <mat-form-field appearance="outline">
                     <mat-label>Module</mat-label>
-                    <input matInput placeholder="cmd" formControlName="script">
+                    <input matInput placeholder="cmd" formControlName="script" data-id="scriptPathInput">
                   </mat-form-field>
                 }
                 @case ('custom_code') {
                   <div class="w-100">
                     <mat-form-field appearance="outline">
                       <mat-label>File name</mat-label>
-                      <input matInput formControlName="script">
+                      <input matInput formControlName="script" data-id="scriptPathInput">
                       @if (!codeFormGroup.controls.uncommited.value) {
-                        <button matSuffix mat-button (click)="fileInput.click()">UPLOAD</button>
+                        <button matSuffix mat-button data-id="uploadFileButton" (click)="fileInput.click()">UPLOAD</button>
                       } @else {
-                        <button matSuffix mat-button (click)="clearFile()">CLEAR</button>
+                        <button matSuffix mat-button data-id="clearFileButton" (click)="clearFile()">CLEAR</button>
                       }
                     </mat-form-field>
                     <mat-form-field appearance="outline">
                       <mat-label>Content</mat-label>
-                      <textarea matInput formControlName="uncommited" [rows]="1" [readonly]="true"></textarea>
-                      <button matSuffix mat-button (click)="editScript()">EDIT</button>
+                      <textarea matInput formControlName="uncommited" data-id="scriptContentPreview" [rows]="1" [readonly]="true"></textarea>
+                      <button matSuffix mat-button data-id="editScriptButton" (click)="editScript()">EDIT</button>
                     </mat-form-field>
-                    <input class="hidden" #fileInput type="file" [accept]="shell() ? '.sh,.zsh,.bash' : '.py'" (change)="updateEntryFromFile($event)">
+                    <input class="hidden" #fileInput type="file" data-id="scriptFileInput" [accept]="shell() ? '.sh,.zsh,.bash' : '.py'" (change)="updateEntryFromFile($event)">
                   </div>
                 }
               }
@@ -162,15 +163,16 @@
             <!--        </div>-->
             @if (!shell()) {
               <div class="checkbox">
-                <mat-checkbox formControlName="taskInit">Add <code class="mx-0">Task.init</code> call</mat-checkbox>
+                <mat-checkbox formControlName="taskInit" data-id="taskInitCheckbox">Add <code class="mx-0">Task.init</code> call</mat-checkbox>
               </div>
             }
           </section>
         </form>
         <div class="buttons">
-          <button mat-stroked-button matStepperNext>NEXT</button>
+          <button mat-stroked-button data-id="codeStepNextButton" matStepperNext>NEXT</button>
           <ng-container *ngTemplateOutlet="saveButton"></ng-container>
           <button mat-flat-button class="tertiary-button"
+                  data-id="goToRunButton"
                   [disabled]="codeFormGroup.invalid || dockerFormGroup.invalid"
                   (click)="runStep.select()"
           >RUN</button>
@@ -183,26 +185,26 @@
                 <div [formGroupName]="$index" class="args-inputs">
                   <mat-form-field appearance="outline">
                     <mat-label>Key</mat-label>
-                    <input matInput (keydown.enter)="$event.preventDefault()" formControlName="key" required>
+                    <input matInput (keydown.enter)="$event.preventDefault()" formControlName="key" data-id="argKeyInput" required>
                   </mat-form-field>
                   <mat-form-field appearance="outline">
                     <mat-label>Value</mat-label>
-                    <input (keydown.enter)="$event.preventDefault()" matInput formControlName="value">
+                    <input (keydown.enter)="$event.preventDefault()" matInput formControlName="value" data-id="argValueInput">
                   </mat-form-field>
-                  <button mat-icon-button (click)="$event.preventDefault(); removeArg($index)">
+                  <button mat-icon-button data-id="removeArgButton" (click)="$event.preventDefault(); removeArg($index)">
                     <mat-icon fontSet="al" fontIcon="al-ico-trash"></mat-icon>
                   </button>
                 </div>
               }
             </section>
-            <button mat-button (click)="$event.preventDefault(); addArg()">
+            <button mat-button data-id="addArgButton" (click)="$event.preventDefault(); addArg()">
               <mat-icon fontSet="al" fontIcon="al-ico-plus"></mat-icon>
               Add argument
             </button>
           </form>
           <div class="buttons">
-            <button mat-stroked-button matStepperPrevious>BACK</button>
-            <button mat-stroked-button matStepperNext>NEXT</button>
+            <button mat-stroked-button data-id="argumentsStepBackButton" matStepperPrevious>BACK</button>
+            <button mat-stroked-button data-id="argumentsStepNextButton" matStepperNext>NEXT</button>
             <ng-container *ngTemplateOutlet="saveButton"></ng-container>
           </div>
         </mat-step>
@@ -213,7 +215,7 @@
           <section>
             <h6>Package Manager</h6>
             <div class="poetry">
-              <mat-checkbox formControlName="poetry" (change)="togglePoetry($event.checked)">Use Poetry</mat-checkbox>
+              <mat-checkbox formControlName="poetry" data-id="poetryCheckbox" (change)="togglePoetry($event.checked)">Use Poetry</mat-checkbox>
             </div>
             <h6 [class.disabled]="envFormGroup.controls.poetry.value">Use Existing Virtual Environment</h6>
             <div class="venv">
@@ -226,19 +228,19 @@
                               [class.position-absolute]="envFormGroup.controls.venvType.value === 'discover'"
               >
                 <mat-label>Preinstalled venv</mat-label>
-                <input matInput placeholder="clearml" formControlName="venv">
+                <input matInput placeholder="clearml" formControlName="venv" data-id="venvInput">
               </mat-form-field>
             </div>
             <h6 [class.disabled]="envFormGroup.controls.poetry.value">Additional Packages</h6>
             <mat-radio-group aria-label="Select Requirements Type" formControlName="requirements" class="mt-4">
-              <mat-radio-button value="skip">Skip</mat-radio-button>
-              <mat-radio-button value="text">Use <code class="mx-0">requirements.txt</code></mat-radio-button>
-              <mat-radio-button value="manual">Specify packages</mat-radio-button>
+              <mat-radio-button value="skip" data-id="skipRequirementsRadio">Skip</mat-radio-button>
+              <mat-radio-button value="text" data-id="requirementsFileRadio">Use <code class="mx-0">requirements.txt</code></mat-radio-button>
+              <mat-radio-button value="manual" data-id="specifyPackagesRadio">Specify packages</mat-radio-button>
             </mat-radio-group>
             @if (envFormGroup.controls.requirements.value === 'manual') {
               <mat-form-field appearance="outline">
                 <mat-label>Requirements</mat-label>
-                <textarea matInput formControlName="pip" class="terminal" rows="8" placeholder="e.g.
+                <textarea matInput formControlName="pip" data-id="requirementsTextarea" class="terminal" rows="8" placeholder="e.g.
 
 bokeh>=1.4.0
 clearml
@@ -254,26 +256,26 @@ numpy != 1.24.0 # https://github.com/numpy/numpy/issues/22826"></textarea>
               <div [formGroupName]="$index" class="args-inputs">
                 <mat-form-field appearance="outline">
                   <mat-label>Variable</mat-label>
-                  <input matInput (keydown.enter)="$event.preventDefault()" formControlName="key" required>
+                  <input matInput (keydown.enter)="$event.preventDefault()" formControlName="key" data-id="envVarKeyInput" required>
                 </mat-form-field>
                 <mat-form-field appearance="outline">
                   <mat-label>Value</mat-label>
-                  <input (keydown.enter)="$event.preventDefault()" matInput formControlName="value">
+                  <input (keydown.enter)="$event.preventDefault()" matInput formControlName="value" data-id="envVarValueInput">
                 </mat-form-field>
-                <button mat-icon-button (click)="$event.preventDefault(); vars.removeAt($index)">
+                <button mat-icon-button data-id="removeEnvVarButton" (click)="$event.preventDefault(); vars.removeAt($index)">
                   <mat-icon fontSet="al" fontIcon="al-ico-trash"></mat-icon>
                 </button>
               </div>
             }
           </section>
-          <button mat-button (click)="addVar()">
+          <button mat-button data-id="addEnvVarButton" (click)="addVar()">
             <mat-icon fontSet="al" fontIcon="al-ico-plus"></mat-icon>
             Add Variable
           </button>
         </form>
         <div class="buttons">
-          <button mat-stroked-button matStepperPrevious>BACK</button>
-          <button mat-stroked-button matStepperNext>NEXT</button>
+          <button mat-stroked-button data-id="environmentStepBackButton" matStepperPrevious>BACK</button>
+          <button mat-stroked-button data-id="environmentStepNextButton" matStepperNext>NEXT</button>
           <ng-container *ngTemplateOutlet="saveButton"></ng-container>
         </div>
       </mat-step>
@@ -281,20 +283,20 @@ numpy != 1.24.0 # https://github.com/numpy/numpy/issues/22826"></textarea>
         <form [formGroup]="dockerFormGroup" class="d-flex gap-3 flex-column pe-4">
           <mat-form-field appearance="outline">
             <mat-label>Image</mat-label>
-            <input matInput formControlName="image">
+            <input matInput formControlName="image" data-id="dockerImageInput">
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Arguments</mat-label>
-            <input matInput placeholder="-e env1=true" formControlName="args">
+            <input matInput placeholder="-e env1=true" formControlName="args" data-id="dockerArgsInput">
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Startup Script</mat-label>
-            <textarea matInput formControlName="script" class="terminal" rows="8"></textarea>
+            <textarea matInput formControlName="script" data-id="dockerStartupScriptTextarea" class="terminal" rows="8"></textarea>
           </mat-form-field>
         </form>
         <div class="buttons">
-          <button mat-stroked-button matStepperPrevious>BACK</button>
-          <button mat-stroked-button matStepperNext>NEXT</button>
+          <button mat-stroked-button data-id="containerStepBackButton" matStepperPrevious>BACK</button>
+          <button mat-stroked-button data-id="containerStepNextButton" matStepperNext>NEXT</button>
           <ng-container *ngTemplateOutlet="saveButton"></ng-container>
         </div>
       </mat-step>
@@ -313,10 +315,10 @@ numpy != 1.24.0 # https://github.com/numpy/numpy/issues/22826"></textarea>
               @if (!queueFormGroup.controls.queue.untouched && queueFormGroup.controls.queue.errors; as errors) {
                 <div class="extra-errors">
                   @if (errors?.required) {
-                  <mat-error>Please select queue.</mat-error>
+                  <mat-error data-id="queueRequiredError">Please select queue.</mat-error>
                 }
                 @if (errors?.notFoundInList) {
-                    <mat-error>Please select a queue from the list</mat-error>
+                    <mat-error data-id="queueNotFoundError">Please select a queue from the list</mat-error>
                   }
                 </div>
               }
@@ -326,16 +328,17 @@ numpy != 1.24.0 # https://github.com/numpy/numpy/issues/22826"></textarea>
           <section>
             <mat-form-field appearance="outline">
               <mat-label>Destination</mat-label>
-              <input matInput formControlName="output" placeHolder="s3://my_bucket/my_folder">
+              <input matInput formControlName="output" data-id="outputDestinationInput" placeHolder="s3://my_bucket/my_folder">
             </mat-form-field>
           </section>
         </form>
         <div class="buttons">
-          <button mat-stroked-button matStepperPrevious>BACK</button>
+          <button mat-stroked-button data-id="runStepBackButton" matStepperPrevious>BACK</button>
           <ng-container *ngTemplateOutlet="saveButton"></ng-container>
           <button
             mat-flat-button
             class="tertiary-button"
+            data-id="runButton"
             [disabled]="codeFormGroup.invalid || dockerFormGroup.invalid || queueFormGroup.invalid"
             (click)="close('run')"
           >RUN</button>
@@ -350,6 +353,7 @@ numpy != 1.24.0 # https://github.com/numpy/numpy/issues/22826"></textarea>
 
 <ng-template #saveButton>
   <button mat-flat-button
+          data-id="saveDraftButton"
           [disabled]="codeFormGroup.invalid || dockerFormGroup.invalid"
           (click)="close('save')"
   >SAVE AS DRAFT</button>

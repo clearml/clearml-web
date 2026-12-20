@@ -38,7 +38,7 @@
       (modelsSelectionChanged)="modelsSelectionChanged($event)"
       (modelSelectionChanged)="modelSelectionChanged($event)"
       (sortedChanged)="sortedChanged($event)"
-      (filterChanged)="filterChanged($event)"
+      (filterChanged)="filterChanged($any($event))"
       (filterSearchChanged)="filterSearchChanged($event)"
       (clearTableFiltersAndSearch)="clearTableFiltersAndSearchHandler()"
       (loadMoreModels)="getNextModels()"

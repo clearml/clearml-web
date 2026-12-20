@@ -30,7 +30,7 @@ import {
   ShowTooltipIfEllipsisDirective
 } from '@common/shared/ui-components/indicators/tooltip/show-tooltip-if-ellipsis.directive';
 import {MatButton, MatIconButton} from '@angular/material/button';
-import {PrimeTemplate} from 'primeng/api';
+import {SmTemplateDirective} from '@common/shared/ui-components/data/table/sm-template.directive';
 import {PushPipe} from '@ngrx/component';
 import {JsonIndentPipe} from '@common/experiments/dumb/experiment-execution-parameters/json-indent.pipe';
 
@@ -66,7 +66,7 @@ export interface ExecutionParameter {
     ShowTooltipIfEllipsisDirective,
     MatIconButton,
     MatButton,
-    PrimeTemplate,
+    SmTemplateDirective,
     PushPipe,
     JsonIndentPipe,
     MatSuffix
@@ -146,7 +146,7 @@ export class ExperimentExecutionParametersComponent implements OnChanges {
     });
   }
 
-  formNames(id) {
+  formNames(id: string) {
     return this.form().filter(parameter => parameter.id !== id).map(parameter => parameter.name);
   }
 
@@ -168,7 +168,7 @@ export class ExperimentExecutionParametersComponent implements OnChanges {
     }, 50);
   }
 
-  removeRow(index) {
+  removeRow(index: number) {
     this.form().splice(index, 1);
     this.hyperParameters().form.markAsDirty();
   }
@@ -198,7 +198,7 @@ export class ExperimentExecutionParametersComponent implements OnChanges {
     }
     if (changes?.searchedText) {
       let searchResultsCounter = 0;
-      const searchedIndexList = [];
+      const searchedIndexList: { index: number; col: string }[] = [];
       if (changes?.searchedText?.currentValue) {
         this.formData().forEach((parameter, index) => {
           if (parameter?.name.includes(changes.searchedText.currentValue)) {

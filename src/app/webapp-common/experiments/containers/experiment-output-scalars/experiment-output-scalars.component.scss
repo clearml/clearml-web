@@ -49,6 +49,10 @@ $list-width: 359px;
     }
   }
 
+  mat-drawer-container {
+    --mat-sidenav-scrim-color: transparent;
+  }
+
   sm-experiment-graphs {
     &.with-settings {
       height: calc(100% - 64px);

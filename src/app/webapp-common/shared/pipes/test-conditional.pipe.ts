@@ -1,29 +1,27 @@
 import {Pipe, PipeTransform} from '@angular/core';
 
+interface ConditionalModel {
+  groups: {defName: string; values: Record<string, unknown>}[];
+}
+
 @Pipe({
   name: 'testConditional',
   })
 export class TestConditionalPipe implements PipeTransform {
 
-  transform(form: any, groupedApplicationForm: [string, any[]][], conditional: {
+  transform(model: ConditionalModel, conditional: {
     op: string;
     entries: {
       name: string;
       value: string;
     }[];
-  }, groupIndex: number = 0): boolean {
-    const conditions = [];
-    const flatForm2Levels = groupedApplicationForm.reduce((acc, group) => {
-      group[1].forEach(groupInst => {
-        acc.push(groupInst.fields);
-      });
-      return acc;
-    }, []);
-    const flatForm1Level = flatForm2Levels.flat(1);
+  }, groupIndex = 0): boolean {
+    const conditions: boolean[] = [];
     conditional?.entries?.forEach(ent => {
-        const fieldVal = flatForm1Level.filter((field) => field.name === ent.name)[groupIndex].val;
+        const matches = model.groups.filter(group => ent.name in group.values).map(group => group.values[ent.name]);
+        const fieldVal = matches[groupIndex];
         const r = new RegExp(ent.value);
-        conditions.push(r.test(fieldVal));
+        conditions.push(r.test((fieldVal as string) ?? ''));
       }
     );
     if (conditional?.op === 'or') {

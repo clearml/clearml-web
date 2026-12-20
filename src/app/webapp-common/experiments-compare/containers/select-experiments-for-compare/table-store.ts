@@ -1,7 +1,6 @@
 import {signalStoreFeature, type, withComputed, withState} from '@ngrx/signals';
 import {eventGroup, on, withReducer} from '@ngrx/signals/events';
-import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
-import {FilterMetadata, SortMeta} from 'primeng/api';
+import {ISmCol, FilterMetadata, SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {ProjectsGetTaskParentsResponseParents} from '~/business-logic/model/projects/projectsGetTaskParentsResponseParents';
 import {INITIAL_EXPERIMENT_COLS_ORDER, INITIAL_EXPERIMENT_TABLE_COLS} from '@common/experiments/experiment.consts';
 import {decodeURIComponentSafe, TableFilter} from '@common/shared/utils/tableParamEncode';
@@ -158,7 +157,7 @@ export function withTableStore() {
           },
           colsOrder: {
             ...state.colsOrder,
-            [payload.projectId]: state.colsOrder[payload.projectId]?.filter(colId => colId !== columnId)
+            [payload.projectId]: (state.colsOrder as unknown as Record<string, string[]>)[payload.projectId]?.filter((colId: string) => colId !== columnId)
           }
         };
       }),
@@ -176,14 +175,14 @@ export function withTableStore() {
       on(tableEvents.setColsOrderForProject, ({payload}, state) => {
         const defaultHidden = Object.entries(experimentsViewInitialState.hiddenTableCols).filter(([, isHidden]) => isHidden).map(([col]) => col);
         const defaultColsOrder = INITIAL_EXPERIMENT_TABLE_COLS.map(col => col.id).filter(col => !defaultHidden.includes(col));
-        if (!state.colsOrder[payload.projectId] && isEqual(payload.cols, defaultColsOrder)) {
+        if (!(state.colsOrder as unknown as Record<string, string[]>)[payload.projectId] && isEqual(payload.cols, defaultColsOrder)) {
           return state;
         }
         return {...state, colsOrder: {...state.colsOrder, [payload.projectId]: payload.cols}};
       }),
       on(tableEvents.setNoMoreExperiments, ({payload}) => ({noMoreExperiments: payload.hasMore})),
       on(tableEvents.setParents, ({payload}) => ({parents: payload.parents})),
-      on(tableEvents.resetTablesFilterParentsOptions, () => ({parents: null})),
+      on(tableEvents.resetTablesFilterParentsOptions, () => ({parents: null as ProjectsGetTaskParentsResponseParents[]})),
       on(tableEvents.setTags, ({payload}) => ({tags: payload.tags})),
       on(tableEvents.addProjectsTag, ({payload}, state) => ({tags: Array.from(new Set(state.tags.concat(payload.tag))).sort()})),
       on(tableEvents.toggleColHidden, ({payload}, state) => {

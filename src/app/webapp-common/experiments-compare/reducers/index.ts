@@ -1,7 +1,7 @@
 import {ActionReducerMap, createSelector} from '@ngrx/store';
 import {ExperimentCompareDetailsState, experimentsCompareDetailsReducer} from './experiments-compare-details.reducer';
 import {ExperimentCompareSettings, experimentsCompareChartsReducer, GroupedHyperParams, IExperimentCompareChartsState, MetricOption} from './experiments-compare-charts.reducer';
-import {experimentsCompareMetricsValuesReducer, IExperimentCompareMetricsValuesState} from './experiments-compare-metrics-values.reducer';
+import {experimentsCompareMetricsValuesReducer, IExperimentCompareMetricsValuesState, MetricValuesChartData} from './experiments-compare-metrics-values.reducer';
 import {compareHeader, CompareHeaderState} from './compare-header.reducer';
 import {IExperimentDetail} from '~/features/experiments-compare/experiments-compare-models';
 import {ScalarKeyEnum} from '~/business-logic/model/events/scalarKeyEnum';
@@ -29,7 +29,7 @@ export const experimentsCompareReducers: ActionReducerMap<{
 };
 
 export const selectCompareIdsFromRoute = createSelector(selectRouterParams, params => params.ids);
-export const experimentsCompare = state => state.experimentsCompare;
+export const experimentsCompare = (state: Record<string, any>) => state.experimentsCompare;
 
 // Details
 export const selectExperimentsDetailsSection = createSelector(experimentsCompare, (state): ExperimentCompareDetailsState => state.details ?? {});
@@ -55,6 +55,7 @@ export const selectIsPipelines = createSelector(selectRouterConfig, (config): bo
 export const selectIsDatasets = createSelector(selectRouterConfig, (config): boolean => config?.[0] === 'datasets');
 export const selectHideIdenticalFields = createSelector(selectCompareHeader, state => state?.hideIdenticalRows);
 export const selectShowRowExtremes = createSelector(selectCompareHeader, state => state?.showRowExtremes);
+export const selectShowMetricValuesChart = createSelector(selectCompareHeader, state => state?.showMetricValuesChart);
 export const selectShowGlobalLegend = createSelector(selectCompareHeader, state => state?.showGlobalLegend);
 export const selectExperimentsUpdateTime = createSelector(selectCompareHeader, state => state ? state.experimentsUpdateTime : {});
 export const selectExportTable = createSelector(selectCompareHeader, state => state?.exportTable);
@@ -62,6 +63,7 @@ export const selectExportTable = createSelector(selectCompareHeader, state => st
 // Metric Values
 export const selectCompareMetricsValues = createSelector(experimentsCompare, (state): IExperimentCompareMetricsValuesState => state.metricsValues ?? {});
 export const selectCompareMetricsValuesExperiments = createSelector(selectCompareMetricsValues, state => state.experiments);
+export const selectMetricValuesChartData = createSelector(selectCompareMetricsValues, (state): MetricValuesChartData => state.chartData);
 
 // Charts
 export const selectCompareCharts = createSelector(experimentsCompare, (state): IExperimentCompareChartsState => state.charts ?? {});
@@ -113,13 +115,13 @@ export const selectCompareTasksScalarCharts = createSelector(
   (axisType, state) => {
     if (state?.metricsHistogramCharts?.metrics && (!axisType || axisType === ScalarKeyEnum.IsoTime)) {
       return {
-        metrics: Object.keys(state.metricsHistogramCharts.metrics).reduce((metricAcc, metricName) => {
+        metrics: Object.keys(state.metricsHistogramCharts.metrics).reduce<Record<string, any>>((metricAcc, metricName) => {
           const metric = state.metricsHistogramCharts.metrics[metricName];
-          metricAcc[metricName] = Object.keys(metric).reduce((groupAcc, groupName) => {
+          metricAcc[metricName] = Object.keys(metric).reduce<Record<string, any>>((groupAcc, groupName) => {
             const group = metric[groupName];
-            groupAcc[groupName] = Object.keys(group).reduce((graphAcc, graphName) => {
+            groupAcc[groupName] = Object.keys(group).reduce<Record<string, any>>((graphAcc, graphName) => {
               const graph = group[graphName];
-              graphAcc[graphName] = {...graph, x: graph.x.map(ts => new Date(ts))};
+              graphAcc[graphName] = {...graph, x: graph.x.map((ts: any) => new Date(ts))};
               return graphAcc;
             }, {});
             return groupAcc;

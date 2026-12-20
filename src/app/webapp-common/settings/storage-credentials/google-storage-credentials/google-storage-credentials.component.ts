@@ -58,16 +58,16 @@ export class GoogleStorageCredentialsComponent implements OnInit {
 
   addGoogleBucket(): void {
     this.googleBuckets.push(this.createGoogleBucket({}));
-    this.form.markAsDirty();
+    this.rootFormGroup.control.markAsDirty();
     this.cdr.detectChanges();
   }
 
   removeGoogleBucket(index: number): void {
     this.googleBuckets.removeAt(index);
-    this.form.markAsDirty();
+    this.rootFormGroup.control.markAsDirty();
   }
 
-  createGoogleBucket(data): FormGroup {
+  createGoogleBucket(data: {project?: string; bucket?: string; credentials_json?: string}): FormGroup {
     return this.fb.group({
       project: data.project,
       bucket: data.bucket,
@@ -84,24 +84,24 @@ export class GoogleStorageCredentialsComponent implements OnInit {
       .pipe(take(1))
       .subscribe(() => {
         if (index === undefined) {
-          this.form.markAsDirty();
+          this.rootFormGroup.control.markAsDirty();
           this.form.patchValue({credentials_json: ((reader.result as string))});
         } else {
           this.form.controls.buckets.controls[index].patchValue({credentials_json: ((reader.result as string))});
         }
-        this.form.markAsDirty();
+        this.rootFormGroup.control.markAsDirty();
         this.cdr.markForCheck();
       });
   }
 
   clearFile() {
     this.form.patchValue({credentials_json: ''})
-    this.form.markAsDirty();
+    this.rootFormGroup.control.markAsDirty();
     }
 
   clearBucketFile(index: number): void {
     this.form.controls.buckets.controls[index].patchValue({credentials_json: ''})
-    this.form.markAsDirty();
+    this.rootFormGroup.control.markAsDirty();
   }
 
   showFile(bucket: {bucket: string; data: string}) {
@@ -113,7 +113,7 @@ export class GoogleStorageCredentialsComponent implements OnInit {
     }
     this.dialog.open<EditJsonComponent, EditJsonData, string>(EditJsonComponent, {
       data: {
-        title: `Bucket ${bucket.bucket}`,
+        title: bucket.bucket === null ? 'Default credentials' : `Bucket ${bucket.bucket} credentials`,
         readOnly: true,
         format: 'json',
         textData

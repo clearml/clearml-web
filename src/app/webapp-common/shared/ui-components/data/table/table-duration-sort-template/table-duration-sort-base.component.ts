@@ -1,6 +1,7 @@
 import {ChangeDetectorRef, Component, EventEmitter, inject, Input, Output} from '@angular/core';
 import {getValueOrDefault, hasValue} from '../../../../utils/helpers.util';
 import {ErrorStateMatcher} from '@angular/material/core';
+import {FormControl} from '@angular/forms';
 
 export interface IDurationThan {
   checked: boolean;
@@ -27,7 +28,7 @@ const enum SERVER_POSITION {
 export class DataInputOutputHelper {
     static encodeToServerData(
                               data: { greaterThan: IDurationThan; lessThan: IDurationThan },
-                              prepareDataToServerFunction: (data) => string | number
+                              prepareDataToServerFunction: (data: null | string | number) => string | number
     ): Array<string | number | null> {
       let greaterThan = null;
       let lessThan = null;
@@ -50,7 +51,7 @@ export class DataInputOutputHelper {
   static decodeFromServerData(
     data: Array<string | number | null> | null = [],
     useOldValues?: {greaterThan?: IDurationThan; lessThan?: IDurationThan},
-    parseServerDataFunction?: (data) => number
+    parseServerDataFunction?: (data: null | string | number) => number
   ): {greaterThan: IDurationThan; lessThan: IDurationThan} {
     // no data from the store
     if(data.length === 0) {
@@ -207,7 +208,7 @@ export abstract class TableDurationSortBaseComponent {
 }
 
 export class ImmediateErrorStateMatcher implements ErrorStateMatcher {
-  isErrorState(control) {
+  isErrorState(control: FormControl | null) {
     return control && control.invalid; // will show error in every case when control is invalid. i.e. field will be red from the very beginning.
   }
 }

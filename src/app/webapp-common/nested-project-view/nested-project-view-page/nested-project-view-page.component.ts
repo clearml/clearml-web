@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input, output, signal, TemplateRef} from '@angular/core';
+import {Component, computed, input, output, signal, TemplateRef} from '@angular/core';
 import {Project} from '~/business-logic/model/projects/project';
 import {isExample} from '@common/shared/utils/shared-utils';
 import {ButtonToggleComponent} from '@common/shared/ui-components/inputs/button-toggle/button-toggle.component';
@@ -19,7 +19,6 @@ export enum ProjectTypeEnum {
   selector: 'sm-nested-project-view-page',
   templateUrl: './nested-project-view-page.component.html',
   styleUrls: ['./nested-project-view-page.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonToggleComponent,
     NestedCardComponent,

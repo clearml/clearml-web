@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -7,6 +6,7 @@ import {
   signal,
   viewChild
 } from '@angular/core';
+import {environment} from '../../../environments/environment';
 import {
   selectActiveParentsFilter,
   selectCompareSelectedMetrics,
@@ -41,7 +41,7 @@ import {
   selectSelectedProjectId,
   selectTagsFilterByProject
 } from '../core/reducers/projects.reducer';
-import {ColHeaderTypeEnum, ISmCol, TableSortOrderEnum} from '../shared/ui-components/data/table/table.consts';
+import {ColHeaderTypeEnum, ISmCol, TableSortOrderEnum, FilterMetadata, SortMeta} from '../shared/ui-components/data/table/table.consts';
 import {isEqual} from 'lodash-es';
 import {selectRouterParams} from '../core/reducers/router-reducer';
 import {debounceTime, distinctUntilChanged, filter, map, skip, switchMap, tap} from 'rxjs/operators';
@@ -71,12 +71,12 @@ import {groupHyperParams} from '../shared/utils/shared-utils';
 import {
   ProjectsGetTaskParentsResponseParents
 } from '~/business-logic/model/projects/projectsGetTaskParentsResponseParents';
-import {FilterMetadata, SortMeta} from 'primeng/api';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {ShowItemsFooterSelected} from '../shared/entity-page/footer-items/show-items-footer-selected';
 import {CompareFooterItem} from '../shared/entity-page/footer-items/compare-footer-item';
 import {DividerFooterItem} from '../shared/entity-page/footer-items/divider-footer-item';
 import {ArchiveFooterItem} from '../shared/entity-page/footer-items/archive-footer-item';
+import {ItemFooterModel} from '../shared/entity-page/footer-items/footer-items.models';
 import {SelectedTagsFooterItem} from '../shared/entity-page/footer-items/selected-tags-footer-item';
 import {DeleteFooterItem} from '../shared/entity-page/footer-items/delete-footer-item';
 import {ResetFooterItem} from '../shared/entity-page/footer-items/reset-footer-item';
@@ -128,7 +128,7 @@ import {selectMetricsLoading, selectSelectedExperiment} from '~/features/experim
 import {ProjectsGetUserNamesRequest} from '~/business-logic/model/projects/projectsGetUserNamesRequest';
 import {distinctParamsUntilChanged$} from '@common/projects/common-projects.utils';
 import {SplitAreaComponent, SplitComponent} from 'angular-split';
-import {RouterOutlet} from '@angular/router';
+import {RouterOutlet, Params} from '@angular/router';
 import {OverlayComponent} from '@common/shared/ui-components/overlay/overlay/overlay.component';
 import {ExperimentHeaderComponent} from '@common/experiments/dumb/experiment-header/experiment-header.component';
 import {EntityFooterComponent} from '@common/shared/entity-page/entity-footer/entity-footer.component';
@@ -143,7 +143,6 @@ import {concatLatestFrom} from '@ngrx/operators';
   selector: 'sm-common-experiments',
   templateUrl: './experiments.component.html',
   styleUrls: ['./experiments.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SplitComponent,
     SplitAreaComponent,
@@ -171,6 +170,8 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
   public singleRowContext: boolean;
   public firstExperiment: ITableExperiment;
   public menuBackdrop: boolean;
+  // Whether the last handled URL carried a `filter` param - its disappearance means the filters were cleared.
+  private filterInUrl = false;
   protected setTableModeAction = experimentsActions.setTableMode;
   private sortFields: SortMeta[];
 
@@ -204,21 +205,26 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
     map(hyperParams => groupHyperParams(hyperParams.filter(hp => hp.section !== 'properties' || hp.name !== 'version')))
   );
 
-  protected experiments$ = combineLatest([
-    this.store.select(selectExperimentsList)
-  ])
+  /**
+   * The project's rows exactly as the store holds them - `null` while a (re)load is pending.
+   * `experiments$` drops that `null` (the table keeps rendering while loading), which is why
+   * `selectExperimentFromUrl()` subscribes to *this* stream: it has to forget the previous
+   * project's array instead of auto-opening a row out of it (DAG-20231).
+   */
+  private experimentsOrNull$ = this.store.select(selectExperimentsList)
     .pipe(
-      filter(([experiments, ]) => experiments !== null),
       // lil hack for hiding archived task after they have been archived from task info or footer...
-      map(([experiments, ]) => filterArchivedExperiments(experiments, this.inArchivedMode()))
+      map(experiments => experiments === null ? null : filterArchivedExperiments(experiments, this.inArchivedMode()))
     );
+
+  protected experiments$ = this.experimentsOrNull$.pipe(filter(experiments => experiments !== null));
 
   protected filteredTableCols$ = this.store.select(selectFilteredTableCols);
 
 
   protected tableCols$ = this.filteredTableCols$.pipe(
     distinctUntilChanged((a, b) => isEqual(a, b)),
-    map(cols => cols.filter(col => !col.hidden))
+    map(cols => cols.filter((col: ISmCol) => !col.hidden))
   );
   override tableMode = this.store.selectSignal(selectTableMode);
   // .pipe(tap(tableMode => this.tableMode = tableMode));
@@ -287,6 +293,20 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
       this.store.select(selectCustomColumns)
     ]))
       .subscribe(([prevProjectId, projectId, params]) => {
+        if (projectId !== prevProjectId) {
+          // Project changed - including the first emission, where prevProjectId is null and the
+          // store may still hold a list fetched by a previous (already destroyed) page. Drop it, so
+          // the "auto open first task" logic in selectExperimentFromUrl() can never act on another
+          // project's rows (DAG-20231).
+          this.firstExperiment = null;
+          this.store.dispatch(experimentsActions.resetExperiments({}));
+          // Re-arm "auto open first task" for the new project. Every pass of
+          // selectExperimentFromUrl() consumes the flag (sets it back to false), so without this an
+          // earlier list emission on the *old* project (e.g. from a search) could have already used
+          // it up, and this switch would silently fall back to Table View instead of keeping Details
+          // View open on the new project's first task (DAG-20231, comment 83772).
+          this.shouldOpenDetails = this.tableMode() === 'info';
+        }
         if (projectId !== prevProjectId && Object.keys(params || {}).length === 0) {
           this.emptyUrlInit();
         } else {
@@ -313,10 +333,11 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
           if (params.filter != null) {
             const filters = decodeFilter(params.filter);
             this.store.dispatch(experimentsActions.setTableFilters({filters, projectId: this.selectedProjectId}));
-          } else {
-            if (params.order) {
-              this.store.dispatch(experimentsActions.setTableFilters({filters: [], projectId}));
-            }
+          } else if (params.order || (projectId === prevProjectId && this.filterInUrl)) {
+            // The filter param was just dropped from the URL: the last filter was cleared. Also when the
+            // URL never carried an order, e.g. the Home page's "View all" (`?filter=status:in_progress`)
+            // - otherwise the store keeps filtering by the cleared value (DAG-20971).
+            this.store.dispatch(experimentsActions.setTableFilters({filters: [], projectId}));
           }
           if (params.deep) {
             this.store.dispatch(setDeep({deep: true}));
@@ -324,6 +345,7 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
           this.store.dispatch(setProjectArchive({archive: params.archive === 'true'}));
           this.store.dispatch(experimentsActions.getExperiments());
         }
+        this.filterInUrl = params.filter != null;
       });
 
     this.createFooterItemsRunner();
@@ -396,7 +418,7 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
     ];
   }
 
-  onFooterHandler({emitValue, item}) {
+  onFooterHandler({emitValue, item}: {emitValue: boolean; item: ItemFooterModel}) {
     this.singleRowContext = false;
     window.setTimeout(() => {
       switch (item.id) {
@@ -407,7 +429,7 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
           this.compareExperiments();
           break;
         case MenuItems.archive:
-          this.contextMenu().restoreArchive(item.entitiesType);
+          this.contextMenu().restoreArchive((item as ArchiveFooterItem).entitiesType);
           break;
         case MenuItems.reset:
           this.contextMenu().resetPopup();
@@ -479,16 +501,19 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
   selectExperimentFromUrl() {
     combineLatest([
       this.store.select(selectRouterParams).pipe(map(params => this.getParamId(params))),
-      this.experiments$
+      this.experimentsOrNull$
     ])
       .pipe(
         takeUntilDestroyed(),
         debounceTime(0),
+        // `null` == "this project's rows aren't in yet". Decide nothing - `shouldOpenDetails` stays
+        // armed, so the first task of the *new* project opens as soon as it lands (DAG-20231).
+        filter(([, experiments]) => experiments !== null),
         concatLatestFrom(() => this.store.select(selectTableMode)),
         map(([[experimentId, experiments], mode]) => {
           this.firstExperiment = experiments?.[0];
           this.entities = experiments;
-          const experimentsIds = (this.route.snapshot.firstChild?.firstChild ?? this.route.snapshot.firstChild)?.params?.ids?.split(',').filter(id => !!id);
+          const experimentsIds = (this.route.snapshot.firstChild?.firstChild ?? this.route.snapshot.firstChild)?.params?.ids?.split(',').filter((id: string) => !!id);
           if (this.getTableModeFromURL() === 'compare' && experimentsIds?.length > 0 && this.checkedExperiments?.length === 0 && !this.previousSelectedIds) {
             this.store.dispatch(experimentsActions.getSelectedExperiments({ids: experimentsIds}));
           }
@@ -714,12 +739,12 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
     this.store.dispatch(experimentsActions.getProjectTypes({}));
   }
 
-  protected getParamId(params) {
+  protected getParamId(params: Params) {
     return params?.experimentId;
   }
 
   clearTableFiltersHandler(tableFilters: Record<string, FilterMetadata>, others?: Record<string, string>) {
-    const filters = Object.keys(tableFilters).map(col => ({col, value: []}));
+    const filters = Object.keys(tableFilters).map(col => ({col, value: [] as string[]}));
     this.store.dispatch(experimentsActions.setTableFilters({filters: [], projectId: this.selectedProjectId}));
     this.store.dispatch(experimentsActions.tableFilterChanged({filters, projectId: this.selectedProjectId,
       others: others || {}
@@ -738,7 +763,7 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
     this.contextMenu().openMenu({x, y});
   }
 
-  getSingleSelectedDisableAvailable(experiment): Record<string, CountAvailableAndIsDisableSelectedFiltered> {
+  getSingleSelectedDisableAvailable(experiment: ITableExperiment): Record<string, CountAvailableAndIsDisableSelectedFiltered> {
     return {
       [MenuItems.abort]: selectionDisabledAbort([experiment]),
       [MenuItems.abortAllChildren]: selectionDisabledAbortAllChildren([experiment]),
@@ -769,7 +794,7 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
       return Promise.resolve();
     } else if (mode === 'compare') {
       setTimeout(() => {
-        const experimentsIds = (this.route.snapshot.firstChild?.firstChild ?? this.route.snapshot.firstChild)?.params?.ids?.split(',').filter(id => !!id);
+        const experimentsIds = (this.route.snapshot.firstChild?.firstChild ?? this.route.snapshot.firstChild)?.params?.ids?.split(',').filter((id: string) => !!id);
         this.store.dispatch(experimentsActions.getSelectedExperiments({ids: experimentsIds}));
       })
       return this.compareView();
@@ -788,7 +813,7 @@ export class ExperimentsComponent extends BaseEntityPageComponent implements OnD
   }
 
   downloadTableAsCSV() {
-    this.table().table().downloadTableAsCSV(`ClearML ${this.selectedProject().id === '*' ? 'All' : this.selectedProject()?.basename?.substring(0, 60)} Experiments`);
+    this.table().table().downloadTableAsCSV(`${environment.brandName} ${this.selectedProject().id === '*' ? 'All' : this.selectedProject()?.basename?.substring(0, 60)} Experiments`);
   }
 
   downloadFullTableAsCSV() {

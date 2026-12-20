@@ -31,9 +31,9 @@ import {
 } from '@common/shared/entity-page/entity-delete/common-delete-dialog.component';
 import {cloneExtraToggles, EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {
-  autoRefreshExperimentInfo,
   deactivateEdit,
   experimentDetailsUpdated,
+  experimentUpdatedSuccessfully,
   exportTaskInfo,
   setExperiment
 } from '../../../actions/common-experiments-info.actions';
@@ -215,7 +215,7 @@ export class ExperimentMenuComponent extends BaseContextMenuComponent {
     selectQueueDialog.afterClosed().subscribe(res => {
       if (res && res.confirmed) {
         this.enqueueExperiment(res.queue, selectedExperiments);
-        this.blTaskService.setPreviouslyUsedQueue(res.queue);
+        this.blTaskService.setPreviouslyUsedQueue(res.queue as unknown as Parameters<typeof this.blTaskService.setPreviouslyUsedQueue>[0]);
       }
     });
   }
@@ -251,7 +251,7 @@ export class ExperimentMenuComponent extends BaseContextMenuComponent {
       .subscribe(() => this.dequeueExperiment(selectedExperiments));
   }
 
-  private enqueueExperiment(queue, selectedExperiments) {
+  private enqueueExperiment(queue: Queue, selectedExperiments: ISelectedExperiment[]) {
     this.store.dispatch(commonMenuActions.enqueueClicked({
       selectedEntities: selectedExperiments,
       queue,
@@ -259,7 +259,7 @@ export class ExperimentMenuComponent extends BaseContextMenuComponent {
     }));
   }
 
-  private dequeueExperiment(selectedExperiments) {
+  private dequeueExperiment(selectedExperiments: ISelectedExperiment[]) {
     this.store.dispatch(commonMenuActions.dequeueClicked({selectedEntities: selectedExperiments}));
   }
 
@@ -284,12 +284,17 @@ export class ExperimentMenuComponent extends BaseContextMenuComponent {
     });
     confirmDialogRef.afterClosed().subscribe((confirmed) => {
       if (confirmed) {
-        this.store.dispatch(resetOutput());
-        if (this.activateFromMenuButton() || !this.tableMode() &&
-          this.selectedExperiments().some(exp => exp.id === this.experiment().id)
-        ) {
-          this.store.dispatch(resetDebugImages());
-          this.store.dispatch(autoRefreshExperimentInfo({id: this.experiment().id}));
+        // The output panes (console / scalars / plots / debug samples) belong to whichever task
+        // the info panel is showing, and tasks.reset_many deletes that run's events - so they
+        // have to be dropped and re-read, but only when that task is one of the tasks actually
+        // being reset. Keyed off the shown task rather than `experiment()` (the right-clicked
+        // row): resetting another row must neither blank still-valid panes nor pull a different
+        // task's info into the panel (DAG-20264).
+        const shownExperiment = this.selectedExperiment() ?? this.experiment();
+        if (shownExperiment?.id && selectedExperiments.some(exp => exp.id === shownExperiment.id)) {
+          this.store.dispatch(resetOutput());
+          this.store.dispatch(resetDebugImages({fullReset: true}));
+          this.store.dispatch(experimentUpdatedSuccessfully({id: shownExperiment.id}));
         }
         this.store.dispatch(deactivateEdit());
       }
@@ -353,7 +358,7 @@ export class ExperimentMenuComponent extends BaseContextMenuComponent {
     });
   }
 
-  publishExperiment(selectedExperiments) {
+  publishExperiment(selectedExperiments: ISelectedExperiment[]) {
     this.store.dispatch(commonMenuActions.publishClicked({selectedEntities: selectedExperiments}));
   }
 
@@ -456,7 +461,7 @@ export class ExperimentMenuComponent extends BaseContextMenuComponent {
             [EntityTypeEnum.dataset]: 'datasets/simple',
             [EntityTypeEnum.controller]: 'pipelines'
           };
-          window.setTimeout(() => this.router.navigate([entityBaseRoute[entityType] || 'projects', this.projectId(), 'tasks'], {queryParamsHandling: 'preserve'}));
+          window.setTimeout(() => this.router.navigate([(entityBaseRoute as Record<string, string>)[entityType] || 'projects', this.projectId(), 'tasks'], {queryParamsHandling: 'preserve'}));
         }
         if (this.isCompare()) {
           window.setTimeout(() => this.router.navigate([{ids: []}], {

@@ -1,6 +1,6 @@
 <div class="overflow-container" #container>
   @if (isCommunity() && activeWorkspace && !workspaceNeutral()) {
-    <span class="workspace ellipsis" smShowTooltipIfEllipsis [smTooltip]="activeWorkspace.name">{{activeWorkspace.name}}</span>
+    <span class="workspace ellipsis" data-id="breadcrumbWorkspaceLabel" smShowTooltipIfEllipsis [smTooltip]="activeWorkspace.name">{{activeWorkspace.name}}</span>
     <i class="al-icon al-ico-slash"></i>
   }
 
@@ -11,8 +11,12 @@
           @if (breadcrumb.hidden) {
             <i class="al-icon al-ico-ghost sm me-1 align-ghost"></i>
           }
+          @if (breadcrumb.home) {
+            <i class="al-icon al-ico-home sm me-1 align-ghost" data-id="breadcrumbHomeIcon"></i>
+          }
           @if (breadcrumb.url && !(lastCrumb && lastGroup)) {
             <a class="crumb url"
+               data-id="breadcrumbLink"
                [class.first]="firstCrumb && firstGroup"
                [routerLink]="breadcrumb.url"
                [queryParams]="breadcrumb.urlParams"
@@ -20,29 +24,31 @@
             >
             {{breadcrumb.name}}</a>
             @if (breadcrumb.badge) {
-              <span class="badge" [smTooltip]="breadcrumb.badgeTooltip" customClass="break-line" [matTooltipShowDelay]="300">{{breadcrumb.badge}}</span>
+              <span class="badge" data-id="breadcrumbBadge" [smTooltip]="breadcrumb.badgeTooltip" customClass="break-line" [matTooltipShowDelay]="300">{{breadcrumb.badge}}</span>
             }
           } @else {
             <div #crumb class="crumb" [class.last]="lastGroup && lastCrumb" [class.first]="firstGroup && firstCrumb">
               @if (lastGroup && lastCrumb && breadcrumb.linkLast){
-                <a class="ellipsis name" [smTooltip]="breadcrumb.name" smShowTooltipIfEllipsis [routerLink]="breadcrumb.linkLast && breadcrumb.url"
+                <a class="ellipsis name" data-id="breadcrumbLastName" [smTooltip]="breadcrumb.name" smShowTooltipIfEllipsis [routerLink]="breadcrumb.linkLast && breadcrumb.url"
                    [queryParamsHandling]="breadcrumb.queryParamsHandling"
                 >{{breadcrumb.name}}{{breadcrumb.example ? ' (example)' : ''}}</a>
               } @else {
-                <div class="ellipsis name" [smTooltip]="breadcrumb.name" smShowTooltipIfEllipsis
+                <div class="ellipsis name" data-id="breadcrumbLastName" [smTooltip]="breadcrumb.name" smShowTooltipIfEllipsis
                 >{{breadcrumb.name}}{{breadcrumb.example ? ' (example)' : ''}}</div>
               }
 
               @if (breadcrumb.id) {
                 <sm-id-badge [short]="true" [id]="breadcrumb.id" (copied)="copyToClipboard()"></sm-id-badge>
               }
+              @if (breadcrumb.badge) {
+                <span class="badge" data-id="breadcrumbBadge" [smTooltip]="breadcrumb.badgeTooltip" customClass="break-line" [matTooltipShowDelay]="300"
+                      [matBadge]="breadcrumb.badgeWarn ? 1 : null" matBadgeSize="small" matBadgePosition="below after"
+                >@if (breadcrumb.badgeIcon) {
+                  <mat-icon fontSet="al" [fontIcon]="breadcrumb.badgeIcon"></mat-icon>
+                }{{breadcrumb.badge}}</span>
+              }
               @if (breadcrumb.tags?.length) {
                 <sm-tag-list [tags]="breadcrumb.tags"></sm-tag-list>
-              }
-              @if (breadcrumb.badge) {
-                <span class="badge" [smTooltip]="breadcrumb.badgeTooltip" customClass="break-line" [matTooltipShowDelay]="300"
-                      [matBadge]="breadcrumb.badgeWarn ? 1 : null" matBadgeSize="small" matBadgePosition="below after"
-                >{{breadcrumb.badge}}</span>
               }
             </div>
           }
@@ -86,6 +92,7 @@
     <div>
       <div
         #menuTrigger="matMenuTrigger"
+        data-id="shareViewButton"
         [matMenuTriggerFor]="shareModal"
         (menuOpened)="openShareModal()"
         >
@@ -97,17 +104,18 @@
         <div class="share-menu-container" smClickStopPropagation>
           <div class="d-flex align-items-center justify-content-between top">
             <div class="share-title">SHARE VIEW</div>
-            <button mat-icon-button (click)="menuTrigger.closeMenu()" smClickStopPropagation>
+            <button mat-icon-button data-id="closeShareMenuButton" (click)="menuTrigger.closeMenu()" smClickStopPropagation>
               <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
             </button>
           </div>
           <div class="copy-title">Copy the following URL to share this view with others</div>
 
           <div class="share-link-container" [class.hidden]="!(currentUrl)">
-            <div class="ellipsis share-link">
+            <div class="ellipsis share-link" data-id="shareLinkUrl">
             {{currentUrl}}</div>
             <div ngxClipboard
               smClickStopPropagation
+              data-id="copyShareLinkButton"
               [cbContent]="currentUrl"
               class="copy pointer"
               (cbOnSuccess)="copyToClipboardSuccess(); menuTrigger.closeMenu()">

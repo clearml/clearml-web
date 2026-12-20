@@ -1,25 +1,34 @@
-@if (notification.template) {
-  <ng-container [ngTemplateOutlet]="notification.template" [ngTemplateOutletContext]="{ notification: notification }">
+@if (notification().template) {
+  <ng-container [ngTemplateOutlet]="notification().template" [ngTemplateOutletContext]="{ notification: notification() }">
   </ng-container>
 } @else {
 
   <div class="notification-container">
     <div class="notifier__icon-type">
-      <mat-icon fontSet="al" [fontIcon]="icons[notification.type]"></mat-icon>
+      <mat-icon fontSet="al" [fontIcon]="$any(icons)[notification().type]"></mat-icon>
     </div>
     <div class="notifier__notification-message">
-      <div class="message">{{ notification.message }}</div>
-      @for (action of notification.actions; track action) {
-        <a href="" class="user-action" (click)="$event.preventDefault(); onActionClick(action)">{{action.name}}</a>
+      <div class="message" data-id="notificationMessage">{{ notification().message }}</div>
+      @for (action of notification().actions; track action) {
+        <a href="" class="user-action" data-id="notificationActionLink" (click)="$event.preventDefault(); onActionClick(action)">{{action.name}}</a>
       }
     </div>
 
     @if (config.behaviour.showDismissButton) {
       <div class="notifier__notification-button">
-        <button mat-icon-button title="Dismiss" (click)="onClickDismiss()">
+        <button mat-icon-button title="Dismiss" data-id="notificationDismissButton" (click)="onClickDismiss()">
           <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
         </button>
       </div>
     }
   </div>
+}
+
+@if (autoHideDurationMs()) {
+  <span
+    class="notifier__timer-bar"
+    [class.notifier__timer-bar--running]="timerBarRunning()"
+    [style.animation-duration.ms]="autoHideDurationMs()"
+    [style.animation-play-state]="timerBarPaused() ? 'paused' : 'running'"
+  ></span>
 }

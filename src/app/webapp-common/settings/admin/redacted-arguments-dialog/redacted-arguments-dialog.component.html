@@ -4,7 +4,7 @@
       <div class="d-flex align-items-center" >
         <mat-form-field appearance="outline" floatLabel="always" class="argument-input no-bottom">
           @if (control.errors?.required) {
-            <mat-error>Required</mat-error>
+            <mat-error data-id="requiredError">Required</mat-error>
           }
           <input type="text"
             matInput

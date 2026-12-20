@@ -30,4 +30,9 @@ export interface GetCurrentUserResponseUserObject {
      */
     preferences?: any;
     created_in_version?: string;
+    /**
+     * Whether projects.get_all_ex with include_other_homes lists the other users' Home projects for the
+     * caller (enterprise only, DAG-20977). The open server never sets it.
+     */
+    can_list_other_homes?: boolean;
 }

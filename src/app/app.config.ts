@@ -1,13 +1,10 @@
-import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer } from '@angular/core';
 import { provideRouter, withInMemoryScrolling, withRouterConfig } from '@angular/router';
 import { routes } from './app.routes';
 import { coreProviders} from './core/core.providers';
 import { experimentsProviders } from './features/experiments/shared/experiments.providers';
 import { dashboardSearchProviders } from './features/dashboard-search/dashboard-search.providers';
-import { NotifierModule } from '@common/angular-notifier';
-import {provideCharts, withDefaultRegisterables} from 'ng2-charts';
-import {providePrimeNG} from 'primeng/config';
-import { cmlPreset } from '@common/styles/prime.preset';
+import { provideNotifier } from '@common/angular-notifier';
 import {UserPreferences} from '@common/user-preferences';
 import {ColorHashService} from '@common/shared/services/color-hash/color-hash.service';
 import { BreadcrumbsService } from '@common/shared/services/breadcrumbs.service';
@@ -40,22 +37,14 @@ export const getAppConfig = (configData: Environment): ApplicationConfig => {
       coreProviders,
       experimentsProviders,
       dashboardSearchProviders,
-      importProvidersFrom(
-        NotifierModule.withConfig({
-          theme: 'material',
-          behaviour: {
-            autoHide: {default: 5000, error: false}
-          },
-          position: {
-            vertical: {position: 'top', distance: 12, gap: 10},
-            horizontal: {position: 'right', distance: 12}
-          }
-        })
-      ),
-      provideCharts(withDefaultRegisterables()),
-      providePrimeNG({
-        theme: {
-          preset: cmlPreset
+      provideNotifier({
+        theme: 'material',
+        behaviour: {
+          autoHide: {default: 5000, error: false}
+        },
+        position: {
+          vertical: {position: 'top', distance: 12, gap: 10},
+          horizontal: {position: 'right', distance: 12}
         }
       }),
       UserPreferences,

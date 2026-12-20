@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, output} from '@angular/core';
+import {Component, output} from '@angular/core';
 import {PipelineInfoComponent} from '@common/pipelines-controller/pipeline-details/pipeline-info.component';
 import {fileSizeConfigStorage, FileSizePipe} from '@common/shared/pipes/filesize.pipe';
 import {DATASETS_STATUS_LABEL, EXPERIMENTS_STATUS_LABELS} from '~/features/experiments/shared/experiments.const';
@@ -17,7 +17,6 @@ import {MatIconModule} from '@angular/material/icon';
   selector: 'sm-open-dataset-version-details',
   templateUrl: './open-dataset-version-details.component.html',
   styleUrls: ['./open-dataset-version-details.component.scss', '../../pipelines-controller/pipeline-details/pipeline-info.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IdBadgeComponent,
     MatIconModule,

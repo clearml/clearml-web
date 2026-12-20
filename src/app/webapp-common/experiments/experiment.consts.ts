@@ -1,7 +1,6 @@
-import {ColHeaderFilterTypeEnum, ColHeaderTypeEnum, ISmCol, TABLE_SORT_ORDER} from '../shared/ui-components/data/table/table.consts';
+import {ColHeaderFilterTypeEnum, ColHeaderTypeEnum, ISmCol, TABLE_SORT_ORDER, SortMeta} from '../shared/ui-components/data/table/table.consts';
 import {EXPERIMENTS_TABLE_COL_FIELDS} from '~/features/experiments/shared/experiments.const';
 import {rootProjectsPageSize} from '@common/constants';
-import {SortMeta} from 'primeng/api';
 
 export const EXPERIMENTS_STORE_KEY = 'experiments';
 export const EXPERIMENTS_PREFIX = 'EXPERIMENTS_';
@@ -199,7 +198,7 @@ export const EXPERIMENT_INFO_ONLY_FIELDS_BASE = [
 ];
 
 export const MINIMUM_ONLY_FIELDS = [
-  'name', 'status', 'system_tags', 'project.name', 'company', 'last_change', 'last_update', 'started', 'last_iteration', 'tags',
+  'name', 'status', 'status_message', 'system_tags', 'project.name', 'company', 'last_change', 'last_update', 'started', 'last_iteration', 'tags',
   'user.name', 'runtime.progress'
 ];
 

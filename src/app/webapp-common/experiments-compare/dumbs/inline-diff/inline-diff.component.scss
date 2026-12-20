@@ -1,0 +1,6 @@
+:host {
+  .changed {
+    background-color: var(--color-diff-text);
+    border-radius: 2px;
+  }
+}

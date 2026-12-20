@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input, output, signal} from '@angular/core';
+import {Component, computed, input, output, signal} from '@angular/core';
 import {ScalarKeyEnum} from '~/business-logic/model/events/scalarKeyEnum';
 import {MatFormField, MatOption, MatSelect, MatSelectChange} from '@angular/material/select';
 import {GroupByCharts} from '@common/experiments/actions/common-experiment-output.actions';
@@ -18,7 +18,6 @@ import {PushPipe} from '@ngrx/component';
   selector: 'sm-graph-settings-bar',
   templateUrl: './graph-settings-bar.component.html',
   styleUrls: ['./graph-settings-bar.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatFormField,
     MatSelect,

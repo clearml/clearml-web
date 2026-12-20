@@ -6,11 +6,12 @@
     @for (searchTab of links(); track searchTab.name) {
       <mat-tab
         class="tab-link"
+        data-id="searchResultTab"
       >
         <ng-template mat-tab-label>
           <span class="d-flex gap-1">{{ searchTab.label }}
-            @if ((query() || (!advanced() && (allFilters()[searchTab.name] | keyvalue)?.length)) && resultsCount()?.[searchTab.name] > 0) {
-              <i class="dot"></i>
+            @if ((query() || (!advanced() && (allFilters()[searchTab.name] | keyvalue)?.length)) && $any(resultsCount())?.[searchTab.name] > 0) {
+              <i class="dot" data-id="searchResultTabIndicator"></i>
             }
           </span>
         </ng-template>
@@ -19,8 +20,9 @@
   </mat-tab-group>
   <button mat-icon-button
           class="btn-toggle-filters"
+          data-id="toggleFiltersButton"
           [class.has-filter]="isFiltered()"
-          [disabled]="activeLink()==='modelEndpoints' || advanced()"
+          [disabled]="filterlessTab() || advanced()"
           [smTooltip]="showFilter()? 'Hide filters': 'Show filters'"
           [matTooltipShowDelay]="500"
           (click)="toggleFilter()">
@@ -35,26 +37,34 @@
     <sm-global-search-filter-container
       [isFiltered]="isFiltered()"
       [showUserFilter]="links()[this.activeIndex()]?.showUserFilter"
+      [showTagsFilter]="links()[this.activeIndex()]?.showTagsFilter !== false"
       [typeOptions]="links()[this.activeIndex()]?.typeOptions || []"
       [statusOptions]="links()[this.activeIndex()]?.statusOptions"
+      [categoryOptions]="links()[this.activeIndex()]?.showCategoryFilter ? categoryOptions() : []"
+      [usersOverride]="usersOverride()"
       [statusOptionsLabels]="links()[this.activeIndex()]?.statusOptionsLabels"></sm-global-search-filter-container>
   </mat-drawer>
   <mat-drawer-content>
     <div #list class="list">
-      @if (noData()) {
-        <span class="no-data">No data to show</span>
+      @if (!searching() && noData()) {
+        @if (!isEmpty()) {
+          <span class="no-data" data-id="noMatchingResultsMessage">No matching results. <a class="ms-2 link" data-id="clearFiltersLink" (click)="clearFilters.emit()">Clear filters</a></span>
+        } @else {
+          <span class="no-data" data-id="searchNoDataEmptyState">No data to show</span>
+        }
       } @else {
         @for (itemsList of getAllResults(); let i = $index; track activeLinkConfiguration()[i]?.name) {
           @if (itemsList?.length > 0) {
             <div class="list__category">
-              <div class="list__category__title">{{isEmpty() ? 'RECENTLY UPDATED' : 'MATCHING'}} {{activeLinkConfiguration()[i].title}}</div>
-              @for (item of itemsList; track item.id) {
+              <div class="list__category__title" data-id="searchResultCategoryTitle">{{isEmpty() ? 'RECENTLY UPDATED' : 'MATCHING'}} {{activeLinkConfiguration()[i].title}}</div>
+              @for (item of itemsList; track $any(item).id) {
                 <ng-container *ngTemplateOutlet="
                 activeLinkConfiguration()[i].name === searchPages.projects ? ProjectTemplate :
                 activeLinkConfiguration()[i].name === searchPages.experiments ? ExperimentTemplate :
                 activeLinkConfiguration()[i].name === searchPages.models ? ModelsTemplate :
                 activeLinkConfiguration()[i].name === searchPages.modelEndpoints ? ModelEndpointTemplate :
                 activeLinkConfiguration()[i].name === searchPages.loadingEndpoints ? LoadingModelEndpointTemplate :
+                activeLinkConfiguration()[i].name === searchPages.gatewayEndpoints ? GatewayEndpointTemplate :
                 activeLinkConfiguration()[i].name === searchPages.pipelines ? PipelineTemplate :
                 activeLinkConfiguration()[i].name === searchPages.pipelineRuns ? PipelineRunTemplate :
                 activeLinkConfiguration()[i].name === searchPages.datasets ? openDatasetTemplate :
@@ -64,13 +74,13 @@
               }
               @if (!advanced() && activeLinkConfiguration()[i].viewAllResults && itemsList.length === SEARCH_PAGE_SIZE) {
                 <div>
-                  <a [routerLink]="activeLinkConfiguration()[i].viewAllResultsLink" [queryParams]="viewAllQueryParams()" (click)="closeDialog.emit()" class="list__view-all-link">View all results</a>
+                  <a [routerLink]="activeLinkConfiguration()[i].viewAllResultsLink" [queryParams]="viewAllQueryParams()" (click)="closeDialog.emit()" class="list__view-all-link" data-id="viewAllResultsLink">View all results</a>
                 </div>
               }
               @if ((advanced() || !activeLinkConfiguration()[i].viewAllResults) &&
-                    itemsList.length >= (SEARCH_PAGE_SIZE * (1 + pages()[(activeLinkConfiguration()[i].name | replaceViaMapPipe : SEMI_TASKS_LISTS)]))) {
+                    itemsList.length >= (SEARCH_PAGE_SIZE * (1 + $any(pages())[(activeLinkConfiguration()[i].name | replaceViaMapPipe : SEMI_TASKS_LISTS)]))) {
                 <div class="list__load-more">
-                  <button mat-button (click)="loadMoreClicked.emit(activeLinkConfiguration()[i].name)">
+                  <button mat-button data-id="loadMoreResultsButton" (click)="loadMoreClicked.emit(activeLinkConfiguration()[i].name)">
                     <div class="d-flex-center gap-2">
                       @if (loading()) {
                         <mat-spinner [diameter]="16" [strokeWidth]="2" mode="indeterminate"></mat-spinner>
@@ -113,19 +123,30 @@
 </ng-template>
 
 <ng-template #ModelEndpointTemplate let-modelEndpoint>
-  <sm-search-result-model-endpoint
+  <sm-search-result-endpoint
     [entity]="modelEndpoint"
-    (modelEndpointSelected)="modelEndpointSelected.emit(modelEndpoint)"
+    type="model"
+    (endpointSelected)="modelEndpointSelected.emit(modelEndpoint)"
   >
-  </sm-search-result-model-endpoint>
+  </sm-search-result-endpoint>
 </ng-template>
 
 <ng-template #LoadingModelEndpointTemplate let-modelEndpoint>
-  <sm-search-result-model-endpoint
+  <sm-search-result-endpoint
     [entity]="modelEndpoint"
-    (modelEndpointSelected)="loadingEndpointSelected.emit(modelEndpoint)"
+    type="model"
+    (endpointSelected)="loadingEndpointSelected.emit(modelEndpoint)"
   >
-  </sm-search-result-model-endpoint>
+  </sm-search-result-endpoint>
+</ng-template>
+
+<ng-template #GatewayEndpointTemplate let-gatewayEndpoint>
+  <sm-search-result-endpoint
+    [entity]="gatewayEndpoint"
+    type="gateway"
+    (endpointSelected)="gatewayEndpointSelected.emit(gatewayEndpoint)"
+  >
+  </sm-search-result-endpoint>
 </ng-template>
 
 <ng-template #ModelsTemplate let-model>

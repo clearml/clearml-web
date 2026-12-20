@@ -1,8 +1,8 @@
 <div class="selector" [formGroup]="rangeControl" (blur)="onTouched()">
   <mat-form-field appearance="outline" class="time-selector no-bottom" subscriptSizing="dynamic">
-    <mat-select formControlName="period">
+    <mat-select formControlName="period" data-id="periodSelector">
       @for (timeFrame of timeFrameOptions(); track timeFrame.value) {
-        <mat-option [value]="timeFrame.value">{{ timeFrame.label }}</mat-option>
+        <mat-option [value]="timeFrame.value" data-id="periodOption">{{ timeFrame.label }}</mat-option>
       }
       <mat-divider class="mb-2"></mat-divider>
 
@@ -10,6 +10,7 @@
                   smClickStopPropagation
                   #customOption
                   class="custom-option"
+                  data-id="customPeriodOption"
                   (click)="$event.preventDefault(); $event.stopPropagation();"
                   [class.error]="rangeControl.hasError('datesInverted')">
 
@@ -18,24 +19,26 @@
             <mat-date-range-input [rangePicker]="picker">
               <input matStartDate
                      placeholder="Start date"
+                     data-id="periodStartDateInput"
                      formControlName="from"
                      (blur)="applyChanges()"
                      (keydown)="$event.stopPropagation()"
                      (keyup.enter)="applyChanges()">
               <input matEndDate
                      placeholder="End date"
+                     data-id="periodEndDateInput"
                      formControlName="to"
                      (blur)="applyChanges()"
                      (keydown)="$event.stopPropagation()"
                      (keyup.enter)="applyChanges()">
             </mat-date-range-input>
-            <mat-datepicker-toggle matIconSuffix [for]="picker">Custom</mat-datepicker-toggle>
+            <mat-datepicker-toggle matIconSuffix [for]="picker" data-id="periodDateRangeToggle">Custom</mat-datepicker-toggle>
             <mat-date-range-picker #picker (closed)="applyChanges()"></mat-date-range-picker>
           </mat-form-field>
         </div>
       </mat-option>
       @if (rangeControl.hasError('datesInverted') && rangeControl.get('from')?.value) {
-        <div class="date-range-alert">Please ensure the start date precedes the end date.</div>
+        <div class="date-range-alert" data-id="periodDateRangeErrorMessage">Please ensure the start date precedes the end date.</div>
       }
     </mat-select>
   </mat-form-field>

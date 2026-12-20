@@ -4,7 +4,7 @@
 
 @font-face {
   font-family: '#{variables.$icomoon-font-family}';
-  src: url('./#{variables.$icomoon-font-family}.ttf?jgwk6g') format('truetype');
+  src: url('./#{variables.$icomoon-font-family}.ttf?niwed4') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: block;
@@ -25,6 +25,127 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.al-ico-build {
+  &:before {
+    content: variables.$al-ico-build; 
+  }
+}
+.al-ico-develop {
+  &:before {
+    content: variables.$al-ico-develop; 
+  }
+}
+.al-ico-ram {
+  &:before {
+    content: variables.$al-ico-ram; 
+  }
+}
+.al-ico-admin-settings {
+  &:before {
+    content: variables.$al-ico-admin-settings; 
+  }
+}
+.al-ico-group-add {
+  &:before {
+    content: variables.$al-ico-group-add;
+  }
+}
+.al-ico-greater-than-or-equal {
+  &:before {
+    content: variables.$al-ico-greater-than-or-equal;
+  }
+}
+.al-ico-less-than-or-equal {
+  &:before {
+    content: variables.$al-ico-less-than-or-equal;
+  }
+}
+.al-ico-not-equal {
+  &:before {
+    content: variables.$al-ico-not-equal;
+  }
+}
+.al-ico-equal {
+  &:before {
+    content: variables.$al-ico-equal;
+  }
+}
+.al-ico-skill-file {
+  &:before {
+    content: variables.$al-ico-skill-file;
+  }
+}
+.al-ico-chart-linear {
+  &:before {
+    content: variables.$al-ico-chart-linear;
+  }
+}
+.al-ico-chart-logarithmic {
+  &:before {
+    content: variables.$al-ico-chart-logarithmic;
+  }
+}
+.al-ico-hover-closest {
+  &:before {
+    content: variables.$al-ico-hover-closest;
+  }
+}
+.al-ico-hover-x-unified {
+  &:before {
+    content: variables.$al-ico-hover-x-unified;
+  }
+}
+.al-ico-hover-x {
+  &:before {
+    content: variables.$al-ico-hover-x;
+  }
+}
+.al-ico-chart-scale-view {
+  &:before {
+    content: variables.$al-ico-chart-scale-view;
+  }
+}
+.al-ico-spike-line {
+  &:before {
+    content: variables.$al-ico-spike-line;
+  }
+}
+.al-ico-drag-pan {
+  &:before {
+    content: variables.$al-ico-drag-pan;
+  }
+}
+.al-ico-left-panel-open {
+  &:before {
+    content: variables.$al-ico-left-panel-open;
+  }
+}
+.al-ico-left-panel-close {
+  &:before {
+    content: variables.$al-ico-left-panel-close;
+  }
+}
+.al-ico-dashboard {
+  &:before {
+    content: variables.$al-ico-dashboard;
+  }
+}
+.al-ico-variable-insert {
+  &:before {
+    content: variables.$al-ico-variable-insert;
+  }
+}
+
+.al-ico-hub {
+  &:before {
+    content: variables.$al-ico-hub;
+  }
+}
+.al-ico-new-version {
+  &:before {
+    content: variables.$al-ico-new-version;
+  }
+}
 .al-ico-company {
   &:before {
     content: variables.$al-ico-company;

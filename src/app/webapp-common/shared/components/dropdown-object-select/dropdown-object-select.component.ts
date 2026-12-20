@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, forwardRef, input, output, signal} from '@angular/core';
+import {Component, computed, effect, forwardRef, input, output, signal} from '@angular/core';
 import {
   ControlValueAccessor,
   FormControl,
@@ -25,7 +25,7 @@ import {MultiLineTooltipComponent} from '@common/shared/components/multi-line-to
 import {SaferPipe} from '@common/shared/pipes/safe.pipe';
 import {explicitEffect} from 'ngxtension/explicit-effect';
 import {ClipboardModule} from 'ngx-clipboard';
-import {CopyClipboardComponent} from "@common/shared/ui-components/indicators/copy-clipboard/copy-clipboard.component";
+import {CopyClipboardComponent} from '@common/shared/ui-components/indicators/copy-clipboard/copy-clipboard.component';
 
 export interface baseEntity {
   value?: string;
@@ -36,7 +36,6 @@ export interface baseEntity {
   selector: 'sm-dropdown-object-select',
   templateUrl: './dropdown-object-select.component.html',
   styleUrls: ['./dropdown-object-select.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -87,6 +86,7 @@ export class DropdownObjectSelectComponent implements ControlValueAccessor, Vali
   pageSize = input<number>(rootProjectsPageSize);
   compRef = input<any>();
   panelWidth = input<string>('auto');
+  loading = input<boolean>(false);
 
   getEntities = output<baseEntity>();
   loadMore = output<baseEntity>();
@@ -95,8 +95,8 @@ export class DropdownObjectSelectComponent implements ControlValueAccessor, Vali
   autocompleteClosed = output();
   copied = output();
   protected onTouched: () => void;
-  private onChange: (value) => void;
-  private onValidation: (value) => void;
+  private onChange: (value: string | baseEntity) => void;
+  private onValidation: (value: string | baseEntity) => void;
   protected state = computed(() => ({
     data: this.data(),
     loading: signal(false)
@@ -106,12 +106,12 @@ export class DropdownObjectSelectComponent implements ControlValueAccessor, Vali
     this.control.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(value => {
-        let displayField;
+        let displayField: string;
         if (typeof value !== 'string') {
-          displayField = typeof this.displayField() === 'string' ? (this.displayField() as string) : (this.displayField() as string[]).find(field => value?.[field] !== undefined);
+          displayField = typeof this.displayField() === 'string' ? (this.displayField() as string) : (this.displayField() as string[]).find(field => (value as Record<string, any>)?.[field] !== undefined);
         }
         this.onChange && this.onChange(typeof value === 'string' ? {label: value} : value);
-        this.onValidation && this.onValidation(typeof value === 'string' ? value : value?.[displayField]);
+        this.onValidation && this.onValidation(typeof value === 'string' ? value : (value as Record<string, any>)?.[displayField]);
       });
 
 
@@ -152,8 +152,8 @@ export class DropdownObjectSelectComponent implements ControlValueAccessor, Vali
   }
 
   displayFn(item: string | baseEntity): string {
-    const displayField = typeof this.displayField() === 'string' ? (this.displayField() as string) : (this.displayField() as string[]).find(field => item?.[field]);
-    return typeof item === 'string' ? item : item?.[displayField] !== undefined ? item[displayField] : item?.label;
+    const displayField = typeof this.displayField() === 'string' ? (this.displayField() as string) : (this.displayField() as string[]).find(field => (item as Record<string, any>)?.[field]);
+    return typeof item === 'string' ? item : (item as Record<string, any>)?.[displayField] !== undefined ? (item as Record<string, any>)[displayField] : item?.label;
   }
 
   getEntitiesFn(value: baseEntity) {
@@ -190,7 +190,7 @@ export class DropdownObjectSelectComponent implements ControlValueAccessor, Vali
   }
 
   validate(/*control: AbstractControl*/): ValidationErrors | null {
-    const displayField = typeof this.displayField() === 'string' ? (this.displayField() as string) : (this.displayField() as string[]).find(field => this.control.value?.[field] !== undefined);
+    const displayField = typeof this.displayField() === 'string' ? (this.displayField() as string) : (this.displayField() as string[]).find(field => (this.control.value as Record<string, any>)?.[field] !== undefined);
 
     const valueIsInNotOptions = !this.createNewSuffix() && typeof this.control.value === 'string' && !this.data()?.find(option => option[this.valueField()] === this.control.value);
     if (valueIsInNotOptions) {
@@ -200,8 +200,8 @@ export class DropdownObjectSelectComponent implements ControlValueAccessor, Vali
     }
 
     const isValid =  this.isRequired() && !this.control.value ? {required: true} :
-      (this.minLength() && this.control.value?.[displayField]?.length < this.minLength() ? {minlength: true} :
-        (this.emptyNameValidator() && this.control.value?.[displayField]?.length > 0 && this.control.value?.[displayField]?.trim().length === 0 ? {emptyName: true} :
+      (this.minLength() && (this.control.value as Record<string, any>)?.[displayField]?.length < this.minLength() ? {minlength: true} :
+        (this.emptyNameValidator() && (this.control.value as Record<string, any>)?.[displayField]?.length > 0 && (this.control.value as Record<string, any>)?.[displayField]?.trim().length === 0 ? {emptyName: true} :
           (valueIsInNotOptions ?
             !this.isRequired() && !this.control.value?.value && this.control.value as any === '' ? null : {invalid: true} :
             null)));
@@ -209,7 +209,7 @@ export class DropdownObjectSelectComponent implements ControlValueAccessor, Vali
     return isValid;
   }
 
-  registerOnValidatorChange(fn) {
+  registerOnValidatorChange(fn: (value: string | baseEntity) => void) {
     this.onValidation = fn;
   }
 

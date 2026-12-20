@@ -10,7 +10,20 @@
       background-color: var(--color-surface-container-lowest);
     }
 
+    ::ng-deep .graph-toolbar {
+      gap: 6px;
+      button.mdc-icon-button {
+        --mat-icon-button-state-layer-size: 36px !important;
+        width: 36px !important;
+        height: 36px !important;
 
+        .mat-icon {
+          width: unset;
+          height: unset;
+          font-size: unset;
+        }
+      }
+    }
   }
 
   .graph-viewer-header {
@@ -54,8 +67,8 @@
 
     .title-color {
       display: inline-block;
-      width: 10px;
-      height: 10px;
+      width: 12px;
+      height: 12px;
       margin-right: 6px;
       cursor: pointer;
       border: 1px solid var(--color-on-surface-variant);
@@ -91,6 +104,14 @@
     padding-top: 16px;
     @media (max-width: 1740px) {
       padding-top: 24px;
+    }
+
+    // The scalar renderer draws its toolbar flush with the top of its box, where the
+    // absolutely-positioned .graph-controls bar sits. Its height input is reduced by the
+    // same amount to avoid overflow.
+    &.has-controls sm-scalar-graph {
+      display: block;
+      margin-top: 48px;
     }
 
     .navigation {

@@ -1,4 +1,4 @@
-import {Component, Output, EventEmitter, input, ChangeDetectionStrategy} from '@angular/core';
+import {Component, Output, EventEmitter, input} from '@angular/core';
 import {TagColor} from '@common/core/actions/projects.actions';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 
@@ -8,7 +8,6 @@ import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
     selector: 'sm-user-tag',
     templateUrl: './user-tag.component.html',
     styleUrls: ['./user-tag.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         TooltipDirective,
         MatProgressSpinnerModule

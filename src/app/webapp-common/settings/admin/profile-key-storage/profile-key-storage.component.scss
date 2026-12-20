@@ -1,28 +1,10 @@
 :host {
-  display: grid;
-  grid-template-rows: 70px minmax(0, 1fr);
-  max-height: 100%;
-
-  .title {
-    color: var(--color-on-primary-container);
-    font-size: 16px;
-    text-transform: uppercase;
-    margin: 32px 0 12px 0;
-    display: flex;
-    align-items: center;
-    .al-icon {
-      color: var(--color-outline);
-      &:hover {
-        color: var(--color-primary);
-      }
+  .info {
+    margin: 12px 0 24px;
+    color: color-mix(in srgb, currentcolor 70%, transparent);
+    .mat-icon {
+      margin-top: 2px;
+      color: var(--color-primary);
     }
-  }
-  sm-s3-access {
-    max-height: 100%;
-  }
-
-  .section {
-    margin: 6px 0 0 0;
-    padding-bottom: 48px;
   }
 }

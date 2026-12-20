@@ -1,5 +1,6 @@
 <sm-result-line
   class="pointer"
+  data-id="pipelineSearchResultRow"
   (click)="this.pipelineSelected.emit(entity())"
   [fontIcon]="'al-ico-pipelines'"
   [label]="entity().basename"
@@ -8,11 +9,11 @@
 >
   <ng-container subtitle>
         <span class="d-flex sub-title">
-          <span class="project ellipsis">{{ entity().name |  cleanProjectPath | projectLocation }}</span>
+          <span class="project ellipsis" data-id="searchResultProject">{{ entity().name |  cleanProjectPath | projectLocation }}</span>
           <span class="dot">●</span>
-          <span title="Last run" class="sub-item">{{ entity().last_update | timeAgo }}</span>
+          <span title="Last run" class="sub-item" data-id="searchResultDate">{{ entity().last_update | timeAgo }}</span>
           <span class="dot">●</span>
-          <span title="Created by" class="sub-item">{{ $any(entity().user)?.name }}</span>
+          <span title="Created by" class="sub-item" data-id="searchResultUser">{{ $any(entity().user)?.name }}</span>
         </span>
   </ng-container>
 </sm-result-line>

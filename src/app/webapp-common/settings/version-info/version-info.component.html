@@ -1,0 +1,6 @@
+<span>WebApp: </span>
+<span data-id="webAppVersion">{{version["docker-image"] || version.version}}</span>
+@if (serverVersions(); as serverVersions) {
+  <span data-id="serverVersion"> • Server: {{serverVersions?.server}}</span>
+  <span data-id="apiVersion"> • API: {{serverVersions?.api}}</span>
+}

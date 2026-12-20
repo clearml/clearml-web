@@ -1,0 +1,24 @@
+<div class="section-title">
+  Package contents
+  @if (filePaths().length) {
+    <span class="file-count" data-id="skillFileCount">{{ filePaths().length + 1 }} files</span>
+  }
+</div>
+
+<ul class="file-list">
+  <li class="file-row document">
+    <span class="file-path ellipsis" data-id="skillDocumentFileName" smShowTooltipIfEllipsis
+          [smTooltip]="skillName() + '/SKILL.md'">SKILL.md</span>
+    <span class="file-tag">document</span>
+  </li>
+  @for (path of filePaths(); track path) {
+    <li class="file-row">
+      <span class="file-path ellipsis" data-id="skillFilePath" smShowTooltipIfEllipsis
+            [smTooltip]="skillName() + '/' + path">{{ path }}</span>
+    </li>
+  }
+</ul>
+
+@if (!filePaths().length) {
+  <div class="no-files" data-id="skillNoFilesMessage">No auxiliary files — this skill is the document alone.</div>
+}

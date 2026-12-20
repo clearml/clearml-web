@@ -1,5 +1,5 @@
 export abstract class ExperimentCompareDetailsBase {
-  public buildExperimentTree(experiment, baseExperiment, mergedExperiment, param) {
+  public buildExperimentTree(experiment: any, baseExperiment: any, mergedExperiment: any, param: boolean) {
     return {
       artifacts: this.buildSectionTree(experiment, 'artifacts', mergedExperiment),
       execution: this.buildSectionTree(experiment, 'execution', mergedExperiment),
@@ -9,6 +9,6 @@ export abstract class ExperimentCompareDetailsBase {
   }
 
 
-  abstract buildCompareTree(experiments, hasDataFeature?);
-  abstract buildSectionTree(experiment: any, execution1: string, mergedExperiment: any);
+  abstract buildCompareTree(experiments: any, hasDataFeature?: boolean): unknown;
+  abstract buildSectionTree(experiment: any, execution1: string, mergedExperiment: any): unknown;
 }

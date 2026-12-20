@@ -7,7 +7,7 @@ import {inject, Injectable} from '@angular/core';
 import {catchError, filter, map, mergeMap, switchMap, tap, withLatestFrom} from 'rxjs/operators';
 import {emptyAction} from '~/app.constants';
 import {Action, MemoizedSelector, Store} from '@ngrx/store';
-import {forkJoin, Observable, of, from, concat} from 'rxjs';
+import {forkJoin, Observable, of, from} from 'rxjs';
 import {fromFetch} from 'rxjs/fetch';
 import {AdminService} from '~/shared/services/admin.service';
 import {ApiTasksService} from '~/business-logic/api-services/tasks.service';
@@ -26,6 +26,7 @@ import {selectSelectedModels} from '@common/models/reducers';
 import {ApiModelsService} from '~/business-logic/api-services/models.service';
 import {CloudProviders} from './common-delete-dialog.reducer';
 import {selectProjectForDelete} from '@common/projects/common-projects.reducer';
+import {getAllProjectsPageProjects, resetProjects} from '@common/projects/common-projects.actions';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {activateEdit, experimentUpdatedSuccessfully} from '@common/experiments/actions/common-experiments-info.actions';
 import {activateModelEdit} from '@common/models/actions/models-info.actions';
@@ -49,6 +50,8 @@ import {selectionDisabledReset} from '@common/shared/entity-page/items.utils';
 
 @Injectable()
 export class DeleteDialogEffectsBase {
+  protected actions$ = inject(Actions);
+
   private store: Store;
   private tasksApi: ApiTasksService;
   private modelsApi: ApiModelsService;
@@ -60,7 +63,7 @@ export class DeleteDialogEffectsBase {
   private errorService: ErrorService;
   private router: Router;
 
-  constructor(protected actions$: Actions) {
+  constructor() {
     this.store = inject(Store);
     this.tasksApi = inject(ApiTasksService);
     this.modelsApi = inject(ApiModelsService);
@@ -92,7 +95,7 @@ export class DeleteDialogEffectsBase {
             map((res: PipelinesDeleteRunsResponse) => ({
               failed: res.failed,
               succeeded: res.succeeded,
-              urlsToDelete: []
+              urlsToDelete: [] as string[]
             })));
       case EntityTypeEnum.dataset:
       case EntityTypeEnum.experiment:
@@ -113,9 +116,17 @@ export class DeleteDialogEffectsBase {
           map((res: TasksDeleteManyResponse) => ({
             failed: res.failed,
             succeeded: res.succeeded,
-            urlsToDelete: res.succeeded.map(deletedExperiment =>
-              [...deletedExperiment.urls.artifact_urls, ...deletedExperiment.urls.event_urls, ...deletedExperiment.urls.model_urls]
-            ).flat()
+            // `urls` and each of its three arrays are optional (TasksResetManyResponseSucceeded /
+            // TaskUrls) - the backend leaves them out when there is nothing to delete, which is the
+            // normal shape for resetting a plain training run. Spreading them unguarded threw here,
+            // and the throw was swallowed by the catchError below: no updateManyExperiment, no
+            // experimentUpdatedSuccessfully, so the info panel kept showing the pre-reset task
+            // until the page was reloaded (DAG-20264).
+            urlsToDelete: (res.succeeded ?? []).map(deletedExperiment => [
+              ...(deletedExperiment.urls?.artifact_urls ?? []),
+              ...(deletedExperiment.urls?.event_urls ?? []),
+              ...(deletedExperiment.urls?.model_urls ?? [])
+            ]).flat()
           })));
       case EntityTypeEnum.model:
         return this.modelsApi.modelsDeleteMany({ids, force: true}).pipe(
@@ -134,7 +145,7 @@ export class DeleteDialogEffectsBase {
         }).pipe(
           map((res: TasksDeleteResponse) => ({
             urlsToDelete: [...res.urls.model_urls, ...res.urls.artifact_urls, ...res.urls.event_urls],
-            failed: []
+            failed: [] as any[]
           })));
       default:
         return of({urlsToDelete: [], failed: []});
@@ -216,26 +227,12 @@ export class DeleteDialogEffectsBase {
                   (action.resetMode && selectedExperiment?.id) ? experimentUpdatedSuccessfully({id: selectedExperiment?.id}) : emptyAction()
                 ] as Action[]);
 
-                if (action.entityType === EntityTypeEnum.controller && failed.length === 0) {
-                  const pid = projectId || entities[0]?.project?.id;
-                  return concat(
-                    baseActions,
-                    this.projectsApi.projectsValidateDelete({project: pid}).pipe(
-                      switchMap(res => {
-                        if (res.tasks === 0) {
-                          this.router.navigate(['pipelines']);
-                          return from([deleteEntities({
-                            entityType: EntityTypeEnum.project,
-                            entity: {id: pid},
-                            deleteArtifacts: true
-                          }) as Action]);
-                        }
-                        return of();
-                      }),
-                      catchError(() => of())
-                    )
-                  );
-                }
+                // DAG-20042: deliberately no follow-up projects.delete here. Reaching this point
+                // means pipelines.delete_runs SUCCEEDED, and the BE refuses to remove a
+                // pipeline's last run (cannot_remove_all_runs, 400/160 — see services/pipelines.py),
+                // so at least one run always remains and the project must survive. The genuine
+                // last-run case arrives as that error instead and is handled by handleLastRun()
+                // below, which confirms with the user before deleting the pipeline project.
                 return baseActions;
               }),
             catchError(error => {
@@ -267,8 +264,8 @@ export class DeleteDialogEffectsBase {
           )
         ),
         mergeMap(res => {
-          if ((res[0]?.status || res?.status) !== 200) {
-            return [addFailedDeletedFile({filePath: decodeURIComponent(res[0]?.url || res?.url)})];
+          if (((res as any)[0]?.status || res?.status) !== 200) {
+            return [addFailedDeletedFile({filePath: decodeURIComponent((res as any)[0]?.url || res?.url)})];
           } else {
             return [setNumberOfSourcesToDelete({numberOfFiles: -1})];
           }
@@ -315,10 +312,10 @@ export class DeleteDialogEffectsBase {
     }, {fs: [], gc: [], s3: [], azure: [], misc: []});
   }
 
-  parseErrors(failed, entities): { id: string; name: string; message: string }[] {
-    return failed.map(failedEntity => ({
+  parseErrors(failed: any[], entities: any[]): { id: string; name: string; message: string }[] {
+    return failed.map((failedEntity: any) => ({
       id: failedEntity.id,
-      name: entities.find(entity => entity.id === failedEntity.id)?.name || failedEntity.id,
+      name: entities.find((entity: any) => entity.id === failedEntity.id)?.name || failedEntity.id,
       message: failedEntity.error.msg
     }));
   }
@@ -354,13 +351,31 @@ export class DeleteDialogEffectsBase {
       .pipe(
         tap(confirm => !confirm && this.dialog.closeAll()),
         filter(confirm => !!confirm),
-        tap(() => this.router.navigate(['pipelines'])),
-        switchMap(() => [
-          deleteEntities({
-            entityType: EntityTypeEnum.project,
-            entity: {id: project},
-            deleteArtifacts: true
-          })])
+        // DAG-14057 / DAG-20042 — order matters. This used to navigate to the pipelines list and
+        // only then dispatch the delete, which raced the list's own fetch: the just-deleted
+        // pipeline could still be rendered as a card. Delete first, then land on the list and
+        // refetch it, so the card is gone by the time the user sees it.
+        switchMap(() => this.projectsApi.projectsDelete({
+          project,
+          delete_contents: true,
+          delete_external_artifacts: true
+        }).pipe(
+          tap(() => this.router.navigate(['pipelines'])),
+          mergeMap(() => [
+            // The run-delete dialog is still open and waiting on its progress bar; these two are
+            // what the shared deleteEntities path would have emitted to let it close itself.
+            setNumberOfSourcesToDelete({numberOfFiles: 0}),
+            setFailedDeletedEntities({failedEntities: []}),
+            resetProjects(),
+            getAllProjectsPageProjects()
+          ] as Action[]),
+          catchError(error => [
+            requestFailed(error),
+            setNumberOfSourcesToDelete({numberOfFiles: 0}),
+            setFailedDeletedEntities({failedEntities: []}),
+            setServerError(error, null, `Can't delete pipeline ${error?.meta?.error_data?.id || ''}`)
+          ])
+        ))
       );
   }
 }

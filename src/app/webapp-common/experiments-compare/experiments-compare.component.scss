@@ -7,10 +7,14 @@ $header-height: 60px;
   .experiment-compare-container {
     height: 100%;
     position: relative;
-    display: block;
+    // Column flex so the scalars bar chart can sit between the header and the body without pushing
+    // the body out of view - the body simply takes whatever height is left.
+    display: flex;
+    flex-direction: column;
 
     sm-experiment-compare-header {
       display: block;
+      flex-shrink: 0;
       height: $header-height;
 
     }
@@ -26,7 +30,8 @@ $header-height: 60px;
 
     .experiment-compare-body {
       padding: 0;
-      height: calc(100% - #{$nav-height});
+      flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
     }
@@ -55,11 +60,6 @@ $header-height: 60px;
     margin-bottom: 10px;
   }
 
-  /* Handle */
-  ::-webkit-scrollbar-thumb {
-    background-color: var(--color-surface-container-low);
-  }
-
   ::ng-deep al-drawer sm-card2 .card-container {
     border-radius: 6px 0 0 6px !important;
     border-right: none !important;
@@ -76,7 +76,6 @@ $header-height: 60px;
   max-height: 0;
   overflow: hidden;
   flex-shrink: 0;
-  background: var(--color-surface-container-low);
   width: 100%;
   padding: 0 24px;
   transition: max-height 300ms, padding 300ms;
@@ -84,15 +83,8 @@ $header-height: 60px;
   &.show {
     max-height: 200px;
     padding: 12px 24px;
-    border-bottom: 1px solid var(--color-surface-container);
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background-color: var(--color-primary-container);
-
-    &:hover {
-      background-color: var(--color-primary);
-    }
+    border-bottom: 1px solid var(--color-outline-variant);
+    margin-bottom: 12px;
   }
 }
 
@@ -100,7 +92,7 @@ $header-height: 60px;
   display: flex;
   flex-grow: 1;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 6px;
   overflow: auto;
   height: 100%;
   padding: 0 10px 0 0;
@@ -116,7 +108,7 @@ $header-height: 60px;
   white-space: nowrap;
   padding: 8px 12px;
   border-radius: 4px;
-  border: solid 1px var(--color-surface-container);;
+  border: solid 1px var(--color-surface-container-high);
   background-color: var(--color-surface-container-lowest);
 
   .experiment-color {

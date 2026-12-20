@@ -110,3 +110,17 @@ export const removeSignedUrl = createAction(
   AUTH_PREFIX + '[remove signed url]',
   props<{url: string}>()
 );
+
+export const generateMcpToken = createAction(
+  AUTH_PREFIX + '[generate mcp token]',
+  props<{label: string}>()
+);
+export const setMcpToken = createAction(
+  AUTH_PREFIX + '[set mcp token]',
+  props<{token: string}>()
+);
+export const setMcpTokenError = createAction(
+  AUTH_PREFIX + '[set mcp token error]',
+  props<{error: string}>()
+);
+export const resetMcpToken = createAction(AUTH_PREFIX + '[reset mcp token]');

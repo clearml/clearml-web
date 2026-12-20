@@ -26,6 +26,9 @@ import {TagListComponent} from '@common/shared/ui-components/tags/tag-list/tag-l
 import {PushPipe} from '@ngrx/component';
 import {MatIcon} from '@angular/material/icon';
 import {MatButton} from '@angular/material/button';
+import {Project} from '~/business-logic/model/projects/project';
+import {ProjectsGetAllResponseSingle} from '~/business-logic/model/projects/projectsGetAllResponseSingle';
+import {ProjectsGetAllResponseSingleSubProjects} from '~/business-logic/model/projects/projectsGetAllResponseSingleSubProjects';
 
 @Component({
     selector: 'sm-nested-open-datasets-page',
@@ -72,7 +75,7 @@ export class NestedOpenDatasetsPageComponent extends ProjectsPageComponent imple
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected override getExtraProjects(selectedProjectId, selectedProject) {
+  protected override getExtraProjects(selectedProjectId: string, selectedProject: Project): ProjectsGetAllResponseSingle[] {
     return [];
   }
 
@@ -91,9 +94,9 @@ export class NestedOpenDatasetsPageComponent extends ProjectsPageComponent imple
     return this.router.navigate(['..', 'datasets'], {relativeTo: this.route});
   }
 
-  override shouldReRoute(selectedProject, config) {
-    const relevantSubProjects = selectedProject?.sub_projects?.filter(proj => proj.name.includes('.datasets'));
-    return config[3] === 'projects' && selectedProject.id !== '*' && (relevantSubProjects?.every(subProject => subProject.name.startsWith(selectedProject.name + '/.')));
+  override shouldReRoute(selectedProject: Project, config: string[]) {
+    const relevantSubProjects = selectedProject?.sub_projects?.filter((proj: ProjectsGetAllResponseSingleSubProjects) => proj.name.includes('.datasets'));
+    return config[3] === 'projects' && selectedProject.id !== '*' && (relevantSubProjects?.every((subProject: ProjectsGetAllResponseSingleSubProjects) => subProject.name.startsWith(selectedProject.name + '/.')));
   }
 
   override ngOnDestroy() {

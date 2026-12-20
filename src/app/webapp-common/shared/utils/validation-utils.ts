@@ -1,6 +1,6 @@
 import {AbstractControl} from '@angular/forms';
 
-export function validateJson(obj) {
+export function validateJson(obj: string) {
   try {
     JSON.parse(obj);
   } catch {
@@ -9,7 +9,7 @@ export function validateJson(obj) {
   return true;
 }
 
-export const safeJsonParse = (str, defaultValue = {}) => {
+export const safeJsonParse = (str: string, defaultValue: unknown = {}) => {
   try {
     const parsed = JSON.parse(str);
     // Ensure the result is an object, as we intend to spread it.

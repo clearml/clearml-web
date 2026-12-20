@@ -86,6 +86,11 @@ export interface ProjectsGetAllExRequest {
    */
   search_hidden?: boolean;
   /**
+   * Also list the other users' Home projects, as 'Home (<owner name>)'. Takes effect only for a caller
+   * whose users.get_current_user can_list_other_homes is true (DAG-20977)
+   */
+  include_other_homes?: boolean;
+  /**
    * Scroll ID returned from the previos calls to get_all
    */
   scroll_id?: string;

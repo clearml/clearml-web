@@ -1,0 +1,242 @@
+<table
+  mat-table
+  class="sm-table-table"
+  [class.card-view]="host().minimizedView()"
+  [class.has-header]="!host().noHeader()"
+  [class.layout-switching]="host().layoutSwitching()"
+  [dataSource]="host().tableData() ?? []"
+  [trackBy]="host().trackByFunction"
+  [fixedLayout]="host().columnResizeMode() === 'fit' || host().resizableColumns()"
+  [style.width.px]="host().tableWidth()"
+  [style.min-width]="'100%'"
+  [multiTemplateDataRows]="host().expandableRows()"
+  [recycleRows]="host().useVirtualScroll()"
+  (contentChanged)="onRowsRendered()"
+>
+  <!-- One column definition per visible column. Material's `sticky` / `stickyEnd` handle the
+       positioning of frozen columns; the `.sm-frozen-column*` classes remain only as styling
+       hooks for sibling stylesheets. -->
+  @for (col of host().visibleColumns(); track col.id) {
+    <ng-container
+      [matColumnDef]="col.id"
+      [sticky]="!!col.frozen && col.alignFrozen !== 'right'"
+      [stickyEnd]="!!col.frozen && col.alignFrozen === 'right'"
+    >
+      <th
+        mat-header-cell
+        *matHeaderCellDef
+        [smReorderableColumn]="col.id"
+        [smReorderableColumnDisabled]="!host().reorderableColumns() || col.disableDrag || host().minimizedView()"
+        (reordered)="host().reorderColumnByDrop($event)"
+        smResizableColumn
+        [smResizableColumnDisabled]="!host().resizableColumns() || host().minimizedView() || col.disableDrag"
+        (resized)="host().colResize($event)"
+        [attr.data-col-id]="col.id"
+        [class.disable-drag]="!host().reorderableColumns() || col.disableDrag"
+        [class.selected-col-header]="col.disablePointerEvents"
+        [class.sm-frozen-column]="col.frozen"
+        [class.sm-frozen-column-left]="col.frozen && col.alignFrozen !== 'right'"
+        [class.sm-frozen-column-right]="col.frozen && col.alignFrozen === 'right'"
+        [style.width]="host().columnWidth(col)"
+        [style.min-width]="col.style?.minWidth"
+        [style.max-width]="col.style?.maxWidth ?? (!host().resizableColumns() && host().columnResizeMode() === 'fit' && host().columnWidth(col))"
+        ngxResize
+        (ngxResize)="host().setHeaderCellWidth(col.id, $event.width)"
+      >
+        @switch (col.headerType) {
+          @case (colHeaderTypeEnum.sortFilter) {
+            <ng-container *ngTemplateOutlet="host().sortFilterTemplate; context: {$implicit: col}"></ng-container>
+          }
+          @case (colHeaderTypeEnum.checkBox) {
+            <ng-container *ngTemplateOutlet="host().checkboxTemplate; context: {$implicit: col}"></ng-container>
+          }
+          @default {
+            <div class="col-header" data-id="tableColumnHeader" [class.text-center]="col.textCenter">
+              {{ col.header }}
+              @if (col.infoTooltip) {
+                <sm-multi-line-tooltip [smallIcon]="true">{{ col.infoTooltip }}</sm-multi-line-tooltip>
+              }
+            </div>
+          }
+        }
+        <!-- Rendered here (not created by the directive) so it receives this component's
+             encapsulation attribute and the scoped resizer styles actually apply. -->
+        @if (host().resizableColumns() && !host().minimizedView() && !col.disableDrag) {
+          <span class="sm-table-column-resizer"></span>
+        }
+      </th>
+
+      <td
+        mat-cell
+        *matCellDef="let rowData; index as idx; dataIndex as dIdx"
+        data-id="tableCellValue"
+        [class.cursor-default]="host().selectionMode() === null"
+        [class.simple]="host().simple()"
+        [class.sm-frozen-column]="col.frozen"
+        [class.sm-frozen-column-left]="col.frozen && col.alignFrozen !== 'right'"
+        [class.sm-frozen-column-right]="col.frozen && col.alignFrozen === 'right'"
+        [style.width]="host().columnWidth(col)"
+        [style.min-width]="col.style?.minWidth"
+        [style.max-width]="col.style?.maxWidth ?? (!host().resizableColumns() && host().columnResizeMode() === 'fit' && host().columnWidth(col))"
+      >
+        @if (host().bodyTemplate) {
+          <ng-container
+            *ngTemplateOutlet="host().bodyTemplate; context: {$implicit: col, rowData, rowIndex: idx ?? dIdx, expanded: host().isExpanded(rowData)}"
+          ></ng-container>
+        } @else {
+          {{ host().getBodyData(rowData, col) }}
+        }
+      </td>
+    </ng-container>
+  }
+
+  <!-- Card (minimized) layout: a single full-width cell per row. -->
+  <ng-container [matColumnDef]="CARD_COL">
+    <th mat-header-cell *matHeaderCellDef class="card-header-cell">
+      <div class="table-header" style="flex-basis:100%">
+        <ng-container *ngTemplateOutlet="host().checkboxTemplate; context: {$implicit: host().visibleColumns()?.[0]}"></ng-container>
+        <div class="table-header-title ellipsis" data-id="tableHeader">{{ host().minimizedTableHeader() }}</div>
+        <div
+          class="collapse-button al-icon al-ico-compact-view sm-md"
+          data-id="collapseButton"
+          [class.active]="host().cardsCollapsed()"
+          (click)="host().cardsCollapsedToggle.emit()"
+        ></div>
+        <div class="table-actions">
+          <div class="recent-title">
+            @if (host().sortableCols.length > 0) {
+              <sm-menu header="SORTED BY " class="menu" data-id="sortedByFilter">
+                @for (col of host().sortableCols; track col.id) {
+                  <div>
+                    <sm-menu-item
+                      [itemLabel]="col.header"
+                      [sortOrder]="host().getOrder(col.id)"
+                      (itemClicked)="host().sortItemClick($event, col.id)"
+                    ></sm-menu-item>
+                  </div>
+                }
+              </sm-menu>
+            }
+          </div>
+          <ng-container *ngTemplateOutlet="host().cardHeaderTemplate"></ng-container>
+        </div>
+      </div>
+    </th>
+
+    <td mat-cell *matCellDef="let rowData; index as idx; dataIndex as dIdx" class="pointer p-0" role="button">
+      <div class="card-wrapper">
+        <div class="collapse-animation" [style.max-height.px]="host().cardsCollapsed() ? 48 : host().cardHeight()">
+          <ng-container
+            *ngTemplateOutlet="host().cardTemplate; context: {rowData, rowNumber: idx ?? dIdx, selected: host().isSelected(rowData)}"
+          ></ng-container>
+        </div>
+      </div>
+    </td>
+  </ng-container>
+
+  <!-- Slack absorber. Declares no width, so `table-layout: fixed` gives it whatever the sized
+       columns leave over instead of inflating them past their declared widths. -->
+  <ng-container [matColumnDef]="FILLER_COL">
+    <th mat-header-cell *matHeaderCellDef class="filler-column"></th>
+    <td mat-cell *matCellDef="let rowData" class="filler-column"></td>
+  </ng-container>
+
+  <!-- Hover context button. A zero-width sticky-end column replaces the old absolutely
+       positioned div that was an invalid direct child of <tr>; visually it still floats at the
+       right edge of the scroll viewport. -->
+  <ng-container [matColumnDef]="CONTEXT_COL" stickyEnd>
+    <th mat-header-cell *matHeaderCellDef class="context-column"></th>
+    <td mat-cell *matCellDef="let rowData" class="context-column">
+      <div class="context-button-wrapper">
+        <button
+          mat-flat-button
+          class="icon-only context-button"
+          data-id="3DotMenuButton"
+          (click)="$event.stopPropagation(); host().openContext({originalEvent: $event, data: rowData, single: true})"
+        >
+          <mat-icon fontSet="al" fontIcon="al-ico-dots-v-menu"></mat-icon>
+        </button>
+      </div>
+    </td>
+  </ng-container>
+
+  <!-- Expansion detail. See TableViewComponent's note: a row definition is exactly one <tr>, so
+       the consumer's N sibling <tr class="expanded-row"> rows are nested in an inner table whose
+       colgroup mirrors the outer column widths. -->
+  @if (host().expandableRows()) {
+    <ng-container [matColumnDef]="EXPANSION_COL">
+      <td mat-cell *matCellDef="let rowData" class="expansion-cell" [attr.colspan]="host().displayedColumnIds().length">
+        <table class="expansion-table">
+          <colgroup>
+            @for (col of host().visibleColumns(); track col.id) {
+              <col [style.width]="host().columnWidth(col) ?? host().headerCellWidth(col)" />
+            }
+            <!-- Stands in for the outer row's filler (and context) columns, which are real cells
+                 there but have no counterpart among the consumer's expansion cells. Without it the
+                 declared widths fall short of the table's own width and `table-layout: fixed`
+                 spreads the difference across the columns above, so every column drifts a little
+                 further right than its header. Left unsized on purpose: fixed layout hands all the
+                 leftover width to it, exactly as `.filler-column` does in the outer table. -->
+            <col />
+          </colgroup>
+          <tbody>
+            <ng-container
+              *ngTemplateOutlet="host().rowExpansionTemplate; context: {$implicit: rowData, lastFrame: host().lastRowExpanded}"
+            ></ng-container>
+          </tbody>
+        </table>
+      </td>
+    </ng-container>
+  }
+
+  @if (!host().noHeader()) {
+    <tr
+      mat-header-row
+      *matHeaderRowDef="host().displayedColumnIds(); sticky: true"
+      class="header ui-state-default"
+      [class.card-header]="host().minimizedView()"
+    ></tr>
+  }
+
+  <tr
+    mat-row
+    *matRowDef="let rowData; columns: host().displayedColumnIds(); index as idx; dataIndex as dIdx"
+    class="sm-table-row"
+    [style.height.px]="host().minimizedView() ? (host().cardsCollapsed() ? 48 : null) : host().rowHeight()"
+    [class.even]="((idx ?? dIdx) + 1) % 2 === 0"
+    [class.checked]="host().isRowSelected(rowData)"
+    [class.simple]="host().simple()"
+    [class.context-menu-opened]="host().activeContextRow()?.id === rowData?.id && host().contextMenuOpen() && !host().rightClicked"
+    [class.context-menu-opened-row]="host().activeContextRow()?.id === rowData?.id && host().contextMenuOpen()"
+    [class.selected]="host().isSelected(rowData)"
+    [class.cards-table]="host().minimizedView()"
+    [class.pointer]="!!host().selectionMode()"
+    [attr.data-id]="'tableRow'"
+    (click)="host().onRowActivated($event, rowData)"
+    (dblclick)="host().onRowActivated($event, rowData)"
+    (contextmenu)="host().onRowContextMenu($event, rowData)"
+  ></tr>
+
+  @if (host().expandableRows()) {
+    <tr
+      mat-row
+      *matRowDef="let rowData; columns: [EXPANSION_COL]; when: host().isExpansionRow"
+      class="expanded-row-container"
+    ></tr>
+  }
+
+  <tr class="no-data-row" *matNoDataRow [style.height.px]="host().rowHeight()">
+    <td [attr.colspan]="host().displayedColumnIds().length">
+      <div [class.simple]="host().simple()" class="no-data-wrapper" [style.top.px]="host().scrollable() && host().noDataTop">
+        @if (!host().loading() && !host().noDataTemplate()) {
+          <span class="no-data" data-id="emptyStateMessage">No data to show</span>
+        }
+      </div>
+      @if (!host().loading() && host().noDataTemplate()) {
+        <ng-container
+          *ngTemplateOutlet="host().noDataTemplate(); context: {noDataTop: host().scrollable() && host().noDataTop, minimizedView: host().minimizedView()}"
+        ></ng-container>
+      }
+    </td>
+  </tr>
+</table>

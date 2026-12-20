@@ -1,9 +1,9 @@
-import {Component, OnDestroy, ViewChild} from '@angular/core';
+import {Component, inject, OnDestroy, ViewChild} from '@angular/core';
+import {environment} from '../../../environments/environment';
 import {setAutoRefresh} from '@common/core/actions/layout.actions';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {combineLatest, Observable, of} from 'rxjs';
-import {ISmCol, TableSortOrderEnum} from '@common/shared/ui-components/data/table/table.consts';
-import {FilterMetadata} from 'primeng/api';
+import {ISmCol, TableSortOrderEnum, FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {selectCompanyTags} from '@common/core/reducers/projects.reducer';
 import {debounceTime, distinctUntilChanged, filter, map, take, withLatestFrom} from 'rxjs/operators';
 import {isEqual} from 'lodash-es';
@@ -12,7 +12,7 @@ import {createMetricColumn, decodeColumns, decodeFilter, decodeOrder} from '@com
 import {initSearch, resetSearch} from '@common/common-search/common-search.actions';
 import {SelectionEvent} from '@common/experiments/dumb/select-metric-for-custom-col/select-metric-for-custom-col.component';
 import {BaseEntityPageComponent} from '@common/shared/entity-page/base-entity-page';
-import {modelServingRoutes, servingTableCols} from '@common/serving/serving.consts';
+import {inferenceServingTab, servingTableCols, SERVING_TABS} from '@common/serving/serving.consts';
 import {ServingActions} from '@common/serving/serving.actions';
 import {ServingTableComponent} from '@common/serving/serving-table/serving-table.component';
 import {servingFeature} from '@common/serving/serving.reducer';
@@ -24,6 +24,7 @@ import {SplitAreaComponent, SplitComponent} from 'angular-split';
 import {ServingHeaderComponent} from '@common/serving/serving-header/serving-header.component';
 import {PushPipe} from '@ngrx/component';
 import {selectSearchQuery} from '@common/common-search/common-search.reducer';
+import {UserPreferences} from '@common/user-preferences';
 
 type EndpointsTableViewMode = 'active' | 'loading';
 
@@ -47,6 +48,7 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
   public firstEndpoint: EndpointStats;
   protected override setSplitSizeAction = ServingActions.setSplitSize;
   protected setTableModeAction = ServingActions.setTableViewMode;
+  protected readonly tabType: 'inference' | 'service' = 'inference';
   // private isAppVisible$: Observable<boolean>;
 
   protected tableSortOrder$: Observable<TableSortOrderEnum>;
@@ -63,19 +65,55 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
   protected tags$ = this.store.select(servingFeature.selectTags);
   protected companyTags$ = this.store.select(selectCompanyTags);
   protected tableMode$ = this.store.select(servingFeature.selectTableMode);
-  protected filteredTableCols$ = this.store.select(servingFeature.selectFilteredTableCols);
+  protected filteredTableCols$ = this.store.select(servingFeature.selectFilteredTableCols).pipe(
+    map(cols => this.mapTableColumns(cols))
+  );
   protected searchQuery$ = this.store.select(selectSearchQuery);
 
   protected tableCols$ = this.filteredTableCols$.pipe(
     distinctUntilChanged(isEqual),
-    map(cols => cols.filter(col => !col.hidden))
+    map(cols => cols.filter((col: ISmCol) => !col.hidden))
   );
 
-  protected endpoints$ = this.store.select(servingFeature.selectSortedFilteredEndpoints)
+  /**
+   * Hook for tab-specific column tweaks. The base (Inference) tab uses the shared columns as-is;
+   * the gateway (Service) tab overrides this to relabel the model column (DAG-19847).
+   */
+  protected mapTableColumns(cols: ISmCol[]): ISmCol[] {
+    return cols;
+  }
+
+  protected endpoints$ = this.store.select(servingFeature.selectCombinedSortedFilteredEndpoints)
     .pipe(filter(endpoints => endpoints !== null));
+
+  /**
+   * The raw endpoint lists this container fetches, `null` until their response lands. Used to tell
+   * "nothing to show" apart from "not everything is in yet"; the gateway container fetches a single
+   * list and overrides this.
+   */
+  protected get endpointSources$(): Observable<EndpointStats[]>[] {
+    return [
+      this.store.select(servingFeature.selectEndpoints),
+      this.store.select(servingFeature.selectLoadingEndpoints),
+    ];
+  }
+
+  private userPreferences = inject(UserPreferences);
+  // Repo-provided tab set: [inference] in open-webapp (SERVING_TABS default), [inference, service]
+  // in the enterprise webapp (overridden in app.routes.ts).
+  protected readonly servingTabs = inject(SERVING_TABS);
 
   @ViewChild('endpointsTable') private table: ServingTableComponent;
   viewMode: EndpointsTableViewMode = this.route.snapshot.url[0].path as EndpointsTableViewMode;
+
+  /**
+   * Distinct user-preferences key per tab so the Inference and Service tabs keep independent
+   * column order / filter / sort / width preferences (DAG-19835). The gateway container overrides
+   * this to persist under its own namespace.
+   */
+  protected get preferencesKey(): string {
+    return 'servingActive';
+  }
 
   protected override get entityType() {
     return EntityTypeEnum.endpoint;
@@ -83,18 +121,24 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
 
   constructor() {
     super();
-    this.store.dispatch(ServingActions.fetchServingEndpoints());
+    this.hydrateTabPreferences();
+    this.fetchEndpoints();
     this.syncAppSearch();
     this.setContextMenu();
 
-    this.endpoints$
+    // Leave a detail route that has nothing to show - but only once every endpoint list this
+    // container fetches has actually reported. `endpoints$` turns non-null as soon as the FIRST
+    // of them lands, so deciding on that emission bounced a deep link to a loading endpoint back
+    // to the list whenever the (empty) active-endpoints response happened to arrive first.
+    combineLatest(this.endpointSources$)
       .pipe(
-        filter(endpoints => !!endpoints),
+        filter(sources => sources.every(source => source !== null)),
         take(1),
-        filter(endpoints => endpoints.length === 0),
+        withLatestFrom(this.endpoints$),
+        filter(([, endpoints]) => endpoints.length === 0),
       )
       .subscribe (() => {
-        this.router.navigate(['..', 'active'], {relativeTo: this.route, queryParamsHandling: 'preserve'});
+        this.router.navigate(['..', this.listRouteSegment], {relativeTo: this.route, queryParamsHandling: 'preserve'});
       });
     let prevQueryParams: Params;
 
@@ -128,7 +172,7 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
 
           if (params.columns) {
             const [, metrics, , , allIds] = decodeColumns(params.columns, this.originalTableColumns);
-            const hiddenCols = {};
+            const hiddenCols: Record<string, boolean> = {};
             this.originalTableColumns.forEach((tableCol) => {
               if (tableCol.id !== 'selected') {
                 hiddenCols[tableCol.id] = !params.columns.includes(tableCol.id);
@@ -155,6 +199,30 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
   private emptyUrlInit() {
     this.store.dispatch(ServingActions.updateUrlParamsFromState());
     this.shouldOpenDetails = true;
+  }
+
+  /**
+   * Load this tab's own persisted column preferences into the shared slice (resetting any values
+   * left there by the other tab) and keep saving them back under the tab-specific key. Runs before
+   * the URL is parsed so `emptyUrlInit` encodes the correct per-tab prefs (DAG-19835).
+   */
+  private hydrateTabPreferences(): void {
+    const saved = (this.userPreferences.isReady() ? this.userPreferences.getPreferences(this.preferencesKey) : null) ?? {};
+    this.store.dispatch(ServingActions.setTabPreferences({prefs: saved}));
+
+    combineLatest([
+      this.store.select(servingFeature.selectColsOrder),
+      this.store.select(servingFeature.selectColumnFilters),
+      this.store.select(servingFeature.selectTableSortFields),
+      this.store.select(servingFeature.selectColumnsWidth),
+    ]).pipe(
+      debounceTime(500),
+      takeUntilDestroyed(),
+    ).subscribe(([colsOrder, columnFilters, tableSortFields, columnsWidth]) => {
+      if (this.userPreferences.isReady()) {
+        this.userPreferences.setPreferences(this.preferencesKey, {colsOrder, columnFilters, tableSortFields, columnsWidth});
+      }
+    });
   }
 
   getSelectedEntities() {
@@ -191,7 +259,7 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
             this.store.dispatch(ServingActions.setTableViewMode({mode: id ? 'info' : 'table'}));
           }
           this.shouldOpenDetails = false
-          return id ? endpoints?.find(endpoint => endpoint.id === id) ?? endpoints[0] : null;
+          return id ? endpoints?.find((endpoint: EndpointStats) => endpoint.id === id) ?? endpoints[0] : null;
         }),
         distinctUntilChanged(),
         filter(a => !!a)
@@ -208,7 +276,7 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
       }));
     }
     if (this.minimizedView && !event.openInfo && !event.endpoint) {
-      this.router.navigate(['..', 'active'], {relativeTo: this.route, queryParamsHandling: 'merge'});
+      this.router.navigate(['..', this.listRouteSegment], {relativeTo: this.route, queryParamsHandling: 'merge'});
     }
   }
 
@@ -233,6 +301,22 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
 
   refreshList(isAutorefresh: boolean) {
     this.store.dispatch(ServingActions.refreshEndpoints({hideLoader: isAutorefresh, autoRefresh: isAutorefresh}));
+    this.store.dispatch(ServingActions.refreshLoadingEndpoints({hideLoader: isAutorefresh, autoRefresh: isAutorefresh}));
+  }
+
+  // Overridable hooks so the gateway endpoints tab can reuse this container while
+  // swapping the underlying serving.gateway_* apis and its own route/tab.
+  protected fetchEndpoints() {
+    this.store.dispatch(ServingActions.fetchServingEndpoints());
+    this.store.dispatch(ServingActions.fetchLoadingEndpoints());
+  }
+
+  protected getContextMenuActiveLink(): string {
+    return inferenceServingTab.link as string;
+  }
+
+  protected get listRouteSegment(): string {
+    return 'active';
   }
 
   setAutoRefresh(autoRefresh: boolean) {
@@ -246,7 +330,7 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
     }
   }
 
-  selectedTableColsChanged(col) {
+  selectedTableColsChanged(col: ISmCol) {
     this.store.dispatch(ServingActions.toggleColHidden({columnId: col.id}));
   }
 
@@ -258,12 +342,12 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
     this.store.dispatch(ServingActions.getTags());
   }
 
-  protected getParamId(params) {
+  protected getParamId(params: Params) {
     return params?.endpointId;
   }
 
   clearTableFiltersHandler(tableFilters: Record<string, FilterMetadata>, others?: Record<string, string>) {
-    const filters = Object.keys(tableFilters).map(col => ({col, value: []}));
+    const filters = Object.keys(tableFilters).map(col => ({col, value: [] as string[]}));
     this.store.dispatch(ServingActions.tableFiltersChanged({filters, others: others || {}}));
   }
 
@@ -328,7 +412,7 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
   }
 
   downloadTableAsCSV() {
-    this.table.table().downloadTableAsCSV(`ClearML All Endpoints`);
+    this.table.table().downloadTableAsCSV(`${environment.brandName} All Endpoints`);
   }
 
   override onFooterHandler(): void {
@@ -338,17 +422,18 @@ export class ServingComponent extends BaseEntityPageComponent implements OnDestr
     return;
   }
 
-  private setContextMenu() {
-    this.route.url
-      .pipe(
-        takeUntilDestroyed(),
-        filter(config => !!config),
-        debounceTime(50),
-        map(conf => conf[0]),
-        distinctUntilChanged()
-      )
-      .subscribe((feature) => {
-        this.store.dispatch(headerActions.setTabs({contextMenu: modelServingRoutes, active: feature[0]?.path}));
-      });
+  /**
+   * Publish this view's tab bar. `protected` so a container that is hosted inside another feature's
+   * tab bar (e.g. the admin dashboard's Endpoints tab) can opt out instead of clobbering it.
+   */
+  protected setContextMenu() {
+    // With a single tab (open-webapp) there is nothing to switch between, so clear the tab bar
+    // entirely — reset() nulls the header menu, which renders no MatTabGroup (see the
+    // `contextNavbar() !== null` guard in header-navbar-tabs).
+    if (this.servingTabs.length > 1) {
+      this.store.dispatch(headerActions.setTabs({contextMenu: this.servingTabs, active: this.getContextMenuActiveLink()}));
+    } else {
+      this.store.dispatch(headerActions.reset());
+    }
   }
 }

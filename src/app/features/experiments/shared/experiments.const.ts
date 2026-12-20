@@ -61,7 +61,7 @@ export const EXPERIMENTS_STATUS_LABELS = {
 };
 export const DevWarningEnabled = false;
 
-export const excludeTypes = [];
+export const excludeTypes: string[] = [];
 
 export const DATASETS_STATUS_LABEL = {
   [TaskStatusEnum.InProgress]: 'Uploading',

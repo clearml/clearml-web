@@ -4,18 +4,18 @@
   [iconClass]="iconClass">
 
   @if (failed > 0) {
-    <div class="errors-title">The following {{failed === 1 ? '' : failed}} {{action.entityType}}{{failed > 1 ? 's' : ''}} failed to {{action.operationName}}:</div>
+    <div class="errors-title" data-id="operationErrorTitle">The following {{failed === 1 ? '' : failed}} {{action.entityType}}{{failed > 1 ? 's' : ''}} failed to {{action.operationName}}:</div>
   }
   <ul class="list-container">
     @for (fail of failedList; track fail) {
       <li>
-        <div>{{getName(fail)}}</div>
-        <div class="error-reason">{{fail.error.msg}} </div>
+        <div data-id="failedItemName">{{getName(fail)}}</div>
+        <div class="error-reason" data-id="failedItemReason">{{fail.error.msg}} </div>
       </li>
     }
   </ul>
 </sm-dialog-template>
 <div mat-dialog-actions>
-  <button mat-flat-button mat-dialog-close>Close</button>
+  <button mat-flat-button mat-dialog-close data-id="closeButton">Close</button>
 </div>
 

@@ -1,4 +1,4 @@
-import {Inject, Injectable, LOCALE_ID} from '@angular/core';
+import { Injectable, LOCALE_ID, inject } from '@angular/core';
 import {ExperimentReverterService} from '~/features/experiments/shared/services/experiment-reverter.service';
 import {ExecutionDetails, ModelDetails} from '../shared/experiments-compare-details.model';
 import {Task} from '~/business-logic/model/tasks/task';
@@ -20,11 +20,17 @@ import {DurationPipe} from '@common/shared/pipes/duration.pipe';
   providedIn: 'root'
 })
 export class ExperimentDetailsReverterService extends ExperimentDetailsReverterServiceBase {
+  locale = inject(LOCALE_ID);
+
 
   private durationPipe: DurationPipe;
 
-  constructor(experimentReverter: ExperimentReverterService, @Inject(LOCALE_ID) public locale: string) {
+  constructor() {
+    const experimentReverter = inject(ExperimentReverterService);
+
     super(experimentReverter);
+    const locale = this.locale;
+
     this.durationPipe = new DurationPipe();
     this.locale = locale;
   }
@@ -48,7 +54,7 @@ export class ExperimentDetailsReverterService extends ExperimentDetailsReverterS
       'project': experiment.project?.name || NA,
       ...Object.entries(experiment.runtime || {})
         .filter(([key,]) => !key.startsWith('_'))
-        .reduce((res, [key, val]) => {
+        .reduce<Record<string, unknown>>((res, [key, val]) => {
           res[key.replace(/_/g, ' ')] = val;
           return res;
         }, {})
@@ -60,7 +66,7 @@ export class ExperimentDetailsReverterService extends ExperimentDetailsReverterS
       ' input models': this.revertModels(experiment.models.input),
       ' output models': this.revertModels(experiment.models.output)
     };
-    experiment.execution.artifacts.forEach(artifact => result[artifact.key] = this.revertArtifact(artifact));
+    experiment.execution.artifacts.forEach(artifact => (result as Record<string, any>)[artifact.key] = this.revertArtifact(artifact));
     return result;
   }
 
@@ -88,17 +94,17 @@ export class ExperimentDetailsReverterService extends ExperimentDetailsReverterS
 
     if (type_data) {
       const preview = type_data.preview && type_data.preview.trim().split('\n') || [];
-      result['content type'] = type_data['content_type'] || '';
-      result['preview'] = (preview.length < 3000 && preview[0]?.length < 3000) ? preview : [`** Content is too large to display. Hash: ${crc32(type_data.preview)}`];
-      result['data hash'] = type_data.data_hash || '';
+      (result as Record<string, any>)['content type'] = type_data['content_type'] || '';
+      (result as Record<string, any>)['preview'] = (preview.length < 3000 && preview[0]?.length < 3000) ? preview : [`** Content is too large to display. Hash: ${crc32(type_data.preview)}`];
+      (result as Record<string, any>)['data hash'] = type_data.data_hash || '';
     }
-    display_data.forEach(pair => result[pair[0]] = pair[1]);
+    display_data.forEach(pair => (result as Record<string, any>)[pair[0]] = pair[1]);
 
     return result;
   }
 
   revertModels(models: TaskModelItem[]) {
-    return models.reduce((acc, model) => {
+    return models.reduce<Record<string, ModelDetails>>((acc, model) => {
       acc[model.name] = this.revertModel(model);
       return acc;
     }, {});
@@ -111,7 +117,7 @@ export class ExperimentDetailsReverterService extends ExperimentDetailsReverterS
     };
   }
 
-  revertNetworkDesign(model): string {
+  revertNetworkDesign(model: any): string {
     let networkDesign = model?.design?.design || model?.design;
     networkDesign = typeof networkDesign === 'string' ? networkDesign.split('\n') : {};
     return networkDesign;
@@ -120,12 +126,12 @@ export class ExperimentDetailsReverterService extends ExperimentDetailsReverterS
   revertExecution(experiment: ITask): ExecutionDetails {
     let pip = experiment?.script?.requirements?.['pip'];
     pip = (pip === undefined || Array.isArray(pip)) ? pip : pip.split('\n');
-    pip = pip?.filter(row => !row.startsWith('#') && row.length > 0); // Should we remove comments????
+    pip = pip?.filter((row: string) => !row.startsWith('#') && row.length > 0); // Should we remove comments????
 
     let diff = experiment?.script?.diff as any;
     if (diff) {
+      // Rows used to be capped here because comparing them was too slow, see DAG-8375
       diff = (Array.isArray(diff)) ? diff : diff.split('\n');
-      diff = (diff.length < 3000 && diff[0]?.length < 3000) ? diff : [`** Content is too large to display. Hash: ${crc32(experiment?.script?.diff)}`];
     }
 
     return {

@@ -15,6 +15,7 @@ import {SingleGraphEffects} from '@common/shared/single-graph/single-graph.effec
 import {extCoreConfig, extCoreEffects} from '~/build-specifics/reports-index';
 import {colorPreferenceReducer} from '@common/shared/ui-components/directives/choose-color/choose-color.reducer';
 import {debugSampleProviders} from '@common/shared/debug-sample/debug-sample.providers';
+import {provideCharts, withDefaultRegisterables} from 'ng2-charts';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -27,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     ...extCoreConfig,
     provideZonelessChangeDetection(),
     provideHttpClient(),
+    provideCharts(withDefaultRegisterables()),
     ...debugSampleProviders,
     AdminService,
     ApiEventsService,

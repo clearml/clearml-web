@@ -16,6 +16,7 @@
       </span>
     } @else if (iconImage()) {
       <button mat-icon-button
+              data-id="tooltipTriggerButton"
               smClickStopPropagation
               [delay]="100"
               [action]="'enter'"
@@ -25,6 +26,7 @@
     } @else {
       <mat-icon
         smClickStopPropagation
+        data-id="tooltipTriggerIcon"
         fontSet="al"
         class="pointer"
         [class]="customClass()"

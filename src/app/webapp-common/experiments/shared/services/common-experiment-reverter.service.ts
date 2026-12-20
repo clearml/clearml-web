@@ -1,4 +1,4 @@
-import {Injectable, OnDestroy} from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import {IExperimentInfo} from '~/features/experiments/shared/experiment-info.model';
 import {IExecutionForm, sourceTypesEnum} from '~/features/experiments/shared/experiment-execution.model';
 import {Task} from '~/business-logic/model/tasks/task';
@@ -14,10 +14,12 @@ import {camelCase} from 'lodash-es';
 
 @Injectable({providedIn: 'root'})
 export class CommonExperimentReverterService implements OnDestroy {
+  private store = inject(Store);
+
   private activeWorkSpace: any;
   private activeWorkSpaceSubscription: Subscription;
 
-  constructor(private store: Store) {
+  constructor() {
     this.activeWorkSpaceSubscription = this.store.select(selectActiveWorkspace).subscribe(activeWorkSpace => {
       this.activeWorkSpace = activeWorkSpace;
     });
@@ -27,8 +29,8 @@ export class CommonExperimentReverterService implements OnDestroy {
     this.activeWorkSpaceSubscription?.unsubscribe();
   }
 
-  public revertReadOnly(experiment): Task {
-    experiment.readOnly = isExample(experiment) || isSharedAndNotOwner(experiment, this.activeWorkSpace);
+  public revertReadOnly(experiment: Task): Task {
+    (experiment as Record<string, any>).readOnly = isExample(experiment) || isSharedAndNotOwner(experiment, this.activeWorkSpace);
     return experiment;
   }
 
@@ -48,7 +50,7 @@ export class CommonExperimentReverterService implements OnDestroy {
     };
   }
 
-  revertHyperParams(hyperparams) {
+  revertHyperParams(hyperparams: Record<string, any>) {
     if (!hyperparams) {
       hyperparams = {};
     }
@@ -69,7 +71,7 @@ export class CommonExperimentReverterService implements OnDestroy {
       },
       requirements: experiment.script ? this.revertRequirements(experiment.script) : {pip: ''},
       diff: experiment.script?.diff ?? '',
-      docker_cmd: experiment.container?.['docker_cmd'],
+      docker_cmd: (experiment.container as Record<string, any>)?.['docker_cmd'],
       queue: experiment.execution?.queue,
       container: experiment.container || {setup_shell_script: '', arguments: '', image: ''}
       /* eslint-enable @typescript-eslint/naming-convention */
@@ -111,7 +113,7 @@ export class CommonExperimentReverterService implements OnDestroy {
   }
 
   private revertRequirements(script: Script) {
-    return Object.entries(script?.requirements ?? {pip: ''}).reduce((acc, [key, value]: [string, string | string[]]) => {
+    return Object.entries(script?.requirements ?? {pip: ''}).reduce<Record<string, string>>((acc, [key, value]: [string, string | string[]]) => {
       const val = (Array.isArray(value) ? value.join('\n') : value) || '';
       if (key === 'pip' || val.length > 0) {
         acc[camelCase(key)] = val

@@ -1,9 +1,7 @@
 import {createFeature, createReducer, createSelector, on} from '@ngrx/store';
 import {ServingActions, servingLoadingTableColFields, servingTableColFields} from './serving.actions';
-import {FilterMetadata} from 'primeng/api';
-import {SortMeta} from 'primeng/api';
 import {SearchState, selectSearchQuery} from '@common/common-search/common-search.reducer';
-import {ISmCol, TABLE_SORT_ORDER} from '@common/shared/ui-components/data/table/table.consts';
+import {ISmCol, TABLE_SORT_ORDER, FilterMetadata, SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
 import {setSelectedProject} from '@common/core/actions/projects.actions';
 import {TableFilter} from '@common/shared/utils/tableParamEncode';
@@ -169,6 +167,15 @@ export const reducer = createReducer(
   })),
   on(ServingActions.setColsOrder, (state, action): State =>
     ({...state, colsOrder: action.cols})),
+  on(ServingActions.setTabPreferences, (state, action): State => ({
+    ...state,
+    // Absent fields fall back to the initial defaults so switching tabs never inherits the
+    // previous tab's column order / filters / sort / width (DAG-19835).
+    colsOrder: action.prefs.colsOrder ?? initialState.colsOrder,
+    columnFilters: action.prefs.columnFilters ?? initialState.columnFilters,
+    tableSortFields: action.prefs.tableSortFields ?? initialState.tableSortFields,
+    columnsWidth: action.prefs.columnsWidth ?? initialState.columnsWidth,
+  })),
   on(ServingActions.setTableFilters, (state, action): State => ({
     ...state,
     columnFilters: {
@@ -268,8 +275,14 @@ export const servingFeature = createFeature({
           order: TABLE_SORT_ORDER.DESC
         }]
     );
-    const modelNamesOptions = createSelector(selectEndpoints,endpoints =>
-      Array.from(new Set(endpoints?.map(endpoint => endpoint.model).filter(i => !!i) ?? [])));
+    // Models filter options must cover both Active and Loading endpoints so models that only exist
+    // on Loading endpoints are still selectable in the Inference tab (DAG-19843). On the Service tab
+    // loadingEndpoints is null, so this naturally reduces to the active models.
+    const modelNamesOptions = createSelector(selectEndpoints, selectLoadingEndpoints, (endpoints, loadingEndpoints) =>
+      Array.from(new Set([
+        ...(endpoints ?? []).map(endpoint => endpoint.model),
+        ...(loadingEndpoints ?? []).map(endpoint => endpoint.model),
+      ].filter(i => !!i))));
     const modelLoadingNamesOptions = createSelector(selectLoadingEndpoints, (endpoints) =>
       Array.from(new Set(endpoints?.map(endpoint => endpoint.model).filter(i => !!i) ?? [])));
     const inputTypesOptions = createSelector(selectLoadingEndpoints, (endpoints) =>
@@ -280,9 +293,27 @@ export const servingFeature = createFeature({
       (endpoints, filters, sortFields, sq) =>
         filterEndpoints(sortAndFilterEndpoints(endpoints, filters, sortFields), sq)
     );
-    const selectLoadingSortedFilteredEndpoints = createSelector(selectLoadingEndpoints, selectLoadingColumnFilters, selectLoadingTableSortFields1, selectSearchQuery,
+    // Loading endpoints are merged with Active ones into a single Inference table driven by one
+    // column-filter UI, so they must honour the same `columnFilters` (e.g. the Models filter) rather
+    // than the separate, UI-less loadingColumnFilters — otherwise filtering by a model never applies
+    // to Loading endpoints (DAG-19843). The search query is already shared.
+    const selectLoadingSortedFilteredEndpoints = createSelector(selectLoadingEndpoints, selectColumnFilters, selectLoadingTableSortFields1, selectSearchQuery,
       (endpoints, filters, sortFields, sq) =>
         filterEndpoints(sortAndFilterEndpoints(endpoints, filters, sortFields), sq)
+    );
+    const selectCombinedSortedFilteredEndpoints = createSelector(
+      selectLoadingSortedFilteredEndpoints, selectSortedFilteredEndpoints,
+      (loadingEndpoints, activeEndpoints) => {
+        if (loadingEndpoints === null && activeEndpoints === null) {
+          return null;
+        }
+        // `status` mirrors the derived STATUS badge so it has a concrete value on each row for the
+        // CSV export (which reads row[col.id]); the badge itself is still driven by `loading` (DAG-19839).
+        return [
+          ...((loadingEndpoints ?? []) as EndpointStats[]).map(endpoint => ({...endpoint, loading: true, status: 'Loading'})),
+          ...((activeEndpoints ?? []) as EndpointStats[]).map(endpoint => ({...endpoint, status: 'Active'}))
+        ];
+      }
     );
     const selectStatsFormMetric = (metricType: MetricTypeEnum) => createSelector(selectStats, (stats) => stats?.[metricType]);
     const selectAllSeriesLegends = createSelector(selectStats, (stats) =>  Array.from(new Set(Object.values(stats).flat().map(a => a.topicName))));
@@ -299,6 +330,7 @@ export const servingFeature = createFeature({
       preprocessArtifactOptions,
       selectSortedFilteredEndpoints,
       selectLoadingSortedFilteredEndpoints,
+      selectCombinedSortedFilteredEndpoints,
       selectAllSeriesLegends
     };
   }

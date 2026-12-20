@@ -1,3 +1,7 @@
-.mat-divider {
-  --mat-divider-color: var(--color-outline-variant);
+@use '@angular/material' as mat;
+
+mat-divider {
+  @include mat.divider-overrides((
+    color: var(--color-outline-variant),
+  ));
 }

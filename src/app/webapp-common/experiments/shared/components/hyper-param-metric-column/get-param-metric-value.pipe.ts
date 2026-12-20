@@ -13,10 +13,10 @@ export class GetParamMetricValuePipe implements PipeTransform {
   transform(col: ISmCol, experiment: ITask, roundedMetricValue: any) {
     return col.isParam ?
       this.getHyperParam(experiment?.hyperparams, col) :
-      (col.metric_hash ? this.getVariant(experiment?.last_metrics, col, roundedMetricValue) : experiment[col.id]);
+      (col.metric_hash ? this.getVariant(experiment?.last_metrics, col, roundedMetricValue) : (experiment as Record<string, any>)[col.id]);
   }
 
-  getHyperParam(params, col) {
+  getHyperParam(params: Record<string, any>, col: ISmCol) {
     if (params) {
       const {name, section} = decodeHyperParam(col);
       return params?.[section]?.[name]?.value;
@@ -24,11 +24,11 @@ export class GetParamMetricValuePipe implements PipeTransform {
     return '';
   }
 
-  getVariant(metrics, col, roundedMetricValue) {
+  getVariant(metrics: Record<string, any>, col: ISmCol, roundedMetricValue: {noRound?: boolean}) {
     return (roundedMetricValue?.noRound ? new GetVariantWithoutRoundPipe().transform(col, metrics) : this.getVariantRound(metrics, col)) || '';
   }
 
-  getVariantRound(metrics, col) {
+  getVariantRound(metrics: Record<string, any>, col: ISmCol) {
     const value = new GetVariantWithoutRoundPipe().transform(col, metrics);
     return value ? getRoundedNumber(value) : value;
   }

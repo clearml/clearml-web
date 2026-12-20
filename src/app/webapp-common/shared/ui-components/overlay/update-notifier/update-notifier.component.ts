@@ -1,20 +1,21 @@
-import {ChangeDetectionStrategy, Component, computed, effect, input, output, signal} from '@angular/core';
+import {Component, computed, effect, inject, input, output, signal} from '@angular/core';
 import {User} from '~/business-logic/model/users/user';
 import {MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
+import {ConfigurationService} from '@common/shared/services/configuration.service';
 
 
 @Component({
   selector: 'sm-update-notifier',
   templateUrl: './update-notifier.component.html',
   styleUrls: ['./update-notifier.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatIconButton,
     MatIcon
   ]
 })
 export class UpdateNotifierComponent {
+  protected config = inject(ConfigurationService);
   public active = signal(false);
 
   dismissedVersion = input<string>();

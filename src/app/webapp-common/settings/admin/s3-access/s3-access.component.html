@@ -13,12 +13,12 @@
     <div class="credentials-container">
       @for (bucket of externalCredentials(); track $index) {
         <div class="s3-row">
-          <div class="value ellipsis">{{ bucket.Bucket }}</div>
-          <div class="value ellipsis">{{ bucket.Key }}</div>
-          <div class="value ellipsis">{{ bucket.Secret }}</div>
-          <div class="value ellipsis">{{ bucket.Token }}</div>
-          <div class="value ellipsis">{{ bucket.Region }}</div>
-          <div class="value ellipsis">{{ bucket.Endpoint }}</div>
+          <div class="value ellipsis" data-id="externalBucketValue">{{ bucket.Bucket }}</div>
+          <div class="value ellipsis" data-id="externalKeyValue">{{ bucket.Key }}</div>
+          <div class="value ellipsis" data-id="externalSecretValue">{{ bucket.Secret }}</div>
+          <div class="value ellipsis" data-id="externalTokenValue">{{ bucket.Token }}</div>
+          <div class="value ellipsis" data-id="externalRegionValue">{{ bucket.Region }}</div>
+          <div class="value ellipsis" data-id="externalEndpointValue">{{ bucket.Endpoint }}</div>
         </div>
       }
       @for (bucket of bucketCredentials.controls; track bucket?.value?.Bucket ? bucket.value.Bucket + bucket.value.Endpoint : $index) {
@@ -40,7 +40,7 @@
             </mat-form-field>
             <div class="d-flex justify-content-end">
               @if (endpoint.value.startsWith('http://') && secured) {
-                <span class="alert-icon me-2" smTooltip="Embedding images through a non-secure transport (HTTP) in a secure web application might require special configuration of your browser">
+                <span class="alert-icon me-2" smTooltip="Embedding images through a non-secure transport (HTTP) in a secure web application might require special configuration of your browser" data-id="insecureEndpointWarningIcon">
                 <i class="al-icon sm-md al-ico-alert"></i>
               </span>
               }

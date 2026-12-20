@@ -6,6 +6,7 @@ import {selectIsSharedAndNotOwner} from '~/features/experiments/reducers';
 import {
   ModelInfoLabelsViewComponent
 } from '@common/models/dumbs/model-info-labels-view/model-info-labels-view.component';
+import {SelectedModel} from '../../shared/models.model';
 
 @Component({
   selector: 'sm-model-info-labels',
@@ -22,7 +23,7 @@ export class ModelInfoLabelsComponent {
   protected saving         = this.store.selectSignal(selectIsModelSaving);
   protected isSharedAndNotOwner = this.store.selectSignal(selectIsSharedAndNotOwner);
 
-  saveFormData(changedModel) {
+  saveFormData(changedModel: SelectedModel) {
     this.store.dispatch(setSavingModel (true));
     this.store.dispatch(editModel({model: changedModel}));
   }

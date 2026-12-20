@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, viewChild} from '@angular/core';
+import {Component, computed, effect, inject, linkedSignal, viewChild} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {selectModelId, selectSelectedModel} from '@common/models/reducers';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
@@ -17,7 +17,6 @@ import {
   selector: 'sm-model-info-experiments',
   templateUrl: './model-info-experiments.component.html',
   styleUrls: ['./model-info-experiments.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IdBadgeComponent,
     RouterLink,

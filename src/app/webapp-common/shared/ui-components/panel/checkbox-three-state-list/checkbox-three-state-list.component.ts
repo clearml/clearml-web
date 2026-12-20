@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, linkedSignal, output} from '@angular/core';
+import {Component, input, linkedSignal, output} from '@angular/core';
 import {excludedKey} from '@common/shared/utils/tableParamEncode';
 import {addOrRemoveFromArray} from '@common/shared/utils/shared-utils';
 import {MatCheckboxChange, MatCheckboxModule} from '@angular/material/checkbox';
@@ -37,7 +37,6 @@ interface ProcessedState {
     selector: 'sm-checkbox-three-state-list',
     templateUrl: './checkbox-three-state-list.component.html',
     styleUrls: ['./checkbox-three-state-list.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatCheckboxModule,
         TooltipDirective,

@@ -9,40 +9,37 @@ html.cdk-global-scrollblock {
   background: rgba(0, 0, 0, 0.2);
 }
 
+// No token for a surface border.
 .mat-mdc-dialog-surface {
   border: 1px solid var(--color-outline-variant);
 }
 
-.mat-mdc-dialog-panel {
-  --mat-dialog-container-max-width: 100%;
-  --mat-dialog-container-min-width: 430px;
-  --mat-dialog-actions-alignment: center;
-
-  // Dialog sizes (Use with panelClass config property)
-  // ------------
+// Dialog sizes (Use with panelClass config property). panelClass lands on the overlay pane.
+// ------------
+.cdk-overlay-pane {
   // Small
   &.dialog-sm {
-    --mat-dialog-container-max-width: 430px;
+    @include mat.dialog-overrides((container-max-width: 430px));
     width: 100%;
   }
   // Medium
   &.dialog-md {
-    --mat-dialog-container-max-width: 640px;
+    @include mat.dialog-overrides((container-max-width: 640px));
     width: 100%;
   }
   // Large
   &.dialog-lg {
-    --mat-dialog-container-max-width: 768px;
+    @include mat.dialog-overrides((container-max-width: 768px));
     width: 100%;
   }
   // Extra Large
   &.dialog-xl {
-    --mat-dialog-container-max-width: 1024px;
+    @include mat.dialog-overrides((container-max-width: 1024px));
     width: 100%;
   }
   // Extra-Extra Large
   &.dialog-xxl {
-    --mat-dialog-container-max-width: 1200px;
+    @include mat.dialog-overrides((container-max-width: 1200px));
     width: 100%;
   }
   // Full Screen
@@ -53,8 +50,10 @@ html.cdk-global-scrollblock {
   }
 
   &.mobile-dialog {
-    --mat-dialog-container-min-width: unset;
-    --mat-dialog-container-small-max-width: 300px;
+    @include mat.dialog-overrides((
+      container-min-width: 280px, // Material's default; `unset` would inherit the 430px set on :root
+      container-small-max-width: 300px,
+    ));
 
     .generic-container {
       padding: 32px !important;
@@ -74,15 +73,21 @@ html.cdk-global-scrollblock {
   }
 }
 
+// Dialog panes render in the overlay with no host element to scope to, so the sizing tokens go
+// on :root. Called from components() so it lands after the theme's own token values.
 @mixin dialogs($theme) {
-  @if mat.get-theme-type($theme) == light {
-    .mat-mdc-dialog-surface {
-      --mat-dialog-container-color: var(--color-surface-container-lowest);
-    }
-  } @else {
-    .mat-mdc-dialog-surface {
-      --mat-dialog-container-color: var(--color-surface-container-low);
+  @include mat.dialog-overrides((
+    container-max-width: 100%,
+    container-min-width: 430px,
+    actions-alignment: center,
+  ));
+
+  // On the container rather than :root: components outside dialogs read this token too.
+  mat-dialog-container {
+    @if mat.get-theme-type($theme) == light {
+      @include mat.dialog-overrides((container-color: var(--color-surface-container-lowest)));
+    } @else {
+      @include mat.dialog-overrides((container-color: var(--color-surface-container-low)));
     }
   }
 }
-

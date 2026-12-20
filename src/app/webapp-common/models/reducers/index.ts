@@ -18,7 +18,7 @@ export const reducers: ActionReducerMap<ModelsState> = {
   info: modelsInfoReducer,
 };
 
-const models = (state) => state.models;
+const models = (state: any) => state.models;
 
 // view selectors.
 export const selectModelsView = createSelector(models, (state): ModelsViewState => state.view ?? {});
@@ -51,20 +51,20 @@ export const selectModelTableColumns = createSelector(selectModelsHiddenTableCol
   (hidden, colWidth) =>
   MODELS_TABLE_COLS.map(col => ({
     ...col,
-    hidden: !!hidden[col.id],
-    style: {...col.style, ...(colWidth[col.id] && {width: `${colWidth[col.id]}px`})}
+    hidden: !!(hidden as Record<string, boolean>)[col.id],
+    style: {...col.style, ...((colWidth as Record<string, number>)[col.id] && {width: `${(colWidth as Record<string, number>)[col.id]}px`})}
   } as ISmCol)));
 export const selectMetadataColumns = createSelector(selectModelsView, state=> state.metadataCols);
 export const selectMetadataColsForProject = createSelector(selectMetadataColumns, selectSelectedProjectId, selectModelsHiddenTableCols, selectModelsTableColsWidth, (metadataCols, projectId, hidden, colWidth) =>
   metadataCols?.[projectId]
     ?.map(col => ({
       ...col,
-      hidden: !!hidden[col.id],
-      style: {...col.style, ...(colWidth[col.id] && {width: `${colWidth[col.id]}px`})}
+      hidden: !!(hidden as Record<string, boolean>)[col.id],
+      style: {...col.style, ...((colWidth as Record<string, number>)[col.id] && {width: `${(colWidth as Record<string, number>)[col.id]}px`})}
     } as ISmCol)) ?? []);
 export const selectFilteredTableCols = createSelector(selectModelTableColumns, selectMetadataColsForProject, selectSelectedProjectId, selectIsDeepMode, (tableCols, metaCols, projectId, deep) =>
   (deep || projectId === '*' ? tableCols : tableCols.filter(col => (col.id !== MODELS_TABLE_COL_FIELDS.PROJECT)))
-    .concat(metaCols.map(col => ({...col, meta: true})))
+    .concat(metaCols.map((col: ISmCol) => ({...col, meta: true})))
 );
 export const selectSplitSize = createSelector(selectModelsView, (state) => state.splitSize);
 export const selectTableMode = createSelector(selectModelsView, state => state.tableMode);

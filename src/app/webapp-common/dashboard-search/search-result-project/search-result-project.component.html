@@ -1,17 +1,20 @@
 <sm-result-line
   class="pointer"
+  data-id="projectSearchResultRow"
   (click)="this.projectSelected.emit(entity())"
   [fontIcon]="'al-ico-project-path'"
-  [label]="entity().basename"
+  [label]="entity().basename ?? entity().name"
   [statusOptionsLabels]="statusOptionsLabels()"
   [tags]="entity().tags">
   <ng-container subtitle>
+    @if (entity().basename) {
         <span class="d-flex sub-title">
-          <span class="project ellipsis">{{ entity()?.name }}</span>
+          <span class="project ellipsis" data-id="searchResultProject">{{ entity()?.name }}</span>
           <span class="dot">●</span>
-          <span title="Last task run" class="sub-item">{{ entity().stats?.active.last_task_run | timeAgo }}</span>
+          <span title="Last task run" class="sub-item" data-id="searchResultDate">{{ entity().stats?.active.last_task_run | timeAgo }}</span>
           <span class="dot">●</span>
-          <span title="Created by" class="sub-item">{{ $any(entity().user)?.name }}</span>
+          <span title="Created by" class="sub-item" data-id="searchResultUser">{{ $any(entity().user)?.name }}</span>
         </span>
+    }
   </ng-container>
 </sm-result-line>

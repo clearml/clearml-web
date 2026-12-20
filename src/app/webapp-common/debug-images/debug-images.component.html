@@ -31,10 +31,10 @@
                 [value]="selectedMetrics()[experimentId]"
                 >
                 @if (selectedMetrics()[experimentId]) {
-                  <mat-option [value]="allImages">{{allImages}}</mat-option>
+                  <mat-option data-id="allImagesOption" [value]="allImages">{{allImages}}</mat-option>
                 }
                 @for (metric of optionalMetricsDic()[experimentId]; track metric) {
-                  <mat-option [value]="metric">{{metric}}</mat-option>
+                  <mat-option data-id="metricOption" [value]="metric">{{metric}}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -43,9 +43,9 @@
               (click)="nextBatch({task: experimentId, metric: metricSelect.value})"
               class="al-icon al-ico-next-batch"
             smTooltip="Older images" data-id="OlderImages"></div>
-            <b class="text-right">{{debugImages?.[experimentId]?.data?.slice(-1)[0].iter}}</b>
+            <b class="text-right" data-id="oldestIterationValue">{{debugImages?.[experimentId]?.data?.slice(-1)[0].iter}}</b>
             <div class="al-icon al-ico-between"></div>
-            <b>{{debugImages?.[experimentId]?.data?.[0].iter}}</b>
+            <b data-id="newestIterationValue">{{debugImages?.[experimentId]?.data?.[0].iter}}</b>
             <div [class.disabled]="timeIsNow()?.[experimentId]"
               (click)="previousBatch({task: experimentId, metric: metricSelect.value})"
               class="al-icon al-ico-prev-batch"
@@ -60,7 +60,7 @@
       @if (optionalMetricsDic()?.[experimentId]?.length === 0 && shouldShowNoImagesForExperiment(experimentId)) {
         <div class="no-images no-output">
           <mat-icon fontSet="al" fontIcon="al-ico-debug-samples"></mat-icon>
-          <h4>NO DEBUG SAMPLES</h4>
+          <h4 data-id="debugImagesEmptyState">NO DEBUG SAMPLES</h4>
         </div>
       }
       @if (debugImages?.[experimentId]?.data) {
@@ -80,7 +80,7 @@
   @if (experimentIds()?.length>LIMITED_VIEW_LIMIT) {
     <div
       class="limit-message-container">
-      <div class="limit-message">
+      <div class="limit-message" data-id="debugImagesLimitMessage">
         <i class="al-icon al-ico-info-circle mb-2"></i>Only the first 10 tasks are available for this view...
       </div>
     </div>

@@ -1,4 +1,4 @@
-import {Component, Inject} from '@angular/core';
+import { Component, inject } from '@angular/core';
 import {Credentials} from '../../core/reducers/common-auth-reducer';
 import {Observable} from 'rxjs';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
@@ -34,6 +34,9 @@ export interface S3AccessDialogResult extends Credentials {
   ]
 })
 export class S3AccessResolverComponent {
+  private matDialogRef = inject<MatDialogRef<ProjectDialogComponent>>(MatDialogRef);
+  data = inject<S3AccessDialogData>(MAT_DIALOG_DATA);
+
   show: Observable<boolean>;
   bucket: string;
   endpoint: string;
@@ -49,10 +52,9 @@ export class S3AccessResolverComponent {
   dontShowGcsAgain = false;
 
 
-  constructor(
-    private matDialogRef: MatDialogRef<ProjectDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: S3AccessDialogData
-  ) {
+  constructor() {
+    const data = this.data;
+
     const s3Credentials = data.credentials;
     this.bucket         = s3Credentials.Bucket;
     this.endpoint       = s3Credentials.Endpoint;

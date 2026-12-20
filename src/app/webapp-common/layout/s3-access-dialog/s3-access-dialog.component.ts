@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   effect,
   inject,
@@ -18,7 +17,6 @@ import {MatButton} from '@angular/material/button';
     selector: 'sm-s3-access-dialog',
     templateUrl: './s3-access-dialog.component.html',
     styleUrls: ['./s3-access-dialog.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ReactiveFormsModule,
         MatInputModule,

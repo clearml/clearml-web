@@ -5,14 +5,14 @@ import { Pipe, PipeTransform } from '@angular/core';
   })
 export class RegexPipe implements PipeTransform{
 
-  transform(value, pattern) {
+  transform(value: any, pattern: string) {
     if (!value) {
       return
     }
 
     if (typeof value === 'object') {
-      return value.filter(({key}) => (new RegExp(pattern)).test(key));
+      return value.filter(({key}: {key: string}) => (new RegExp(pattern)).test(key));
     }
-    return value.filter(param => (new RegExp(pattern)).test(param));
+    return value.filter((param: string) => (new RegExp(pattern)).test(param));
   }
 }

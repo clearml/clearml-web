@@ -70,16 +70,16 @@ export class AwsStorageCredentialsComponent implements OnInit {
 
   addAwsBucket(): void {
     this.awsBuckets.push(this.createAwsBucket({}));
-    this.form.markAsDirty();
+    this.rootFormGroup.control.markAsDirty();
     this.cdr.detectChanges();
   }
 
   removeAwsBucket(index: number): void {
     this.awsBuckets.removeAt(index);
-    this.form.markAsDirty();
+    this.rootFormGroup.control.markAsDirty();
   }
 
-  createAwsBucket(data): FormGroup {
+  createAwsBucket(data: {bucket?: string; host?: string; key?: string; secret?: string; token?: string; region?: string; use_credentials_chain?: boolean}): FormGroup {
     return this.fb.group({
       bucket: data.bucket,
       // subdir: data.subdir,

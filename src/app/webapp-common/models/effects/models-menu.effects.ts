@@ -94,7 +94,7 @@ export class ModelsMenuEffects {
     )
   ));
 
-  publishModelFailedText(error, model) {
+  publishModelFailedText(error: any, model: any) {
     if (model.task && error?.error?.meta?.result_subcode == 110) {
 
       return this.apiTasks.tasksGetAllEx({id: [model.task.id], only_fields: ['id', 'name', 'project']}).pipe(
@@ -129,7 +129,7 @@ export class ModelsMenuEffects {
               const updatedModels = models?.filter(exp => ids.includes(exp.id)) ?? action.models as unknown as TableModel[];
               return [
                 viewActions.updateManyModels({
-                  changeList: updatedModels.reduce((acc, model) => {
+                  changeList: updatedModels.reduce<Record<string, Partial<TableModel>>>((acc, model) => {
                     acc[model.id] = {tags: Array.from(new Set((model?.tags || []).concat([action.tag]))).sort()};
                     return acc;
                   }, {})
@@ -190,7 +190,8 @@ export class ModelsMenuEffects {
           concatLatestFrom(() => this.store.select(selectRouterConfig)),
           mergeMap(([res, routerConfig]: [ModelsArchiveManyResponse, RouterState['config']]) => {
             const models = action.selectedEntities;
-            const allFailed = res.failed.length === models.length;
+            const failed = res.failed ?? [];
+            const allFailed = failed.length === models.length;
             const undoAction = [
               {
                 name: 'Undo', actions: [
@@ -205,7 +206,7 @@ export class ModelsMenuEffects {
               getNotificationAction(res, action, MenuItems.archive, EntityTypeEnum.model, (action.skipUndo || allFailed) ? [] : undoAction)
             ];
             if (routerConfig.includes('models')) {
-              const failedIds = res.failed.map(fail => fail.id);
+              const failedIds = failed.map(fail => fail.id);
               const successModels = models.map(model => model.id).filter(id => !failedIds.includes(id));
               actions = actions.concat([
                 viewActions.removeModels({modelIds: successModels}),
@@ -237,7 +238,8 @@ export class ModelsMenuEffects {
         concatLatestFrom(() => this.store.select(selectRouterConfig)),
         mergeMap(([res, routerConfig]: [ModelsUnarchiveManyResponse, RouterState['config']]) => {
           const models = action.selectedEntities;
-          const allFailed = res.failed.length === models.length;
+          const failed = res.failed ?? [];
+          const allFailed = failed.length === models.length;
           const undoAction = [
             {
               name: 'Undo', actions: [
@@ -252,7 +254,7 @@ export class ModelsMenuEffects {
             getNotificationAction(res, action, MoreMenuItems.restore, EntityTypeEnum.model, (action.skipUndo || allFailed) ? [] : undoAction)
           ];
           if (routerConfig.includes('models')) {
-            const failedIds = res.failed.map(fail => fail.id);
+            const failedIds = failed.map(fail => fail.id);
             const successModels = models.map(model => model.id).filter(id => !failedIds.includes(id));
             actions = actions.concat([
               viewActions.removeModels({modelIds: successModels}),
@@ -272,7 +274,7 @@ export class ModelsMenuEffects {
   ));
 
 
-  private updateModelsSuccess(action, operationName: MenuItems, ids: string[], selectedEntity, res: ModelsArchiveManyResponse, changes): Action[] {
+  private updateModelsSuccess(action: any, operationName: MenuItems, ids: string[], selectedEntity: SelectedModel, res: ModelsArchiveManyResponse, changes: Partial<SelectedModel>): Action[] {
     const actions = [
       ...ids.map(id => viewActions.updateModel({id, changes})),
       deactivateLoader(action.type)
@@ -285,7 +287,7 @@ export class ModelsMenuEffects {
   }
 
 
-  isSelectedModelInCheckedModels(checkedModels, selectedModel) {
+  isSelectedModelInCheckedModels(checkedModels: {id: string}[], selectedModel: {id: string}) {
     return selectedModel && checkedModels.some(model => model.id === selectedModel.id);
   }
 }

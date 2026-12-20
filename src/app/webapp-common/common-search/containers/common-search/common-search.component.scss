@@ -7,11 +7,15 @@
   .search-icon-container {
     width: 284px;
     position: absolute;
+    // The box spans the open search's width even while it is closed, overlaying the header
+    // buttons beside it (e.g. "Clear all filters") - only the icon button may take clicks.
+    pointer-events: none;
 
     .search-icon {
       transition: left 0.35s ease-in-out;
       left: 0;
       z-index: 1;
+      pointer-events: auto;
 
 
       &.open {

@@ -1,28 +1,29 @@
+@use '@angular/material' as mat;
+
 :root {
-  .mdc-switch {
-    --mat-slide-toggle-track-width: 32px;
-    --mat-slide-toggle-track-height: 16px;
-    --mat-slide-toggle-handle-width: 14px;
-    --mat-slide-toggle-with-icon-handle-size: 14px;
-    --mat-slide-toggle-selected-handle-horizontal-margin: 0 2px;
-    --mat-slide-toggle-selected-with-icon-handle-horizontal-margin: 0 -1px;
-    --mat-slide-toggle-unselected-with-icon-handle-horizontal-margin: 0 1px;
-    --mat-slide-toggle-selected-pressed-handle-horizontal-margin: 0 -2px;
-    --mat-slide-toggle-unselected-pressed-handle-horizontal-margin: 0 0;
-    --mat-slide-toggle-pressed-handle-size: 16px;
-    --mat-slide-toggle-state-layer-size: 32px;
-    --mat-slide-toggle-selected-icon-size: 12px;
-    --mat-slide-toggle-unselected-icon-size: 12px;
-    --mat-slide-toggle-track-outline-width: 0;
-    --mat-slide-toggle-selected-track-outline-width: 0;
+  mat-slide-toggle {
+    @include mat.slide-toggle-overrides((
+      track-width: 32px,
+      track-height: 16px,
+      handle-width: 14px,
+      with-icon-handle-size: 14px,
+      selected-handle-horizontal-margin: 0 2px,
+      selected-with-icon-handle-horizontal-margin: 0 -1px,
+      unselected-with-icon-handle-horizontal-margin: 0 1px,
+      selected-pressed-handle-horizontal-margin: 0 -2px,
+      unselected-pressed-handle-horizontal-margin: 0 0,
+      pressed-handle-size: 16px,
+      state-layer-size: 32px,
+      selected-icon-size: 12px,
+      unselected-icon-size: 12px,
+      track-outline-width: 0,
+      selected-track-outline-width: 0,
+      label-text-size: 14px,
+    ));
   }
 
-  .mat-mdc-slide-toggle  {
-    --mat-slide-toggle-label-text-size: 14px;
-  }
-
+  // No token for the label's leading padding.
   .mat-mdc-slide-toggle .mdc-label {
     padding-left: 8px;
   }
-
 }

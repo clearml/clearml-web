@@ -11,8 +11,6 @@
   ::ng-deep.list-container {
     display: flex;
     height: 100%;
-    width: 360px;
-    flex: 0 0 360px;
     padding: 0px 8px;
     overflow-y: auto;
     overflow-x: hidden;
@@ -22,7 +20,6 @@
 
   .graphs-container {
     padding: 0 !important;
-    width: calc(100% - 344px);
   }
 
   sm-experiment-graphs {

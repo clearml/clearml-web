@@ -14,6 +14,7 @@
         smClickStopPropagation
         (click)="subProjectClicked(subProject)"
         [smTooltip]="subProject?.name | cleanProjectPath "
+        data-id="subProjectLink"
       [innerHTML]="subProject?.name | cleanProjectPath| breadcrumbsEllipsis"></a>
     </cdk-virtual-scroll-viewport>
   </div>
@@ -29,10 +30,14 @@
       [inlineDisabled]="true"
       (textChanged)="prepareProjectNameForChange($event)"
       >
-      <span class="project-name" [smTooltip]="projectClean().basename" smShowTooltipIfEllipsis>{{projectClean().basename}}</span>
+      @if (home()) {
+        <mat-icon fontSet="al" [fontIcon]="homeIcon" class="sm home-icon" data-id="homeProjectIcon"
+                  smTooltip="A private Home project"></mat-icon>
+      }
+      <span class="project-name" [smTooltip]="projectClean().basename" smShowTooltipIfEllipsis data-id="projectName">{{projectClean().basename}}</span>
     </sm-inline-edit>
     @if (projectClean().system_tags?.includes('default')) {
-      <div class="justify-content-end project-tag">Sample</div>
+      <div class="justify-content-end project-tag" data-id="sampleTag">Sample</div>
     }
   </div>
   <div class="d-flex justify-content-around w-100">

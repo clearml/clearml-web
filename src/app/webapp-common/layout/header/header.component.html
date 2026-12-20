@@ -1,7 +1,16 @@
 <div class="header-container" [class.no-tabs]="!contextNavbarLength()">
-  <div class="d-flex overflow-hidden">
+  <div class="d-flex">
+
+    @if (isAdminSettingsPage()) {
+      <div class="admin-settings">
+        <button mat-icon-button data-id="toggleAdminSidebarButton" [smTooltip]="adminSettingsLayout.navOpened() ? 'Collapse sidebar' : 'Expand sidebar'" (click)="adminSettingsLayout.toggleNav()">
+          <mat-icon fontSet="al" [fontIcon]="adminSettingsLayout.navOpened() ? 'al-ico-left-panel-close' : 'al-ico-left-panel-open'"></mat-icon>
+        </button>
+      </div>
+    }
+
     <sm-breadcrumbs
-      class="spacer"
+      class="space overflow-hidden"
       [class.flex-grow-1]="!userFocus()"
       [class.user-focus]="userFocus()"
       [class.share-view]="isShareMode()"
@@ -27,7 +36,7 @@
 
   @if (!hideMenus()) {
     <div class="right-buttons" data-id="rightSideHeaderpanel">
-      @if (!isShareMode()) {
+      @if (!isShareMode() && globalSearchAvailable()) {
                 <button class="me-2" mat-icon-button data-id="globalSearchButton" (click)="openGlobalSearch()" smTooltip="Search all [ctrl + k]">
                     <mat-icon fontSet="al" fontIcon="al-ico-search" data-id="search Icon" ></mat-icon>
                   </button>
@@ -35,9 +44,32 @@
       @if (showAutoRefresh()) {
         <sm-refresh-button (setAutoRefresh)="toggleAutoRefresh($event)" class="refresh-button"></sm-refresh-button>
       }
-      <button mat-icon-button #trigger="matMenuTrigger" class="resources-trigger" [class.menu-opened]="trigger.menuOpen" [matMenuTriggerFor]="resourcesMenu">
+      <button mat-icon-button #trigger="matMenuTrigger" class="me-2"
+              [class.menu-opened]="trigger.menuOpen" [matMenuTriggerFor]="resourcesMenu"
+      >
         <mat-icon fontSet="al" fontIcon="al-ico-help-outlined" data-id="help Icon"></mat-icon>
       </button>
+      @if (kliqueView() && user()?.role !== 'consumer') {
+        <sm-menu
+          class="switch-view-trigger me-2"
+          [header]=""
+          [prefixIconClass]="getRoleIcon(viewAsRole())"
+          [showCart]="false"
+          panelClasses="switch-view-menu"
+          data-id="Switch View Button"
+        >
+          <div class="switch-view-section-title">SWITCH VIEW</div>
+          @for (option of filteredRoleOptions(); track option.role) {
+            <button mat-menu-item (click)="viewAs(option.role)" [attr.data-id]="'switchView-' + option.role">
+              <mat-icon fontSet="al" [fontIcon]="getRoleIcon(option.role)"></mat-icon>
+              <span class="role-item-label">{{ option.display_name }}</span>
+              @if (viewAsRole() === option.role) {
+                <i class="al-icon al-ico-success sm active-check"></i>
+              }
+            </button>
+          }
+        </sm-menu>
+      }
       <span class="pointer menu-trigger position-relative" data-id="Avatar" [matMenuTriggerFor]="profileMenu">
         @if (user().avatar; as avatar) {
           <img alt="avatar" class="avatar" [src]="avatar">
@@ -51,12 +83,32 @@
         }
       </span>
       <mat-menu #profileMenu="matMenu" class="user-menu">
-        <button mat-menu-item [routerLink]="'settings/' + userNotificationPath()" data-id="Settings Button">
-          <mat-icon fontSet="al" [fontIcon]="userNotificationPath() ? 'al-ico-settings-alert' : 'al-ico-settings'">
-            <span class="path1"></span><span class="path2"></span>
-          </mat-icon>
-          <span>Settings</span>
-        </button>
+        <!-- User identity card (non-interactive) -->
+        <div class="profile-menu-identity" (click)="$event.stopPropagation()">
+          <div class="profile-menu-avatar" aria-hidden="true">
+            @if (user().avatar; as avatar) {
+              <img [src]="avatar" class="profile-menu-avatar-img" alt="">
+            } @else {
+              <span class="profile-menu-initials" data-id="profileMenuInitials">{{ userInitials() }}</span>
+            }
+          </div>
+          <div class="profile-menu-user-info">
+            <span class="profile-menu-name" data-id="profileMenuUserName" [smTooltip]="user().name" smShowTooltipIfEllipsis>{{ user().name }}</span>
+            @if (user().email) {
+              <span class="profile-menu-email" data-id="profileMenuUserEmail" [smTooltip]="user().email" smShowTooltipIfEllipsis>{{ user().email }}</span>
+            }
+          </div>
+        </div>
+
+        <!-- Only where Settings has something for this user: see showSettings. -->
+        @if (showSettings()) {
+          <button mat-menu-item [routerLink]="'settings/' + userNotificationPath()" data-id="Settings Button">
+            <mat-icon fontSet="al" [fontIcon]="userNotificationPath() ? 'al-ico-settings-alert' : 'al-ico-settings'">
+              <span class="path1"></span><span class="path2"></span>
+            </mat-icon>
+            <span>Settings</span>
+          </button>
+        }
         @if (!forcedTheme()) {
           <button mat-menu-item (click)="openAppearance($event)" data-id="Theme Options">
             <mat-icon fontSet="al" fontIcon="al-ico-palette"></mat-icon>
@@ -64,21 +116,36 @@
           </button>
         }
         <sm-header-user-menu-actions></sm-header-user-menu-actions>
+
         <hr/>
-        <button mat-menu-item (click)="logout()" data-id="Logout">
+        <button mat-menu-item class="logout-item" (click)="logout()" data-id="Logout">
           <mat-icon fontSet="al" fontIcon="al-ico-logout"></mat-icon>
-          Logout
+          <span>Log out</span>
         </button>
       </mat-menu>
       <mat-menu #resourcesMenu="matMenu" class="user-menu">
-        <button mat-menu-item (click)="openWelcome($event)" data-id="Python Package setup Option">
-          <mat-icon fontSet="al" fontIcon="al-ico-code-file">Code</mat-icon>
-          <span>ClearML Python Package setup</span>
-        </button>
+        @if (!kliqueView() || viewAsRole() === 'user') {
+          <button mat-menu-item (click)="openWelcome($event)" data-id="Python Package setup Option">
+            <mat-icon fontSet="al" fontIcon="al-ico-code-file">Code</mat-icon>
+            <span>Getting started with the {{ environment().brandName }} SDK</span>
+          </button>
+        }
+        @if (kliqueView()) {
+          <button mat-menu-item (click)="openMcpServerHelp($event)" data-id="MCP Server Help Option">
+            <mat-icon fontSet="al" fontIcon="al-ico-code-file">Code</mat-icon>
+            <span>How to use {{ environment().brandName }} MCP server</span>
+          </button>
+        }
+        @if (enterprisePackages().length) {
+          <button mat-menu-item (click)="openEnterprisePackages($event)" data-id="Enterprise Packages Option">
+            <mat-icon fontSet="al" fontIcon="al-ico-code-file">Code</mat-icon>
+            <span>Enterprise Packages</span>
+          </button>
+        }
         @if (environment().platformYoutubeChannel) {
           <a mat-menu-item [href]="environment().platformYoutubeChannel" target="_blank" data-id="Youtube Option">
             <mat-icon fontSet="al" fontIcon="al-ico-youtube">Youtube</mat-icon>
-            <span>ClearML on Youtube</span>
+            <span>Youtube Tutorials</span>
           </a>
         }
         <a mat-menu-item [href]="environment().docsLink" target="_blank" data-id="Online Documentation Option">

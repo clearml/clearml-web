@@ -1,6 +1,5 @@
 import {
   booleanAttribute,
-  ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
@@ -18,7 +17,6 @@ import {MatIconButton} from '@angular/material/button';
   selector: 'sm-dialog-template',
   templateUrl: './dialog-template.component.html',
   styleUrls: ['./dialog-template.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CdkScrollableModule,
     SaferPipe,

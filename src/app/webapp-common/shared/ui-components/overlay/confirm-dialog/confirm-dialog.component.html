@@ -4,10 +4,10 @@
   [style.--dialog-icon-color]="data.iconColor"
   >
   @if (reference) {
-    <div class="reference">{{reference}}</div>
+    <div class="reference" data-id="confirmDialogReference">{{reference}}</div>
   }
   @if (body) {
-    <div class="body" [class.text-center]="centerText" [innerHTML]="body | purify"></div>
+    <div class="body" data-id="confirmDialogBody" [class.text-center]="centerText" [innerHTML]="body | purify"></div>
   } @else {
     <ng-container *ngTemplateOutlet="template; context: templateContext"></ng-container>
   }
@@ -16,7 +16,7 @@
 
   @if (showNeverShowAgain) {
     <div class="body mt-4" >
-      <mat-checkbox [(ngModel)]="neverShowAgain">
+      <mat-checkbox data-id="neverShowAgainCheckbox" [(ngModel)]="neverShowAgain">
         <span class="chkbx-label">Don't show this message again</span>
       </mat-checkbox>
     </div>
@@ -28,6 +28,7 @@
         <button
           mat-stroked-button
           class="yes-button"
+          data-id="confirmDialogNoButton"
           (click)="closeDialog(false)"
           [id]="no"
         >{{no}}</button>
@@ -35,6 +36,7 @@
       @if (yes) {
         <button
           mat-flat-button
+          data-id="confirmDialogYesButton"
           [id]="yes"
           [class.delete-button]="['DELETE', 'DEACTIVATE'].includes(yes)"
           (click)="closeDialog(true)">

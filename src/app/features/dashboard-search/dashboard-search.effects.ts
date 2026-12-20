@@ -12,6 +12,7 @@ import {
   selectTabFilters
 } from '@common/dashboard-search/dashboard-search.reducer';
 import {concatLatestFrom} from '@ngrx/operators';
+import {activeSearchLink} from '~/features/dashboard-search/dashboard-search.consts';
 
 
 @Injectable()
@@ -41,7 +42,7 @@ export class DashboardSearchEffects {
             ...rest,
             pipelines: pipelines + pipeline_runs,
             datasets: datasets + dataset_versions,
-            modelEndpoints: endpoints?.length + loadingEndpoints?.length
+            [activeSearchLink.endpoints]: endpoints?.length + loadingEndpoints?.length
           },
           errors
         }))

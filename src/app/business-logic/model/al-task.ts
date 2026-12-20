@@ -22,6 +22,6 @@ export interface ITask extends Omit<Task, 'user' | 'parent' | 'project' | 'execu
   parent?: string | ITask;
   project?: Project;
   execution?: IExecution;
-  output: ItaskOutput;
-  company: GetCurrentUserResponseUserObjectCompany;
+  output?: ItaskOutput;
+  company?: GetCurrentUserResponseUserObjectCompany;
 }

@@ -1,6 +1,6 @@
 <sm-dialog-template header="UI THEME" iconClass="al-ico-palette">
   <mat-selection-list
-    [ngModel]="[userTheme()]"
+    [ngModel]="[data.userTheme()]"
     [multiple]="false"
     [hideSingleSelectionIndicator]="true"
     class="theme-selector"
@@ -8,12 +8,13 @@
     @for (theme of themes; track theme.value) {
       <mat-list-option
         class="theme-selector__option"
+        data-id="themeOption"
         [value]="theme.value"
-        (click)="setUserTheme(theme.value)"
-        [class.selected]="userTheme() === theme.value"
+        (click)="dialog.close(theme.value)"
+        [class.selected]="data.userTheme() === theme.value"
       >
         <div class="d-flex flex-column align-content-center" style="width: 88px">
-          <img [ngSrc]="'app/webapp-common/assets/icons/theme/theme-scr-' + theme.value + '.svg'" width="88" height="88" [alt]="theme.value">
+          <img [ngSrc]="data.imgBasePath + theme.value + '.svg'" width="88" height="88" [alt]="theme.value">
           <span class="mt-3">{{theme.name}}</span>
         </div>
       </mat-list-option>

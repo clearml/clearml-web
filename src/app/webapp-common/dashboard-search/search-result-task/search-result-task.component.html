@@ -1,5 +1,6 @@
 <sm-result-line
   class="pointer"
+  data-id="taskSearchResultRow"
   (click)="taskSelected.emit(entity())"
   [fontIcon]="'al-ico-type-' + (entity().type ? (entity().type.toString()).replace('_', '-') : 'training')"
   [label]="entity().name"
@@ -9,11 +10,11 @@
 >
   <ng-container subtitle>
         <span class="d-flex sub-title">
-          <span class="project ellipsis">{{ entity().project?.basename }}</span>
+          <span class="project ellipsis" data-id="searchResultProject">{{ entity().project?.basename }}</span>
           <span class="dot">●</span>
-          <span title="Updated" class="sub-item">{{ entity().last_change | timeAgo }}</span>
+          <span title="Updated" class="sub-item" data-id="searchResultDate">{{ entity().last_change | timeAgo }}</span>
           <span class="dot">●</span>
-          <span title="Created by" class="sub-item">{{ entity().user?.name }}</span>
+          <span title="Created by" class="sub-item" data-id="searchResultUser">{{ entity().user?.name }}</span>
         </span>
   </ng-container>
 </sm-result-line>

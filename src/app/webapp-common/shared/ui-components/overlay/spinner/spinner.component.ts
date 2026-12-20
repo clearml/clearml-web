@@ -1,5 +1,5 @@
 import {Store} from '@ngrx/store';
-import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {selectIsLoading} from '@common/core/reducers/view.reducer';
 import {NavigationStart, Router} from '@angular/router';
 import {debounce, distinctUntilChanged, filter, map} from 'rxjs/operators';
@@ -19,7 +19,6 @@ import {AsyncPipe} from '@angular/common';
     }
     `,
     styleUrls: ['./spinner.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatProgressSpinnerModule,
     AsyncPipe

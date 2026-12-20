@@ -36,7 +36,7 @@ export class CommonExperimentOutputEffects {
     map(action => activeLoader(action.type))
   ));
 
-  private getPathsFromAction(action): string[][] {
+  private getPathsFromAction(action: {type: string; id?: string; projectId?: string}): string[][] {
     switch (action.type) {
       case outputActions.toggleMetricValuesView.type:
         return [['experiments','output','metricValuesView']];

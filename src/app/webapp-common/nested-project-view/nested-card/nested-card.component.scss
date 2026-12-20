@@ -54,6 +54,13 @@
 }
 
 ::ng-deep .project-card {
+  .home-icon {
+    flex-shrink: 0;
+    margin-right: 6px;
+    vertical-align: middle;
+    color: var(--color-primary);
+  }
+
   .project-name {
     max-width: 280px;
     text-overflow: ellipsis;

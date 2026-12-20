@@ -1,0 +1,76 @@
+<sm-dialog-template
+  [header]="'HOW TO USE ' + brandName() + ' MCP SERVER'"
+  iconClass="al-ico-code-file"
+>
+  <div class="mcp-help">
+    <p class="intro">
+      Connect your agent client (Claude Code, Cursor) to {{brandName()}}’s MCP server to access your
+      {{brandName()}} data and tools directly from your coding environment.
+    </p>
+
+    <div class="section-title">Get a token</div>
+
+    @if (hasToken()) {
+      <div class="sub-note">
+        Copy the token now — it is not shown again. It is also listed as
+        <b class="mx-1">{{brandName()}} MCP Server</b> in your workspace credentials.
+      </div>
+      <div class="code token-row">
+        <div class="content masked" aria-label="Token hidden for security">••••••••••••••••••••••••••••••••</div>
+        <sm-copy-clipboard
+          label="COPY TOKEN"
+          data-id="copyTokenButton"
+          [clipboardText]="token()"
+        ></sm-copy-clipboard>
+      </div>
+    } @else {
+      <div class="sub-note">
+        The token authenticates your agent client. It is shown once — copy it before closing this dialog.
+      </div>
+      <button mat-flat-button class="my-2" data-id="Generate MCP Token" [disabled]="generating()" (click)="generateToken()">
+        {{generating() ? 'GENERATING…' : 'GENERATE TOKEN'}}
+      </button>
+    }
+
+    @if (error(); as errorMessage) {
+      <div class="sub-note error" data-id="mcpHelpError">
+        <mat-icon fontSet="al" fontIcon="al-ico-alert" class="me-1 sm"></mat-icon>{{errorMessage}}
+      </div>
+    }
+
+    @if (hasToken()) {
+      <div class="section-title">Register the MCP server with your client</div>
+
+      <mat-tab-group mat-stretch-tabs="false" [(selectedIndex)]="selectedTab">
+        <mat-tab label="CLAUDE CODE" data-id="ClaudeCodeTab"></mat-tab>
+        <mat-tab label="CURSOR" data-id="CursorTab"></mat-tab>
+      </mat-tab-group>
+
+      @if (selectedTab() === 0) {
+        <div class="sub-note mt-3">In a shell in the project where you’ll use it:</div>
+        <div class="code">
+          <div class="content" data-id="claudeCodeSnippet">{{claudeCodeSnippet()}}</div>
+          <sm-copy-clipboard [label]="''" data-id="copyButton" [clipboardText]="claudeCodeSnippet()"></sm-copy-clipboard>
+        </div>
+        <div class="sub-note">
+          Add <code>--scope user</code> to make the server available in every project rather than only this one.
+        </div>
+      } @else {
+        <div class="sub-note mt-3">Add this to your <code>mcp.json</code> configuration file:</div>
+        <div class="code">
+          <div class="content" data-id="cursorSnippet">{{cursorSnippet()}}</div>
+          <sm-copy-clipboard [label]="''" data-id="copyButton" [clipboardText]="cursorSnippet()"></sm-copy-clipboard>
+        </div>
+      }
+
+      <div class="sub-note">
+        <mat-icon fontSet="al" fontIcon="al-ico-info-circle" class="me-1 sm info"></mat-icon>Your client doesn’t
+        negotiate the token for you. The Authorization header above is required on every call.
+      </div>
+    }
+
+    <div class="sub-note">
+      For more information, see <a target="_blank" [href]="docsUrl" data-id="agenticInterfaceLink">Agentic Interface</a> in the documentation.
+    </div>
+  </div>
+</sm-dialog-template>

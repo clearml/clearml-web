@@ -22,6 +22,7 @@ import {environment} from '../../../../environments/environment';
 import {TIME_IN_MILLI} from '@common/shared/utils/time-util';
 import {resetCurrentUser} from '~/core/actions/users.action';
 import {selectUserInitialized} from '@common/core/reducers/users-reducer';
+import {stripBaseHref} from '../utils/shared-utils';
 
 export type LoginMode = 'simple' | 'password' | 'ssoOnly' | 'error' | 'tenant';
 
@@ -228,12 +229,11 @@ export class BaseLoginService {
   }
 
   loginFlow() {
-    const redirectToLogin = (status) => {
+    const redirectToLogin = (status: number) => {
       if (status === 401) {
-        let pathname = window.location.pathname;
-        if (this.locationStrategy.getBaseHref() && this.locationStrategy.getBaseHref() !== '/') {
-          pathname = pathname.replace(this.locationStrategy.getBaseHref(), '');
-        }
+        // Strip the base href so `redirect` is base-href-relative; the Router re-prepends
+        // APP_BASE_HREF on navigation, so leaving it in here yields "/clearml/clearml" (404).
+        const pathname = stripBaseHref(window.location.pathname, this.locationStrategy.getBaseHref());
 
         if (pathname.startsWith('/login')) {
           return of(null);
@@ -263,7 +263,7 @@ export class BaseLoginService {
         this.store.select(selectUserInitialized).pipe(filter(initialized => initialized), first())
       ]).pipe(
         catchError((err) => redirectToLogin(err.status)),
-        map(() => null)
+        map((): null => null)
       );
     }
   }

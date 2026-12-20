@@ -3,8 +3,8 @@
 @let configurationObjectName = selectedConfigObj$ | ngrxPush;
 <sm-editable-section [editable]="false">
   <sm-section-header [label]="configurationObjectName | replaceViaMapPipe: sectionReplaceMap | uppercase"></sm-section-header>
-  <sm-labeled-row label="TYPE">{{ formData?.type === 'legacy' ? '' : formData?.type }}</sm-labeled-row>
-  <sm-labeled-row label="DESCRIPTION">{{ formData?.description }}</sm-labeled-row>
+  <sm-labeled-row label="TYPE">{{ formData()?.type === 'legacy' ? '' : formData()?.type }}</sm-labeled-row>
+  <sm-labeled-row label="DESCRIPTION">{{ formData()?.description }}</sm-labeled-row>
 </sm-editable-section>
 
 <!-- **************** CONFIGURATION OBJECT **************** -->
@@ -13,25 +13,27 @@
                      [saving]="saving"
                      [editable]="editable"
                      [disableInEditMode]="true"
-                     [disableEditable]="!(editable && !formData?.value)"
+                     [disableEditable]="!(editable && !formData()?.value)"
                      (cancelClicked)="cancelModelChange()"
                      (activateEditClicked)="activateEditChanged('prototext'); editPrototext()">
   <sm-section-header label="CONFIGURATION OBJECT"></sm-section-header>
   <sm-scroll-textarea
     class="flex-grow-1"
     [editable]="editable && prototext.inEditMode()"
-    [formData]="formData === null ? null : formData?.value"
-    [showSpinner]="formData === null"
+    [formData]="formData() === null ? null : displayValue()"
+    [showSpinner]="formData() === null"
   >
-    @if (formData?.value && editable) {
+    @if (formData()?.value && editable) {
       <button extra-buttons
               mat-stroked-button
+              data-id="editPrototextButton"
               (click)="prototext.editModeChanged(true)">EDIT
       </button>
     }
-    @if (formData?.value && editable) {
+    @if (formData()?.value && editable) {
       <button extra-buttons
               mat-stroked-button
+              data-id="clearPrototextButton"
               (click)="clearPrototext()">
         CLEAR
       </button>

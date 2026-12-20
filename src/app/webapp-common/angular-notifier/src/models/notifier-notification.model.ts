@@ -37,6 +37,12 @@ export class NotifierNotification {
   public actions: any[];
 
   /**
+   * Per-notification auto-hide override. When set it takes precedence over the global
+   * per-type `behaviour.autoHide` config. `false` keeps the notification open until dismissed.
+   */
+  public autoHide?: number | false;
+
+  /**
    * Constructor
    *
    * @param options Notifier options
@@ -82,4 +88,10 @@ export interface NotifierNotificationOptions {
   template?: TemplateRef<any>;
 
   actions?: any[];
+
+  /**
+   * Per-notification auto-hide override; takes precedence over the global config.
+   * `false` keeps the notification open until dismissed.
+   */
+  autoHide?: number | false;
 }

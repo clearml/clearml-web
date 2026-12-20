@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, HostListener, OnDestroy} from '@angular/core';
+import {Component, HostListener, OnDestroy} from '@angular/core';
 import {IsAudioPipe} from '@common/shared/pipes/is-audio.pipe';
 import {IsVideoPipe} from '@common/shared/pipes/is-video.pipe';
 import {debounceTime, distinctUntilChanged, filter, withLatestFrom} from 'rxjs/operators';
@@ -21,7 +21,6 @@ const VIEWER_AUTO_REFRESH_INTERVAL = 60 * 1000;
   selector: 'sm-image-viewer',
   templateUrl: './image-viewer.component.html',
   styleUrls: ['./image-viewer.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TooltipDirective,
     ShowTooltipIfEllipsisDirective,
@@ -35,7 +34,7 @@ const VIEWER_AUTO_REFRESH_INTERVAL = 60 * 1000;
 export class ImageViewerComponent extends BaseImageViewerComponent implements OnDestroy {
 
   change$: BehaviorSubject<number>;
-  public embedFunction: (DOMRect, metric: string, variant: string) => null;
+  public embedFunction: (domRect: DOMRect, metric: string, variant: string) => null;
   protected minMaxIterations$ = this.store.select(selectMinMaxIterations);
   protected beginningOfTime$ = this.store.select(selectViewerBeginningOfTime);
   protected endOfTime$ = this.store.select(selectViewerEndOfTime);

@@ -47,7 +47,7 @@ export const smoothTypeEnum = {
   any: 'No Smoothing' as SmoothTypeEnum
 };
 
-export const generateColorKey = (name: string, task: string, colorKey: string, isCompare)=> {
+export const generateColorKey = (name: string, task: string, colorKey: string, isCompare: boolean)=> {
   const variant = colorKey || name;
   if (!isCompare) {
     // "?" to adjust desired colors (legend title is removing this ?)
@@ -58,10 +58,10 @@ export const generateColorKey = (name: string, task: string, colorKey: string, i
   }
 }
 
-export const averageDebiased = (arr, weight) => {
+export const averageDebiased = (arr: number[], weight: number) => {
   let last = arr?.length ? 0 : NaN;
   let validPoints = 0;
-  return arr.map((d, i) => {
+  return arr.map((d: number, i: number) => {
     if (!isFinite(last)) {
       return null;
     } else {
@@ -102,7 +102,7 @@ function movingAverageSmooth(data: number[], windowSize: number): number[] {
 
 
 
-export const getSmoothedLine = (arr, weight=1, smoothType, sigma =2): number[] => {
+export const getSmoothedLine = (arr: number[], weight=1, smoothType: SmoothTypeEnum, sigma =2): number[] => {
   switch (smoothType) {
     case smoothTypeEnum.runningAverage:
       return arr.length > 5 ? movingAverageSmooth(arr, weight) : arr;
@@ -114,7 +114,7 @@ export const getSmoothedLine = (arr, weight=1, smoothType, sigma =2): number[] =
   return arr;
 };
 
-export const interpolateY = (y): { x: number[], y: number[] } => {
+export const interpolateY = (y: number[]): { x: number[], y: number[] } => {
   const interpolator = interpolateBasis(y);
   const newX = Array.from({length: 20}, (_, i) => (i / 2));  // 0 to 10, step 0.5
   const interpolatedY = newX.map((_, i, arr) => interpolator(i / arr.length));

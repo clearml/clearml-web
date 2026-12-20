@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, ElementRef, Input, ViewChild, inject } from '@angular/core';
+import {Component, ElementRef, Input, ViewChild, inject } from '@angular/core';
 import {MatMenu, MatMenuTrigger} from '@angular/material/menu';
 import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
 import {fileSizeConfigStorage, FileSizePipe} from '@common/shared/pipes/filesize.pipe';
@@ -9,7 +9,7 @@ import {TableComponent} from '@common/shared/ui-components/data/table/table.comp
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {ShowTooltipIfEllipsisDirective} from '@common/shared/ui-components/indicators/tooltip/show-tooltip-if-ellipsis.directive';
 import {MatIconButton} from '@angular/material/button';
-import {PrimeTemplate} from 'primeng/api';
+import {SmTemplateDirective} from '@common/shared/ui-components/data/table/sm-template.directive';
 
 
 const columnIds = ['name', 'size', 'hash'];
@@ -24,7 +24,6 @@ interface RowData extends Row {
     selector: 'sm-open-dataset-version-content',
     templateUrl: './open-dataset-version-content.component.html',
     styleUrls: ['./open-dataset-version-content.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatMenu,
         HesitateDirective,
@@ -35,7 +34,7 @@ interface RowData extends Row {
         TooltipDirective,
         ShowTooltipIfEllipsisDirective,
         MatIconButton,
-        PrimeTemplate
+        SmTemplateDirective
     ]
 })
 export class OpenDatasetVersionContentComponent {

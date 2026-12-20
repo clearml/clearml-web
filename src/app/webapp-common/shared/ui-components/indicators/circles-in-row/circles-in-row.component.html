@@ -10,7 +10,7 @@
         [style.left.px]="-6 * $index"
         [smTooltip]="circle.name"
       >
-        <div class="inner-circle">
+        <div class="inner-circle" data-id="circleInitials">
           @if (circle.iconClass) {
             <i class="al-icon sm-md" [class]="circle.iconClass"></i>
           } @else {
@@ -25,7 +25,7 @@
            [smTooltip]="restTooltip()"
            matTooltipPosition="right"
            [style.left.px]="-6 * (effectiveLimit())">
-        <div>+{{ data().length - effectiveLimit() }}</div>
+        <div data-id="circleOverflowCount">+{{ data().length - effectiveLimit() }}</div>
       </div>
     }
   </div>
@@ -34,6 +34,7 @@
     @for (circle of staggerArray; track $index; ) {
       <div
         class="circle stagger"
+        data-id="circleStaggerAvatar"
         [style.left.px]="-27 * $index"
         [style.z-index]="staggerArray.length - $index"
       >{{ $index === 0 ? stagger() : '' }}

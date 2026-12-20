@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   ElementRef, input, output, inject, computed, linkedSignal, viewChild
@@ -30,7 +29,6 @@ import {toSignal} from '@angular/core/rxjs-interop';
   selector: 'sm-tags-menu',
   templateUrl: './tags-menu.component.html',
   styleUrls: ['./tags-menu.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatMenuModule,
     MatInputModule,

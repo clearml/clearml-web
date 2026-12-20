@@ -1,5 +1,5 @@
-import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, viewChild} from '@angular/core';
-import {MatTree, MatTreeFlatDataSource, MatTreeFlattener, MatTreeModule} from '@angular/material/tree';
+import { Component, ElementRef, EventEmitter, Input, Output, inject } from '@angular/core';
+import {MatTreeFlatDataSource, MatTreeFlattener, MatTreeModule} from '@angular/material/tree';
 import {FlatTreeControl} from '@angular/cdk/tree';
 import {MatButtonModule} from '@angular/material/button';
 import {NgTemplateOutlet} from '@angular/common';
@@ -32,9 +32,10 @@ interface JsonChild {
         MatTreeModule,
         NgTemplateOutlet
     ],
-    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class JsonViewerComponent {
+  private readonly ref = inject(ElementRef);
+
   private readonly treeFlattener: MatTreeFlattener<JsonChild, Segment>;
   public readonly treeControl: FlatTreeControl<Segment>;
   public dataSource: MatTreeFlatDataSource<JsonChild, Segment>;
@@ -79,7 +80,6 @@ export class JsonViewerComponent {
   @Input() testLink?: (str: string) => boolean;
   @Output() linkAction = new EventEmitter<string>();
   @Output() searchCounterChanged = new EventEmitter<number>();
-  private tree = viewChild(MatTree);
 
   private _search: string = null;
   public isArray: boolean;
@@ -89,7 +89,7 @@ export class JsonViewerComponent {
   // flatNodeMap = new Map<TreeFlatNode, Segment>();
 
 
-  constructor(private readonly ref: ElementRef) {
+  constructor() {
     this.treeFlattener = new MatTreeFlattener(
       ({key, value, closing}, level: number) => this.parseKeyValue(key, value, closing, level),
       this.getLevel, this.isExpandable, this.getChildren

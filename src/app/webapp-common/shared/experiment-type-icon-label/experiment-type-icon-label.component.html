@@ -1,6 +1,6 @@
 <mat-icon fontSet="al" [fontIcon]="'al-ico-type-' + (type ? (type.toString()).replace('_', '-') : 'training')" [class]="iconClass"></mat-icon>
 @if (showLabel) {
-  <span class="ms-2 ellipsis" [class]="type">
+  <span class="ms-2 ellipsis" data-id="experimentTypeLabel" [class]="type">
     {{type?.length < 4 ? type?.toUpperCase() : (type | noUnderscore | titlecase)}}
   </span>
 }

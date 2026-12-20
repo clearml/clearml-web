@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output, signal} from '@angular/core';
+import {Component, input, output, signal} from '@angular/core';
 import { TooltipPosition } from '@angular/material/tooltip';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {ClipboardModule} from 'ngx-clipboard';
@@ -10,7 +10,6 @@ import {MatIcon} from '@angular/material/icon';
     selector: 'sm-copy-clipboard',
     templateUrl: './copy-clipboard.component.html',
     styleUrls: ['./copy-clipboard.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         TooltipDirective,
         ClipboardModule,

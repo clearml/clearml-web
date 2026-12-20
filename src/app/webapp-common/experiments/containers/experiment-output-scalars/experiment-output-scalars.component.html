@@ -5,7 +5,7 @@
     (selectedMetricsChanged)="selectedMetricsChanged($event)"
   ></sm-experiment-metric-data-table>
 } @else {
-  <mat-drawer-container [hasBackdrop]="false" autosize class="light-theme">
+  <mat-drawer-container autosize class="light-theme">
     <mat-drawer #drawer [opened]="!minimized" [mode]="minimized ? 'over' : 'side'" [disableClose]="!minimized">
       <div class="list-container">
         @if (!minimized) {
@@ -59,7 +59,7 @@
         <sm-experiment-graphs
           [class.with-settings]="!!showSettingsBar() && minimized"
           #experimentGraphs
-          [isGroupGraphs]="groupBy() === 'none'"
+          [isGroupGraphs]="appliedGroupBy() === 'none'"
           [metrics]="graphs()"
           [list]="scalarList()"
           [singleValueData]="singleValueData()"

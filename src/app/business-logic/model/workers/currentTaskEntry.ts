@@ -29,4 +29,16 @@ export interface CurrentTaskEntry {
      * Last task iteration
      */
     last_iteration?: number;
+    /**
+     * App instance tasks only: the main instance id the task belongs to (the task's own id for the main)
+     */
+    app_instance?: string;
+    /**
+     * Returned with app_instance: true for a replica created by replica scaling
+     */
+    replica?: boolean;
+    /**
+     * A replica's stable number in its group. Absent on replicas created before numbering
+     */
+    replica_number?: number;
 }

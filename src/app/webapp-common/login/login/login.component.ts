@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   computed,
@@ -34,7 +33,8 @@ import {selectCurrentUser} from '@common/core/reducers/users-reducer';
 import {userThemeChanged} from '@common/core/actions/layout.actions';
 import {selectUserTheme} from '@common/core/reducers/view.reducer';
 import {takeUntilDestroyed, toObservable} from '@angular/core/rxjs-interop';
-import {NgOptimizedImage, NgTemplateOutlet} from '@angular/common';
+import {LocationStrategy, NgOptimizedImage, NgTemplateOutlet} from '@angular/common';
+import {stripBaseHref} from '@common/shared/utils/shared-utils';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatInput} from '@angular/material/input';
 import {MatButton} from '@angular/material/button';
@@ -47,7 +47,6 @@ import {Title} from '@angular/platform-browser';
     selector: 'sm-login',
     templateUrl: './login.component.html',
     styleUrls: ['./login.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatAutocompleteTrigger,
         MatProgressSpinner,
@@ -76,6 +75,7 @@ export class LoginComponent {
   private destroy = inject(DestroyRef);
   private document = inject(DOCUMENT);
   private titleService = inject(Title);
+  private locationStrategy = inject(LocationStrategy);
 
   showSimpleLogin = input<boolean>();
   hideTou = input<boolean>();
@@ -105,7 +105,7 @@ export class LoginComponent {
   protected loginFailed = signal(false);
   protected showSpinner = signal<boolean>(null);
   protected loginTitle = signal<string>(this.isInvite ? '' : 'Login');
-  private title = computed(() => this.config.configuration().branding?.faviconUrl ? '' : 'ClearML');
+  private title = computed(() => this.config.configuration().branding?.faviconUrl ? '' : this.config.configuration().brandName);
   private titlePrefix = computed(() => this.title() ? this.title() + ' - ' : '')
   touLink = computed(() => this.environment().legal.TOULink);
   protected notice = computed(() => this.environment().loginNotice);
@@ -128,7 +128,7 @@ export class LoginComponent {
     effect(() => {
       if (this.config.configuration()) {
         const link = document.getElementById('favicon') as HTMLLinkElement;
-        link.href = this.config.configuration().branding?.faviconUrl ?? '/assets/favicon.ico';
+        link.href = this.config.configuration().branding?.faviconUrl ?? 'assets/favicon.ico';
       }
     });
 
@@ -268,7 +268,9 @@ export class LoginComponent {
   }
 
   getNavigateUrl(): string {
-    return this.redirectUrl ? this.redirectUrl : '';
+    // Defensive: the Router re-prepends APP_BASE_HREF, so a `redirect` that already carries
+    // the base href (e.g. a stale/bookmarked URL) would duplicate it -> "/clearml/clearml".
+    return this.redirectUrl ? stripBaseHref(this.redirectUrl, this.locationStrategy.getBaseHref()) : '';
   }
 
 

@@ -58,7 +58,7 @@ export abstract class DurationInputBase  extends TemplateFormSectionBaseDirectiv
             this.days === '000';
   }
   @HostListener('document:click', ['$event'])
-  clickOut(event) {
+  clickOut(event: MouseEvent) {
     if (!this.eRef.nativeElement.contains(event.target)) {
       this.value = this.ngModelValue;
     }

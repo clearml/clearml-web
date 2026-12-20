@@ -5,7 +5,7 @@ import {activeLoader, addMessage, deactivateLoader} from '../core/actions/layout
 import {
   currentPageLoadMoreResults,
   getCurrentPageResults,
-  getEndpoints, getProjectsTagsOptionsForSearch,
+  getEndpoints, getGatewayEndpoints, getProjectsTagsOptionsForSearch,
   getResultsCount,
   getTagsOptionsForSearch,
   loadMoreExperiments,
@@ -29,6 +29,7 @@ import {
   setEndpointsResults,
   setErrors,
   setExperimentsResults,
+  setGatewayEndpointsResults,
   setLoadingEndpointsResults,
   setModelsResults,
   setOpenDatasetsResults,
@@ -52,7 +53,7 @@ import {ProjectsGetAllExRequest} from '~/business-logic/model/projects/projectsG
 import {ApiTasksService} from '~/business-logic/api-services/tasks.service';
 import {ApiModelsService} from '~/business-logic/api-services/models.service';
 import {catchError, filter, map, mergeMap, switchMap} from 'rxjs';
-import {activeSearchLink} from '~/features/dashboard-search/dashboard-search.consts';
+import {activeLinksList, activeSearchLink} from '~/features/dashboard-search/dashboard-search.consts';
 import {emptyAction} from '~/app.constants';
 import {escapeRegex} from '@common/shared/utils/escape-regex';
 import {selectCurrentUser} from '@common/core/reducers/users-reducer';
@@ -68,12 +69,13 @@ import {ApiServingService} from '~/business-logic/api-services/serving.service';
 import {MESSAGES_SEVERITY} from '@common/constants';
 import {ErrorService} from '@common/shared/services/error.service';
 import {ServingGetLoadingInstancesResponse} from '~/business-logic/model/serving/servingGetLoadingInstancesResponse';
+import {ServingGatewayGetEndpointsResponse} from '~/business-logic/model/serving/servingGatewayGetEndpointsResponse';
 import {getCompanyTags} from '@common/core/actions/projects.actions';
 import {selectRouterQueryParams} from '@common/core/reducers/router-reducer';
 import {ProjectsGetProjectTagsResponse} from '~/business-logic/model/projects/projectsGetProjectTagsResponse';
 
 
-export const getEntityStatQuery = (action, searchHidden, filters, advanced) => ({
+export const getEntityStatQuery = (action: {query?: string; regExp?: boolean}, searchHidden: boolean, filters: unknown, advanced: boolean) => ({
 
   projects: {
     ...(advanced ?
@@ -262,6 +264,16 @@ export class DashboardSearchEffects {
         return emptyAction();
       }
     )
+  ));
+
+  // The merged "endpoints" tab shows inference (model + loading) and service (gateway)
+  // endpoints together, so refresh both sources. Their set*Results actions also clear
+  // the `searching` flag so the empty state can render.
+  getEndpointsPageResults = createEffect(() => this.actions.pipe(
+    ofType(getCurrentPageResults),
+    concatLatestFrom(() => [this.store.select(selectSearchTerm)]),
+    filter(([action, term]) => !!term && action.activeLink === activeSearchLink.endpoints),
+    mergeMap(() => [getEndpoints(), getGatewayEndpoints()])
   ));
 
   loadMore = createEffect(() => this.actions.pipe(
@@ -607,6 +619,22 @@ export class DashboardSearchEffects {
           deactivateLoader(action.type)
         ]),
         catchError(error => [deactivateLoader(action.type), requestFailed(error)])))
+  ));
+
+  // Service (gateway) endpoints only exist in editions whose search config lists them: the open
+  // server has no serving.gateway_* API, so calling it there just 404s.
+  getGatewayEndpoints = createEffect(() => this.actions.pipe(
+    ofType(getGatewayEndpoints),
+    filter(() => activeLinksList.some(link => !!link.relevantSearchItems?.[activeSearchLink.gatewayEndpoints])),
+    switchMap(() => this.servingApi.servingGatewayGetEndpoints({})
+      .pipe(
+        mergeMap((res: ServingGatewayGetEndpointsResponse) => [setGatewayEndpointsResults({
+          endpoints: res.endpoints.map(endpoint => ({
+            ...endpoint,
+            id: uuidv5(endpoint.url, uuidv5.URL)
+          })).sort((a, b) => (new Date(b.last_update).getTime() - new Date(a.last_update).getTime()))
+        }), deactivateLoader(getGatewayEndpoints.type)]),
+        catchError(error => [deactivateLoader(getGatewayEndpoints.type), requestFailed(error)])))
   ));
 
   getAllCompanyTags = createEffect(() => this.actions.pipe(

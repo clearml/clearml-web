@@ -12,7 +12,7 @@
     }
     @if (changes()[changeIndex()].content) {
       <div class="tip-content" [class.full-width]="!changes()[changeIndex()].image">
-        <div class="content-title">{{changes()[changeIndex()].title}}</div>
+        <div class="content-title" data-id="changeTitle">{{changes()[changeIndex()].title}}</div>
       <div
         class="tip-content"
         [innerHTML]="changes()[changeIndex()].content | purify"></div>
@@ -22,5 +22,5 @@
 </sm-dialog-template>
 
 <div mat-dialog-actions>
-  <button mat-flat-button [mat-dialog-close]="true">DISMISS</button>
+  <button mat-flat-button [mat-dialog-close]="true" data-id="dismissButton">DISMISS</button>
 </div>

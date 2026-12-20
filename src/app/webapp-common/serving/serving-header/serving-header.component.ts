@@ -1,6 +1,5 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
-import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
-import {FilterMetadata} from 'primeng/api';
+import {Component, input, output} from '@angular/core';
+import {ISmCol, FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {BaseEntityHeaderComponent} from '@common/shared/entity-page/base-entity-header/base-entity-header.component';
 import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
 import {
@@ -21,7 +20,6 @@ import {MatIconModule} from '@angular/material/icon';
   selector: 'sm-serving-header',
   templateUrl: './serving-header.component.html',
   styleUrls: ['./serving-header.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RefreshButtonComponent,
     CommonSearchComponent,

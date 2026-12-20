@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component, computed,
   effect,
   inject,
@@ -13,42 +12,15 @@ import {TinyColor} from '@ctrl/tinycolor';
 import {ColorPickerDirective} from 'ngx-color-picker';
 import {closeColorPicker} from '@common/shared/ui-components/directives/choose-color/choose-color.actions';
 import {MatButton} from '@angular/material/button';
+import {presetColors} from './color-picker.consts';
 
-export const presetColors = [
-  '#1f77b4',  // muted blue
-  '#ff7f0e',  // safety orange
-  '#2ca02c',  // cooked asparagus green
-  '#d62728',  // brick red
-  '#9467bd',  // muted purple
-  '#8c564b',  // chestnut brown
-  '#e377c2',  // raspberry yogurt pink
-  '#7f7f7f',  // middle gray
-  '#bcbd22',  // curry yellow-green
-  '#17becf',   // blue-teal
-  '#af1d41',
-  '#d5d728'
-];
-
-export const presetColorsDark = [
-  '#21a2da',  // muted blue
-  '#ff7f0e',  // safety orange
-  '#2ca02c',  // cooked asparagus green
-  '#e65c5c',  // brick red
-  '#9467bd',  // muted purple
-  '#edd913',  // curry yellow-green
-  '#cc796e',  // chestnut brown
-  '#e377c2',  // raspberry yogurt pink
-  '#7f7f7f',  // middle gray
-  '#17becf',   // blue-teal
-  '#f44778',
-  '#cbcd24'
-];
+// Re-exported for existing importers; prefer importing from color-picker.consts
+export {presetColors, presetColorsDark} from './color-picker.consts';
 
 @Component({
   selector: 'sm-color-picker-wrapper',
   templateUrl: './color-picker-wrapper.component.html',
   styleUrls: ['./color-picker-wrapper.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ColorPickerDirective,
     MatButton

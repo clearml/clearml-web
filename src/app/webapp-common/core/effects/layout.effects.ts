@@ -27,7 +27,7 @@ export class LayoutEffects {
   protected error = inject(ErrorService);
 
   private alertDialogRef: MatDialogRef<AlertDialogComponent>;
-  private errors = {};
+  private errors: Record<string, number> = {};
 
   serverErrorMoreInfo = createEffect(() => this.actions.pipe(
     ofType(layoutActions.setServerError),
@@ -83,7 +83,7 @@ export class LayoutEffects {
       return message403 ? [message403] : messages;
     }),
     mergeMap(payload => payload ?
-      this.notifierService.show({type: payload.severity, message: payload.msg, actions: payload.userActions}) :
+      this.notifierService.show({type: payload.severity, message: payload.msg, actions: payload.userActions, autoHide: payload.autoHide}) :
       EMPTY
     ),
     mergeMap((actions: Action[]) => actions?.length > 0 ? actions : [emptyAction()])
@@ -100,14 +100,14 @@ export class LayoutEffects {
     })
   ));
 
-  private parseError(errorMessage) {
+  private parseError(errorMessage: string): [string[], string] {
     const regexMatch = errorMessage && errorMessage.match(/(\w*)=\((.*)\)/);
     if (regexMatch) {
       const entity = regexMatch[1];
       const ids = regexMatch[2] && regexMatch[2].split(', ');
-      return [ids, entity];
+      return [ids as string[], entity];
     } else {
-      return [false, false];
+      return [false as unknown as string[], false as unknown as string];
     }
   }
 

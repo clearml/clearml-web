@@ -23,7 +23,5 @@ import {MenuItemTextPipe} from '@common/shared/pipes/menu-item-text.pipe';
 export class ModelMenuExtendedComponent extends ModelMenuComponent {
 
   contextMenu = signal(this);
-
-  // eslint-disable-next-line @angular-eslint/no-input-rename
-  override filterTagsByProject = input<boolean>(undefined, { alias: 'tagsFilterByProject' });
+  tagsFilterByProject = input<boolean>();
 }

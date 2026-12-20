@@ -1,14 +1,4 @@
-import {
-  AfterViewInit,
-  Directive,
-  ElementRef,
-  EventEmitter,
-  Input,
-  NgZone,
-  OnDestroy,
-  Output,
-  Renderer2
-} from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, EventEmitter, Input, NgZone, OnDestroy, Output, Renderer2, inject } from '@angular/core';
 
 
 @Directive({
@@ -16,6 +6,10 @@ import {
   exportAs: 'hesitate',
   })
 export class HesitateDirective implements AfterViewInit, OnDestroy {
+  private elementRef = inject(ElementRef);
+  private renderer = inject(Renderer2);
+  private zone = inject(NgZone);
+
   @Input() delay = 2000;
   @Input() action = 'enter' as 'enter' | 'leave';
   @Output() smHesitate = new EventEmitter<void>();
@@ -23,13 +17,6 @@ export class HesitateDirective implements AfterViewInit, OnDestroy {
   private listeners = null as (() => void)[];
   private timer: number;
   public hesitateStatus = false;
-
-  // I initialize the hesitate directive.
-  constructor(
-    private elementRef: ElementRef,
-    private renderer: Renderer2,
-    private zone: NgZone
-  ) {}
 
   // I cancel any pending hesitation timer.
   // --

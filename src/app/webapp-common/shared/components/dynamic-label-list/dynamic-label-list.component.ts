@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   ElementRef,
@@ -14,12 +13,12 @@ import {takeUntilDestroyed, toObservable} from '@angular/core/rxjs-interop';
 import {NgTemplateOutlet} from '@angular/common';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {debounceTime} from 'rxjs/operators';
+import {TooltipPosition} from '@angular/material/tooltip';
 
 @Component({
   selector: 'sm-dynamic-label-list',
   templateUrl: './dynamic-label-list.component.html',
   styleUrl: './dynamic-label-list.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgTemplateOutlet,
     TooltipDirective
@@ -34,12 +33,13 @@ export class DynamicLabelListComponent {
       distinctUntilChanged()
     );
   items = input<string[]>();
+  tooltipPosition = input<TooltipPosition>('right');
   itemTemplate= input<TemplateRef<{$implicit: string}>>();
 
   private itemContainers = viewChildren<ElementRef<HTMLDivElement>>('itemContainer');
 
   protected visibleLabelsLen = 0;
-  protected hiddenLabels = [];
+  protected hiddenLabels: string[] = [];
   protected measure = true;
 
   constructor() {

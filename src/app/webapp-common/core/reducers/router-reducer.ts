@@ -20,7 +20,7 @@ const initRouter: RouterState = {
   data: null
 };
 
-export const selectRouter = state => state.router as RouterState;
+export const selectRouter = (state: {router: RouterState}) => state.router as RouterState;
 export const selectRouterUrl = createSelector(selectRouter, router => router?.url);
 export const selectRouterParams = createSelector(selectRouter, router => router?.params ?? {});
 export const selectRouterQueryParams = createSelector(selectRouter, router => router && router.queryParams);

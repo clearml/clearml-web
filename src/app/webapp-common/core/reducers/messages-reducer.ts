@@ -2,12 +2,12 @@ import * as actions from '../actions/layout.actions';
 
 const initialState = {
   visible: false,
-  severity: null,
-  message: null
+  severity: null as string | null,
+  message: null as string | null
 };
 
 
-export function messagesReducer(state = initialState, action) {
+export function messagesReducer(state = initialState, action: any) {
 
   switch (action.type) {
     case actions.addMessage:

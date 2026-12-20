@@ -66,11 +66,11 @@ export class ExperimentDetailsComponent {
   timeFormatString = TIME_FORMAT_STRING;
 
 
-  rebuildCommentControl(comment) {
+  rebuildCommentControl(comment: string) {
     this.commentControl = new UntypedFormControl(comment);
   }
 
-  commentValueChanged(value) {
+  commentValueChanged(value: string) {
     this.commentChanged.emit(value?.trim() ?? null);
     this.editExperimentComment(false);
   }
@@ -80,7 +80,7 @@ export class ExperimentDetailsComponent {
     this.editExperimentComment(false);
   }
 
-  editExperimentComment(edit) {
+  editExperimentComment(edit: boolean) {
     if (edit) {
       this.store.dispatch(activateEdit(EXPERIMENT_COMMENT));
     } else {

@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -23,13 +22,12 @@ import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/
 import {fromEvent} from 'rxjs';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 
-declare const ace;
+declare const ace: typeof import('ace-builds');
 
 @Component({
     selector: 'sm-code-editor',
     templateUrl: './code-editor.component.html',
     styleUrls: ['./code-editor.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ClipboardModule,
     MatButton,
@@ -66,7 +64,7 @@ export class CodeEditorComponent {
   constructor() {
     effect(() => {
       if (this.aceReady()) {
-        ace.config.loadModule('ace/ext/searchbox');
+        ace.config.loadModule('ace/ext/searchbox', () => {});
         ace.config.loadModule('ace/ext/language_tools', () => {
           this.zone.run(() => {
             this.store.dispatch(aceExtToolsReady());

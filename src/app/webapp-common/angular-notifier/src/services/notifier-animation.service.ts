@@ -16,17 +16,10 @@ export class NotifierAnimationService {
    */
   private readonly animationPresets: {
     [animationPresetName: string]: NotifierAnimationPreset
+  } = {
+    fade,
+    slide
   };
-
-  /**
-   * Constructor
-   */
-  public constructor() {
-    this.animationPresets = {
-      fade,
-      slide
-    };
-  }
 
   /**
    * Get animation data

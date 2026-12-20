@@ -1,0 +1,151 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.replica-badge {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  padding: 0 8px;
+  border-radius: 9px;
+  text-decoration: none;
+
+  &.main {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  &.replica {
+    background-color: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+  }
+
+  // one colour per group in a view, the main solid and its replicas a tint of it (DAG-20857).
+  // The theme has one primary, so the groups have tokens of their own (colors.scss).
+  @for $i from 0 to 6 {
+    &.group-#{$i} {
+      &.main {
+        background-color: var(--color-replica-group-#{$i});
+        color: var(--color-on-replica-group-#{$i});
+      }
+      &.replica {
+        background-color: var(--color-replica-group-#{$i}-container);
+        color: var(--color-on-replica-group-#{$i}-container);
+      }
+    }
+  }
+
+  &.interactive {
+    // a button: drop the native look
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  min-width: 280px;
+  max-width: 420px;
+  white-space: normal;
+}
+
+.card-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+}
+
+.main-name {
+  font-size: 14px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.main-id {
+  font-family: monospace;
+  font-size: 12px;
+  color: var(--color-on-surface-variant);
+}
+
+.members {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 2px 4px;
+  border-radius: 4px;
+
+  &.current {
+    background-color: var(--color-surface-container-high);
+  }
+
+  .replica-badge {
+    flex-shrink: 0;
+  }
+
+  .member-link {
+    font-family: monospace;
+  }
+
+  .member-machine {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-on-surface-variant);
+  }
+
+  .this-task {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-style: italic;
+    color: var(--color-on-surface-variant);
+  }
+}
+
+.main-details {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-on-surface);
+
+  // a separator only between the details that are there
+  .detail + .detail::before {
+    content: ' · ';
+  }
+}
+
+.open-link {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+::ng-deep .replica-group-list.mat-mdc-menu-panel {
+  max-width: 440px;
+}

@@ -1,9 +1,9 @@
 <div class="chart-container overflow-hidden">
   <div class="header">
     <div class="title">
-      <div class="ellipsis">{{caption() ?? 'Overall'}} Task Wait Time</div>
+      <div class="ellipsis" data-id="waitTimeChartTitle">{{caption() ?? 'Overall'}} Task Wait Time</div>
       @if (statsError()) {
-        <mat-icon fontSet="al" fontIcon="al-ico-alert-outline" class="warning" smTooltip="Data temporarily not available"></mat-icon>
+        <mat-icon fontSet="al" fontIcon="al-ico-alert-outline" class="warning" smTooltip="Data temporarily not available" data-id="waitTimeStatsErrorIcon"></mat-icon>
       }
     </div>
   </div>
@@ -20,15 +20,15 @@
 <div class="chart-container right overflow-hidden">
   <div class="header">
     <div class="title">
-      <div class="ellipsis">{{caption() ?? 'Overall'}} Queued Tasks</div>
+      <div class="ellipsis" data-id="queuedTasksChartTitle">{{caption() ?? 'Overall'}} Queued Tasks</div>
       @if (statsError()) {
-        <mat-icon fontSet="al" fontIcon="al-ico-alert-outline" class="warning" smTooltip="Data temporarily not available"></mat-icon>
+        <mat-icon fontSet="al" fontIcon="al-ico-alert-outline" class="warning" smTooltip="Data temporarily not available" data-id="queuedTasksStatsErrorIcon"></mat-icon>
       }
     </div>
     <mat-form-field appearance="outline" class="time-selector no-bottom">
-      <mat-select [value]="timeFrame()" (selectionChange)="timeFrameChanged($event.value)">
+      <mat-select [value]="timeFrame()" (selectionChange)="timeFrameChanged($event.value)" data-id="timeFrameSelector">
         @for (timeFrame of timeFrameOptions; track timeFrame.value) {
-          <mat-option [value]="timeFrame.value">{{timeFrame.label}}</mat-option>
+          <mat-option [value]="timeFrame.value" data-id="timeFrameOption">{{timeFrame.label}}</mat-option>
         }
       </mat-select>
     </mat-form-field>

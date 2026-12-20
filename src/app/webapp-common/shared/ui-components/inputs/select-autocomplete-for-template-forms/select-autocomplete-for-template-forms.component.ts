@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component, computed, effect,
   EventEmitter,
   forwardRef,
@@ -30,12 +29,11 @@ export interface IOption {
     selector: 'sm-select-autocomplete-for-template-forms',
     templateUrl: './select-autocomplete-for-template-forms.component.html',
     styleUrls: ['./select-autocomplete-for-template-forms.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [
-        MatInputModule,
-        MatAutocompleteModule,
-        ReactiveFormsModule
-    ],
+  imports: [
+    MatInputModule,
+    MatAutocompleteModule,
+    ReactiveFormsModule,
+  ],
     providers: [
         {
             provide: NG_VALUE_ACCESSOR,
@@ -55,9 +53,9 @@ export class SelectAutocompleteForTemplateFormsComponent implements ControlValue
   separatorKeysCodes: number[] = [ENTER, COMMA];
   filterText = '';
   isNewName = false;
-  onChange: (any) => void;
+  onChange: (value: any) => void;
   onTouch: () => void;
-  onValidate: (any) => void;
+  onValidate: (value: any) => void;
 
   protected control = new FormControl();
 
@@ -115,7 +113,7 @@ export class SelectAutocompleteForTemplateFormsComponent implements ControlValue
     this.customOptionAdded.emit($event.source.value.label);
   }
 
-  registerOnChange(fn: (any) => void) {
+  registerOnChange(fn: (value: any) => void) {
     this.onChange = fn;
   }
 
@@ -123,7 +121,7 @@ export class SelectAutocompleteForTemplateFormsComponent implements ControlValue
     this.onTouch = fn;
   }
 
-  writeValue(value) {
+  writeValue(value: any) {
     this.control.patchValue(value, {emitEvent: false});
   }
 

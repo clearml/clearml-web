@@ -1,8 +1,15 @@
 @use '@angular/material' as mat;
 
+// Public button selectors, used instead of Material's internal host classes. Wrapped in :is() so
+// each keeps the specificity of the single class it replaces.
+$any-button: '[mat-button], [mat-flat-button], [mat-raised-button], [mat-stroked-button], [mat-icon-button], [mat-fab], [mat-mini-fab], [matButton], [matIconButton], [matFab], [matMiniFab]';
+$text-button: '[mat-button], [matButton=""], [matButton="text"]';
+$filled-button: '[mat-flat-button], [matButton="filled"]';
+$outlined-button: '[mat-stroked-button], [matButton="outlined"]';
+$icon-button: '[mat-icon-button], [matIconButton]';
 
 :root {
-  .mat-mdc-button-base {
+  :is(#{$any-button}) {
     @include mat.button-overrides((
       filled-container-height: 36px,
       outlined-container-height: 36px,
@@ -12,8 +19,8 @@
     @include mat.icon-button-overrides((
       state-layer-size: 36px
     ));
-    --mat-list-active-indicator-shape: none;
 
+    // No token for the persistent state-layer opacity.
     &.active {
       .mat-mdc-button-persistent-ripple::before {
         opacity: 0.2;
@@ -39,12 +46,12 @@
     }
   }
 
-  .mat-mdc-unelevated-button {
+  :is(#{$filled-button}) {
+    @include mat.button-overrides((
+      filled-touch-target-size: var(--mat-button-filled-container-height),
+    ));
 
-    .mat-mdc-button-touch-target {
-      height: var(--mat-button-filled-container-height);
-    }
-
+    // No token for the size of a projected icon.
     .mat-icon.al-icon {
       height: 16px;
       width: 16px;
@@ -55,18 +62,24 @@
     }
 
     &.icon-only {
-      --mat-button-filled-horizontal-padding: 0;
+      @include mat.button-overrides((
+        filled-horizontal-padding: 0,
+      ));
       min-width: 36px;
 
       & > .mat-icon {
-        --mat-button-filled-icon-offset: 0;
-        --mat-button-filled-icon-spacing: 0;
+        @include mat.button-overrides((
+          filled-icon-offset: 0,
+          filled-icon-spacing: 0,
+        ));
       }
     }
   }
 
-  .mat-mdc-outlined-button {
-    --mat-button-outlined-label-text-size: 12px;
+  :is(#{$outlined-button}) {
+    @include mat.button-overrides((
+      outlined-label-text-size: 12px,
+    ));
     .mat-icon.al-icon {
       height: 16px;
       width: 16px;
@@ -77,20 +90,31 @@
     }
 
     &.icon-only {
-      --mat-button-outlined-horizontal-padding: 0;
+      @include mat.button-overrides((
+        outlined-horizontal-padding: 0,
+      ));
       min-width: 36px;
 
       & > .mat-icon {
-        --mat-button-outlined-icon-offset: 0;
-        --mat-button-outlined-icon-spacing: 0;
+        @include mat.button-overrides((
+          outlined-icon-offset: 0,
+          outlined-icon-spacing: 0,
+        ));
       }
     }
     &.sm {
-      --mat-button-outlined-icon-offset: 0;
+      @include mat.button-overrides((
+        outlined-icon-offset: 0,
+      ));
+      min-width: 24px;
     }
   }
 
-  .mat-button-toggle-button {
+  mat-button-toggle {
+    @include mat.button-toggle-overrides((
+      label-text-size: 12px,
+    ));
+
     .mat-icon.al-icon {
       color: var(--color-primary);
       height: 20px;
@@ -101,12 +125,8 @@
     }
   }
 
-  .mat-button-toggle-appearance-standard {
-    --mat-button-toggle-label-text-size: 12px;
-  }
-
   // icon + text
-  .mat-mdc-button {
+  :is(#{$text-button}) {
     .mat-icon.al-icon {
       height: 16px;
       width: 16px;
@@ -118,19 +138,25 @@
     }
     // icon
     &.icon-only {
-      --mat-button-text-with-icon-horizontal-padding: 0;
+      @include mat.button-overrides((
+        text-with-icon-horizontal-padding: 0,
+      ));
       min-width: 36px;
 
       & > .mat-icon {
-        --mat-button-text-icon-offset: 0;
-        --mat-button-text-icon-spacing: 0;
+        @include mat.button-overrides((
+          text-icon-offset: 0,
+          text-icon-spacing: 0,
+        ));
         height: 20px;
         width: 20px;
         line-height: 20px;
         font-size: 20px;
       }
       &.sm {
-        --mat-button-text-container-height: 24px;
+        @include mat.button-overrides((
+          text-container-height: 24px,
+        ));
         min-width: 24px;
         & > .mat-icon {
           height: 16px;
@@ -142,16 +168,17 @@
     }
   }
 
-  .mdc-icon-button {
-    --mat-icon-button-icon-size: 20px;
-    .mat-mdc-button-touch-target {
-      height: var(--mat-icon-button-state-layer-size);
-      width: var(--mat-icon-button-state-layer-size);
-    }
+  :is(#{$icon-button}) {
+    @include mat.icon-button-overrides((
+      icon-size: 20px,
+      touch-target-size: var(--mat-icon-button-state-layer-size),
+    ));
     // add class for small buttons size
     &.sm {
-      --mat-icon-button-icon-size: 16px;
-      --mat-icon-button-state-layer-size: 24px;
+      @include mat.icon-button-overrides((
+        icon-size: 16px,
+        state-layer-size: 24px,
+      ));
       .mat-icon {
         height: 16px;
         width: 16px;
@@ -163,8 +190,10 @@
       }
     }
     &.xs {
-      --mat-icon-button-icon-size: 14px;
-      --mat-icon-button-state-layer-size: 16px;
+      @include mat.icon-button-overrides((
+        icon-size: 14px,
+        state-layer-size: 16px,
+      ));
       .mat-icon {
         height: 14px;
         width: 14px;
@@ -177,19 +206,23 @@
     }
 
     .outline {
+      @include mat.icon-button-overrides((
+        state-layer-size: 34px,
+      ));
       min-width: 36px;
       height: 36px;
       border: 1px solid var(--color-outline);
       border-radius: 18px;
-      --mat-icon-button-state-layer-size: 34px;
     }
   }
 }
 
 
 @mixin buttons($theme) {
-  .mat-mdc-button-base {
-    --mat-icon-button-icon-color: #{mat.get-theme-color($theme, primary)};
+  :is(#{$any-button}) {
+    @include mat.icon-button-overrides((
+      icon-color: mat.get-theme-color($theme, primary),
+    ));
   }
 
   .secondary-button {

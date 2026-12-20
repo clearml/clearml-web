@@ -1,14 +1,13 @@
 import {inject, Injectable} from '@angular/core';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 
-import {auditTime, catchError, filter, map, mergeMap, switchMap, tap} from 'rxjs/operators';
+import {auditTime, catchError, filter, groupBy, map, mergeMap, switchMap, tap} from 'rxjs/operators';
 import {forkJoin, iif, Observable, of} from 'rxjs';
 import {ServingActions} from './serving.actions';
 import {concatLatestFrom} from '@ngrx/operators';
 import {servingFeature} from '@common/serving/serving.reducer';
 import {addMultipleSortColumns} from '@common/shared/utils/shared-utils';
 import {setURLParams} from '@common/core/actions/router.actions';
-import {FilterMetadata} from 'primeng/api';
 import {selectActiveWorkspaceReady} from '~/core/reducers/view.reducer';
 import {activeLoader, addMessage, deactivateLoader, setServerError} from '@common/core/actions/layout.actions';
 import {requestFailed} from '@common/core/actions/http.actions';
@@ -20,8 +19,7 @@ import {Action, Store} from '@ngrx/store';
 import {isEqual} from 'lodash-es';
 import {createFiltersFromStore, encodeColumns, encodeOrder} from '@common/shared/utils/tableParamEncode';
 import {SearchState} from '@common/common-search/common-search.reducer';
-import {SortMeta} from 'primeng/api';
-import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
+import {ISmCol, FilterMetadata, SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {escapeRegex} from '@common/shared/utils/escape-regex';
 import {ActivatedRoute, Router} from '@angular/router';
 import {servingLoadingTableCols, servingTableCols} from '@common/serving/serving.consts';
@@ -35,6 +33,7 @@ import {MESSAGES_SEVERITY} from '@common/constants';
 import {ServingGetEndpointMetricsHistoryRequest} from '~/business-logic/model/serving/servingGetEndpointMetricsHistoryRequest';
 import {ServingGetEndpointMetricsHistoryResponse} from '~/business-logic/model/serving/servingGetEndpointMetricsHistoryResponse';
 import {EndpointStats} from '~/business-logic/model/serving/endpointStats';
+import {navigateAfterServingEndpointSelectionChanged} from '@common/serving/serving.utils';
 import MetricTypeEnum = ServingGetEndpointMetricsHistoryRequest.MetricTypeEnum;
 import {v5 as uuidv5} from 'uuid';
 import {ContainerInstanceStatsReference} from '~/business-logic/model/serving/containerInstanceStatsReference';
@@ -92,94 +91,105 @@ export class ServingEffects {
     ofType(
       ServingActions.fetchServingEndpoints, ServingActions.fetchLoadingEndpoints
     ),
-    switchMap((action) => this.store.select(selectActiveWorkspaceReady).pipe(
-      filter(ready => ready),
-      map(() => action))),
-    auditTime(100),
-    switchMap(action => iif(() => action.type === ServingActions.fetchServingEndpoints.type,
-      this.fetchEndpoint$(), this.fetchLoadingEndpoint$())
-      .pipe(
-        mergeMap(res => [
-          action.type === ServingActions.fetchServingEndpoints.type ?
-            ServingActions.setServingEndpoints({servingEndpoints: res.endpoints}) : ServingActions.setLoadingEndpoints({servingEndpoints: res.endpoints}),
-          deactivateLoader('Fetch Endpoint')
-        ]),
-        catchError(error => [
-          requestFailed(error),
-          deactivateLoader('Fetch Endpoint'),
-          addMessage(MESSAGES_SEVERITY.WARN, 'Fetch Endpoint for selection failed', [{
-            name: 'More info',
-            actions: [setServerError(error, null, 'Fetch Endpoint for selection failed')]
-          }])
-        ])
+    // Active and loading endpoints are independent resources fetched together from the same view.
+    // Group by action type so the per-type auditTime/switchMap below don't collapse or cancel each
+    // other's request (otherwise the active serving.getEndpoints call is dropped/aborted).
+    groupBy(action => action.type),
+    mergeMap(group$ => group$.pipe(
+      switchMap((action) => this.store.select(selectActiveWorkspaceReady).pipe(
+        filter(ready => ready),
+        map(() => action))),
+      auditTime(100),
+      switchMap(action => iif(() => action.type === ServingActions.fetchServingEndpoints.type,
+        this.fetchEndpoint$(), this.fetchLoadingEndpoint$())
+        .pipe(
+          mergeMap(res => [
+            action.type === ServingActions.fetchServingEndpoints.type ?
+              ServingActions.setServingEndpoints({servingEndpoints: res.endpoints}) : ServingActions.setLoadingEndpoints({servingEndpoints: res.endpoints}),
+            deactivateLoader('Fetch Endpoint')
+          ]),
+          catchError(error => [
+            requestFailed(error),
+            deactivateLoader('Fetch Endpoint'),
+            addMessage(MESSAGES_SEVERITY.WARN, 'Fetch Endpoint for selection failed', [{
+              name: 'More info',
+              actions: [setServerError(error, null, 'Fetch Endpoint for selection failed')]
+            }])
+          ])
+        )
       )
-    )
+    ))
   ));
 
   getUsersEffect = createEffect(() => this.actions$.pipe(
     ofType(setProjectUsers),
     concatLatestFrom(() => this.store.select(servingFeature.selectColumnFilters)),
     map(([action, filters]) => {
-      const userFiltersValue = filters?.user?.['name']?.value ?? [];
+      const userFiltersValue = (filters?.user as Record<string, FilterMetadata>)?.['name']?.value ?? [];
       const resIds = action.users.map(user => user.id);
-      const shouldGetFilteredUsersNames = !(userFiltersValue.every(id => resIds.includes(id)));
+      const shouldGetFilteredUsersNames = !(userFiltersValue.every((id: string) => resIds.includes(id)));
       return shouldGetFilteredUsersNames ? getFilteredUsers({filteredUsers: userFiltersValue}) : emptyAction();
     })
   ));
 
-  lockRefresh = false;
+  lockRefresh: Record<string, boolean> = {};
   refreshEndpoints = createEffect(() => this.actions$.pipe(
     ofType(ServingActions.refreshEndpoints, ServingActions.refreshLoadingEndpoints),
-    filter(() => !this.lockRefresh),
-    concatLatestFrom(() => [
-      this.store.select(servingFeature.selectSelectedEndpoint),
-      this.store.select(servingFeature.selectEndpoints),
-      this.store.select(selectAppVisible),
-      this.store.select(selectRouterConfig)
-    ]),
-    filter(([, , , isVisible]) => isVisible),
-    //TODO: replace with exhaust map instead of lock mechanism
-    switchMap(([action, selectedEndpoint, endpoints, , routerConfig]) => {
-        this.lockRefresh = !action.autoRefresh;
-        return iif(() => action.type === ServingActions.refreshEndpoints.type,
-          this.fetchEndpoint$(), this.fetchLoadingEndpoint$())
-          .pipe(
-            mergeMap(res => {
-              this.lockRefresh = false;
-              const resActions: Action[] = [deactivateLoader('Fetch Endpoint')];
+    filter((action) => !this.lockRefresh[action.type]),
+    // Group by action type so refreshing loading endpoints doesn't switchMap-cancel the in-flight
+    // active serving.getEndpoints request (and vice versa); the re-entrancy lock is kept per type.
+    groupBy(action => action.type),
+    mergeMap(group$ => group$.pipe(
+      concatLatestFrom(() => [
+        this.store.select(servingFeature.selectSelectedEndpoint),
+        this.store.select(servingFeature.selectEndpoints),
+        this.store.select(selectAppVisible),
+        this.store.select(selectRouterConfig)
+      ]),
+      filter(([, , , isVisible]) => isVisible),
+      //TODO: replace with exhaust map instead of lock mechanism
+      switchMap(([action, selectedEndpoint, endpoints, , routerConfig]) => {
+          this.lockRefresh[action.type] = !action.autoRefresh;
+          return iif(() => action.type === ServingActions.refreshEndpoints.type,
+            this.fetchEndpoint$(), this.fetchLoadingEndpoint$())
+            .pipe(
+              mergeMap(res => {
+                this.lockRefresh[action.type] = false;
+                const resActions: Action[] = [deactivateLoader('Fetch Endpoint')];
 
-              if (selectedEndpoint && routerConfig.at(-1) === 'general') {
-                if (action.hideLoader || action.autoRefresh) {
-                  resActions.push(ServingActions.refreshEndpointInfo({id: selectedEndpoint.id}));
-                } else {
-                  resActions.push(ServingActions.getEndpointInfo({id: selectedEndpoint.id}));
+                if (selectedEndpoint && routerConfig.at(-1) === 'general') {
+                  if (action.hideLoader || action.autoRefresh) {
+                    resActions.push(ServingActions.refreshEndpointInfo({id: selectedEndpoint.id}));
+                  } else {
+                    resActions.push(ServingActions.getEndpointInfo({id: selectedEndpoint.id}));
+                  }
                 }
-              }
-              if (selectedEndpoint && action.autoRefresh && isEqual(endpoints.map(endpoint => endpoint.id).sort(), res.endpoints.map(model => model.id).sort())) {
-                resActions.push(ServingActions.setServingEndpointsInPlace({servingEndpoints: res.endpoints}));
-              } else {
-                if (action.type === ServingActions.refreshEndpoints.type) {
-                  resActions.push(ServingActions.setServingEndpoints({servingEndpoints: res.endpoints}));
+                if (selectedEndpoint && action.autoRefresh && isEqual(endpoints.map(endpoint => endpoint.id).sort(), res.endpoints.map(model => model.id).sort())) {
+                  resActions.push(ServingActions.setServingEndpointsInPlace({servingEndpoints: res.endpoints}));
                 } else {
-                  resActions.push(ServingActions.setLoadingEndpoints({servingEndpoints: res.endpoints}));
+                  if (action.type === ServingActions.refreshEndpoints.type) {
+                    resActions.push(ServingActions.setServingEndpoints({servingEndpoints: res.endpoints}));
+                  } else {
+                    resActions.push(ServingActions.setLoadingEndpoints({servingEndpoints: res.endpoints}));
+                  }
                 }
-              }
-              return resActions;
-            }),
-            catchError(error => {
-              this.lockRefresh = false;
-              return [
-                requestFailed(error),
-                deactivateLoader('Fetch Endpoint')
-                // addMessage(MESSAGES_SEVERITY.WARN, 'Fetch endpoints failed', [{
-                //   name: 'More info',
-                //   actions: [setServerError(error, null, 'Fetch endpoints failed')]
-                // }])
-              ];
-            })
-          );
-      }
-    )
+                return resActions;
+              }),
+              catchError(error => {
+                this.lockRefresh[action.type] = false;
+                return [
+                  requestFailed(error),
+                  deactivateLoader('Fetch Endpoint')
+                  // addMessage(MESSAGES_SEVERITY.WARN, 'Fetch endpoints failed', [{
+                  //   name: 'More info',
+                  //   actions: [setServerError(error, null, 'Fetch endpoints failed')]
+                  // }])
+                ];
+              })
+            );
+        }
+      )
+    ))
   ));
 
   updateEndpointUrlParamsLoading = createEffect(() => this.actions$.pipe(
@@ -193,7 +203,7 @@ export class ServingEffects {
       [setURLParams({
         filters: filters as any,
         orders: sortFields,
-        columns: encodeColumns(servingLoadingTableCols, [], [], colsOrder)
+        columns: encodeColumns(servingLoadingTableCols, {}, [], colsOrder)
       })]
     )
   ));
@@ -244,7 +254,7 @@ export class ServingEffects {
     cols?: ISmCol[];
     metaCols?: ISmCol[];
   }): any {
-    const tableFilters = createFiltersFromStore(filters, true);
+    const tableFilters = createFiltersFromStore(filters, true) as Record<string, unknown>;
     delete tableFilters['tags'];
     return {
       id: selectedIds,
@@ -285,31 +295,12 @@ export class ServingEffects {
       );
   }
 
-  setEndpointUrlParams(filters, sortFields, columns) {
+  setEndpointUrlParams(filters: Record<string, FilterMetadata>, sortFields: SortMeta[], columns: string[]) {
     this.store.dispatch(setURLParams({filters, orders: sortFields, columns}));
   }
 
   navigateAfterEndpointSelectionChanged(selectedEndpoint: EndpointStats, replaceUrl = false) {
-    let activeChild = this.route.snapshot;
-    while (activeChild && !['general', 'monitor'].includes(activeChild?.firstChild?.url[0]?.path)) {
-      activeChild = activeChild.firstChild;
-    }
-    activeChild = activeChild?.firstChild;
-    const activeChildUrl = activeChild?.url?.[0]?.path ?? 'general';
-    let baseUrl = this.route;
-    while (!['active', 'loading'].includes(baseUrl.snapshot.routeConfig?.path)) {
-      baseUrl = baseUrl.firstChild;
-    }
-    // baseUrl = baseUrl.firstChild.firstChild;
-
-    if (selectedEndpoint) {
-      this.router.navigate(baseUrl.snapshot.url[0].path === 'loading' ? [] : [selectedEndpoint.id, activeChildUrl], {
-        queryParamsHandling: 'preserve',
-        relativeTo: baseUrl
-      });
-    } else {
-      this.router.navigate(['endpoints', 'active'], {queryParamsHandling: 'preserve', replaceUrl});
-    }
+    navigateAfterServingEndpointSelectionChanged(this.router, this.route, selectedEndpoint, replaceUrl);
   }
 
   getEndpointInfo$ = createEffect(() => this.actions$.pipe(
@@ -428,7 +419,7 @@ export class ServingEffects {
 
         }).pipe(
           map((res: ServingGetEndpointMetricsHistoryResponse) => {
-            let result = [];
+            let result: Topic[] = [];
             const averageOrTotal = [MetricTypeEnum.CpuUtil, MetricTypeEnum.GpuUtil, MetricTypeEnum.LatencyMs].includes(action.metricType) ? 'Mean' : 'Total';
             // For count charts show only total.
             if (['cpu_count', 'gpu_count'].includes(action.metricType)) {

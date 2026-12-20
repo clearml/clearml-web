@@ -15,6 +15,7 @@ import {activeLoader, addMessage, deactivateLoader} from '../../core/actions/lay
 import {requestFailed} from '../../core/actions/http.actions';
 import {queueActions} from '../actions/queues.actions';
 import {QueueMetrics} from '~/business-logic/model/queues/queueMetrics';
+import {Topic} from '@common/shared/components/charts/line-chart/line-chart.component';
 import {cloneDeep, escape} from 'lodash-es';
 import {addFullRangeMarkers, addStats, removeFullRangeMarkers} from '../../shared/utils/statistics';
 import {hideNoStatsNotice, showStatsErrorNotice} from '../actions/stats.actions';
@@ -244,7 +245,7 @@ export class QueuesEffect {
         interval: granularity
       }).pipe(
         mergeMap((res: QueuesGetQueueMetricsResponse) => {
-          let newStats = {wait: null, length: null};
+          let newStats: { wait: Topic[]; length: Topic[] } = {wait: null, length: null} as unknown as { wait: Topic[]; length: Topic[] };
           currentStats = cloneDeep(currentStats);
           if (res && res.queues) {
             if (Array.isArray(currentStats.wait) && currentStats.wait.some(topic => topic.dates.length > 1)) {

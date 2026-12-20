@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -23,7 +22,7 @@ import {
   MarkdownCheatSheetDialogComponent
 } from '@common/shared/components/markdown-editor/markdown-cheat-sheet-dialog/markdown-cheat-sheet-dialog.component';
 import {getBaseName} from '@common/shared/utils/shared-utils';
-import {marked} from 'marked';
+import {installMarkedShim} from '@common/shared/components/markdown-editor/markdown-preview-renderer';
 import DOMPurify from 'dompurify';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {FormsModule} from '@angular/forms';
@@ -33,7 +32,7 @@ import {ClickStopPropagationDirective} from '@common/shared/ui-components/direct
 import {ReportCodeEmbedBaseService} from '@common/shared/services/report-code-embed-base.service';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
-import {selectThemeMode} from '@common/core/reducers/view.reducer';
+import {selectAceReady, selectScaleFactor, selectThemeMode} from '@common/core/reducers/view.reducer';
 import {Store} from '@ngrx/store';
 
 const BREAK_POINT = 990;
@@ -43,7 +42,6 @@ const BREAK_POINT = 990;
   selector: 'sm-markdown-editor',
   templateUrl: './markdown-editor.component.html',
   styleUrls: ['./markdown-editor.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(window:resize)': 'onResize()',
     '[style.--sm-md-preview-display]': 'previewDisplay()',
@@ -82,6 +80,8 @@ export class MarkdownEditorComponent {
   private ace: Ace.Editor;
   public isExpand = signal(false);
   theme = this.store.selectSignal(selectThemeMode);
+  protected aceReady = this.store.selectSignal(selectAceReady);
+  private scaleFactor = this.store.selectSignal(selectScaleFactor);
 
   previewDisplay = computed(() => {
     if (this.innerWidth() > BREAK_POINT) {
@@ -121,7 +121,7 @@ export class MarkdownEditorComponent {
     this.getData();
     const names = Array.from(this.getData().matchAll(/<iframe[^>]*?name=(["'])?((?:.(?!\1|>))*.?)\1?/g)).map(a => a[2]);
     const uniqueNames = new Set(names);
-    let duplicatedNames = [];
+    let duplicatedNames: string[] = [];
     for (const name of uniqueNames) {
       const dups = names.map(e => e === name ? name : '').filter(String).slice(1);
       duplicatedNames = duplicatedNames.concat(dups);
@@ -168,7 +168,7 @@ export class MarkdownEditorComponent {
   }
 
   constructor() {
-    window['marked'] = marked;
+    installMarkedShim();
     this.editMode = false;
 
     const widgetOrigin = this.reportService.getUrl().toString();
@@ -184,8 +184,8 @@ export class MarkdownEditorComponent {
     );
 
     effect(() => {
-      if (this.editorComponent()) {
-        const aceEditor = this.editorComponent()['_aceEditorIns'] as unknown as Ace.Editor;
+      const aceEditor = this.editorComponent()?.['_aceEditorIns'] as unknown as Ace.Editor;
+      if (aceEditor) {
         aceEditor.setShowPrintMargin(false);
         if (this.theme() === 'dark') {
           aceEditor.setTheme('ace/theme/github_dark');
@@ -194,6 +194,23 @@ export class MarkdownEditorComponent {
         }
       }
     });
+
+    effect(() => {
+      const scaleFactor = this.scaleFactor();
+      if (this.ace) {
+        this.applyCssTransformSupport(scaleFactor);
+      }
+    });
+  }
+
+  /**
+   * With HiDPI scaling the whole UI is zoomed via a CSS transform on <body>.
+   * Ace maps mouse positions to text using untransformed pixel math, so clicks
+   * and selections land on the wrong row/column. Ace's `hasCssTransforms`
+   * makes it account for ancestor transforms; only enable it when scaled.
+   */
+  private applyCssTransformSupport(scaleFactor = this.scaleFactor()) {
+    this.ace.setOption('hasCssTransforms', !!scaleFactor && scaleFactor !== 100);
   }
 
   save() {
@@ -229,6 +246,7 @@ export class MarkdownEditorComponent {
       fontFamily: 'SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
       fontSize: 12
     });
+    this.applyCssTransformSupport();
   }
 
   togglePreview() {
@@ -259,7 +277,7 @@ export class MarkdownEditorComponent {
       if (range) {
         this.ace.session.replace(range, '```py');
       }
-      manager['$undoStack'] = deltas;
+      (manager as unknown as Record<string, unknown>)['$undoStack'] = deltas;
     }
   }
 

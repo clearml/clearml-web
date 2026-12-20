@@ -3,12 +3,13 @@
     <mat-label>Project name</mat-label>
     <input name="projectName"
            formControlName="name"
+           data-id="projectNameInput"
            matInput
            autocomplete="off"
            pattern="^[^\/]*$"
     >
     @if (projectForm.controls.name.invalid && projectForm.controls.name.errors; as errors) {
-      <mat-error>
+      <mat-error data-id="projectNameError">
         @if (errors?.required) {
           Please add name.
         }
@@ -23,11 +24,15 @@
         }
       </mat-error>
     }
+    @if (home()) {
+      <mat-hint data-id="projectNameHomeHint">A Home project can't be renamed</mat-hint>
+    }
   </mat-form-field>
 <mat-form-field appearance="outline" class="mat-light">
   <mat-label>Project path</mat-label>
   <input matInput
          name="parent"
+         data-id="projectPathInput"
          formControlName="parent"
   >
 </mat-form-field>
@@ -37,14 +42,24 @@
     <input class="project-output-dest"
            matInput
            name="default_output_destination"
+           data-id="projectOutputDestinationInput"
            formControlName="default_output_destination"
     >
     @if (projectForm.controls.default_output_destination.invalid && projectForm.controls.default_output_destination.errors; as errors) {
-      <mat-error>
-        @if (errors?.pattern) {
+      <mat-error data-id="projectOutputDestinationError">
+        @if (errors?.nonStandardBucket) {
+          Non-standard bucket name. Check the box below to allow it.
+        } @else if (errors?.pattern) {
           Illegal output destination (e.g. s3://bucket. gs://bucket)
         }
       </mat-error>
     }
   </mat-form-field>
+  <mat-checkbox
+    class="non-standard-bucket"
+    data-id="allowNonStandardBucketCheckbox"
+    [checked]="allowNonStandardBucket()"
+    [disabled]="isReadOnly()"
+    (change)="toggleNonStandardBucket($event)"
+  >Allow non-standard bucket names</mat-checkbox>
 </form>

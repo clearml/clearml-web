@@ -17,7 +17,7 @@
       <ng-template mat-tab-label>
         GENERAL
         @if (generalForm.projectForm?.invalid) {
-          <span class="invalid-dot"></span>
+          <span class="invalid-dot" data-id="generalTabInvalidIndicator"></span>
         }
       </ng-template>
       <sm-edit-project-form

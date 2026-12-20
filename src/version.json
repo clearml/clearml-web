@@ -1,5 +1,6 @@
 {
-  "version": "2.3.0-000",
+  "version": "2.6.0-000",
+  "docker-image": "",
   "trains-server-treeish": "master",
   "trains-server-commit": "master",
   "webapp-treeish": "master",

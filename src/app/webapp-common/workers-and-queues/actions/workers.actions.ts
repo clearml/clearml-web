@@ -1,6 +1,6 @@
+import {SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {createAction, props} from '@ngrx/store';
 import {Worker} from '~/business-logic/model/workers/worker';
-import {SortMeta} from 'primeng/api';
 import {Topic} from '@common/shared/components/charts/line-chart/line-chart.component';
 
 const workersPrefix = '[WORKERS] ';
@@ -43,6 +43,11 @@ export const workersTableSortChanged = createAction(
 export const workersTableSetSort = createAction(
   workersPrefix + 'set table sort',
   props<{ orders: SortMeta[] }>()
+);
+
+export const setWorkersColumnWidth = createAction(
+  workersPrefix + 'set column width',
+  props<{ columnId: string; widthPx: number }>()
 );
 
 export const setStats = createAction(

@@ -1,7 +1,7 @@
 @use '@angular/material' as mat;
 
-.mat-mdc-tab-nav-bar,
-.mat-mdc-tab-group {
+// :is() keeps the specificity of the single host class each selector replaces.
+:is(mat-tab-group, [mat-tab-nav-bar]) {
   @include mat.tabs-overrides((
     divider-height: 0,
     active-ripple-color: transparent,
@@ -15,9 +15,10 @@
   ));
 }
 
-.mat-mdc-tab-group.with-border {
+// Border drawn directly. Swapping it for the divider-height/divider-color tokens moves the
+// line onto a different element, so that is a visual change to verify on its own.
+mat-tab-group.with-border {
   mat-tab-header {
     border-bottom: solid 1px var(--mat-tab-divider-color, var(--mat-sys-surface-variant));
   }
 }
-

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, EventEmitter, inject, input, OnDestroy, OnInit, output, signal, viewChild} from '@angular/core';
+import {Component, computed, effect, EventEmitter, inject, input, OnDestroy, OnInit, output, signal, viewChild} from '@angular/core';
 import {toObservable, toSignal} from '@angular/core/rxjs-interop';
 import {Store} from '@ngrx/store';
 import {selectRouterParams} from '@common/core/reducers/router-reducer';
@@ -7,7 +7,7 @@ import {compareLimitations} from '@common/shared/entity-page/footer-items/compar
 import {MAT_DIALOG_DATA, MatDialogActions, MatDialogClose, MatDialogRef, MatDialogTitle} from '@angular/material/dialog';
 import {ITableExperiment} from '@common/experiments/shared/common-experiment-model.model';
 import {isEqual, unionBy} from 'lodash-es';
-import {ColHeaderTypeEnum, ISmCol} from '@common/shared/ui-components/data/table/table.consts';
+import {ColHeaderTypeEnum, ISmCol, FilterMetadata, SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {addMessage} from '@common/core/actions/layout.actions';
 import {INITIAL_EXPERIMENT_COLS_ORDER, INITIAL_EXPERIMENT_TABLE_COLS} from '@common/experiments/experiment.consts';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
@@ -20,7 +20,7 @@ import {selectCurrentUser} from '@common/core/reducers/users-reducer';
 import {ClearFiltersButtonComponent} from '@common/shared/components/clear-filters-button/clear-filters-button.component';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {IdToObjectsArrayPipe} from '@common/shared/pipes/idToObjectsArray.pipe';
-import {FilterMetadata, SortMeta} from 'primeng/api';
+import {TableFilter} from '@common/shared/utils/tableParamEncode';
 import {Dispatcher} from '@ngrx/signals/events';
 import {selectTaskEvents, selectTaskStore} from '@common/experiments-compare/containers/select-experiments-for-compare/select-task-store';
 import {tableEvents} from '@common/experiments-compare/containers/select-experiments-for-compare/table-store';
@@ -34,7 +34,6 @@ import {SearchComponent} from '@common/shared/ui-components/inputs/search/search
   selector: 'sm-select-experiments-for-compare',
   templateUrl: './select-experiments-for-compare.component.html',
   styleUrls: ['./select-experiments-for-compare.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [selectTaskStore],
   imports: [
     MatSlideToggle,
@@ -77,6 +76,12 @@ export class SelectExperimentsForCompareComponent implements OnInit, OnDestroy {
   filtersForce = input<Record<string, FilterMetadata>>();
   sortFieldsForce = input<SortMeta[]>();
   taskId = input<string>();
+  /**
+   * Extra tasks.get_all_ex conditions, always applied and not shown as table filters, e.g. a schedule's
+   * base task picker leaving out app instances: {type: ['__$not', 'application']}. A list is appended
+   * to the table's own condition on the same field (its Type filter), never replacing it.
+   */
+  extraQuery = input<Record<string, unknown>>();
   taskSelected = output<{ selectedTask: ITableExperiment; filters: Record<string, FilterMetadata>; sortFields: SortMeta[] }>();
 
   routerParams = this.store.selectSignal(selectRouterParams);
@@ -195,7 +200,8 @@ export class SelectExperimentsForCompareComponent implements OnInit, OnDestroy {
         filters,
         cols,
         metricCols,
-        showArchived
+        showArchived,
+        extraQuery: this.extraQuery()
       }));
     });
 
@@ -285,7 +291,8 @@ export class SelectExperimentsForCompareComponent implements OnInit, OnDestroy {
       filters: this.tableFilters(),
       cols: this.tableCols(),
       metricCols: this.selectTaskStore.metricsColsForProject(),
-      showArchived: this.showArchived()
+      showArchived: this.showArchived(),
+      extraQuery: this.extraQuery()
     }));
   }
 
@@ -334,7 +341,7 @@ export class SelectExperimentsForCompareComponent implements OnInit, OnDestroy {
     switch (colId) {
       case 'project.name':
         if (this.projectId() === '*' && !value.loadMore) {
-          this.dispatcher.dispatch(selectTaskEvents.compareAddTableFilterChanged({projectId: this.projectId(), filter: {...this.selectTaskStore.projectColumnFilters[this.projectId()], ['project.name']: {value: [this.projectId()], matchMode: undefined}}}));
+          this.dispatcher.dispatch(selectTaskEvents.compareAddTableFilterChanged({projectId: this.projectId(), filter: {...(this.selectTaskStore.projectColumnFilters as unknown as Record<string, Record<string, FilterMetadata>>)[this.projectId()], ['project.name']: {value: [this.projectId()], matchMode: undefined}} as TableFilter}));
           this.dispatcher.dispatch(tableEvents.setProjectsOptions({projects: [], projectsFilterOptionsScrillId: null}));
         }
         //need to pass selector

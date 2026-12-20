@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 import {TABLE_SORT_ORDER} from '../../data/table/table.consts';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {MatMenuModule} from '@angular/material/menu';
@@ -14,7 +14,6 @@ import {MatIconButton} from '@angular/material/button';
   selector: 'sm-menu-item',
   templateUrl: './menu-item.component.html',
   styleUrls: ['./menu-item.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TooltipDirective,
     MatMenuModule,

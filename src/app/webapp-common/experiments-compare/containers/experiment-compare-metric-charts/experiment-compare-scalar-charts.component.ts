@@ -9,7 +9,7 @@ import {getMultiScalarCharts, getMultiSingleScalars, resetExperimentMetrics, set
 import {selectCompareTasksScalarCharts, selectExperimentMetricsSearchTerm, selectMultiSingleValues, selectSelectedExperiments, selectSelectedExperimentSettings} from '../../reducers';
 import {ScalarKeyEnum} from '~/business-logic/model/events/scalarKeyEnum';
 import {GroupByCharts, groupByCharts, setChartSettings} from '@common/experiments/actions/common-experiment-output.actions';
-import {ExtFrame} from '@common/shared/single-graph/plotly-graph-base';
+import {ExtData, ExtFrame} from '@common/shared/single-graph/plotly-graph-base';
 import {RefreshService} from '@common/core/services/refresh.service';
 import {selectRouterParams} from '@common/core/reducers/router-reducer';
 import {ExperimentGraphsComponent} from '@common/shared/experiment-graphs/experiment-graphs.component';
@@ -114,7 +114,7 @@ export class ExperimentCompareScalarChartsComponent implements OnInit, OnDestroy
     smoothSigma: 2,
     smoothType: smoothTypeEnum.any,
     xAxisType: ScalarKeyEnum.Iter,
-    selectedMetricsScalar: [],
+    selectedMetricsScalar: [] as string[],
     showOriginals: true,
     lineWidth: 1
   };
@@ -146,10 +146,10 @@ export class ExperimentCompareScalarChartsComponent implements OnInit, OnDestroy
       .subscribe(([metricsWrapped, singleValues]) => {
         const metrics = metricsWrapped?.metrics !== undefined ? (metricsWrapped.metrics || {}) : undefined;
         if (singleValues) {
-          const visibles = this.graphsComponent?.singleValueGraph().at(0)?.chart.data.reduce((curr, data) => {
+          const visibles = this.graphsComponent?.singleValueGraph().at(0)?.getFrame()?.data.reduce((curr: Record<string, ExtData['visible']>, data: ExtData) => {
             curr[data.task] = data.visible;
             return curr;
-          }, {}) ?? {};
+          }, {} as Record<string, ExtData['visible']>) ?? {};
           if (this.settings.groupBy === 'metric') {
             this.singleValuesChart = createMultiSingleValuesChart(singleValues, visibles);
           } else {
@@ -170,7 +170,7 @@ export class ExperimentCompareScalarChartsComponent implements OnInit, OnDestroy
         if (!this.taskIds || this.taskIds.join(',') !== params.ids) {
           const previousTaskIds = this.taskIds;
           this.graphs = undefined;
-          this.taskIds = params.ids.split(',').sort().filter(id => !!id);
+          this.taskIds = params.ids.split(',').sort().filter((id: string) => !!id);
           this.store.dispatch(setSelectedExperiments({selectedExperiments: this.taskIds}));
           this.hiddenRuns = new Set<string>();
           this.highlightedTaskId = null;
@@ -296,7 +296,7 @@ export class ExperimentCompareScalarChartsComponent implements OnInit, OnDestroy
     return Object.entries(selectedMetricsVariants).map(([metricName, variants]) => ({metric: metricName, variants}));
   };
 
-  private prepareGraphsAndUpdate(metrics, singleValues) {
+  private prepareGraphsAndUpdate(metrics: GroupedList | undefined, singleValues: ExtFrame[]) {
     let merged = {};
     if (metrics || singleValues) {
       merged = this.settings.groupBy === 'metric' ? mergeMultiMetricsGroupedVariant(metrics) : {...mergeMultiMetrics(metrics), ...(singleValues?.length > 0 && {' Summary': singleValues})};
@@ -330,7 +330,7 @@ export class ExperimentCompareScalarChartsComponent implements OnInit, OnDestroy
     this.resetMetrics();
   }
 
-  metricSelected(id) {
+  metricSelected(id: string) {
     this.graphsComponent.scrollToGraph(id);
   }
 
@@ -419,7 +419,7 @@ export class ExperimentCompareScalarChartsComponent implements OnInit, OnDestroy
       this.prepareGraphsAndUpdate(this.metrics, this.singleValuesSplit);
     }
     this.graphList = buildMetricsList(this.originMetrics);
-    const selectedMetricsWithoutVariants = this.selectedVariants.map(metric => ({metric: metric.metric, variants: []}));
+    const selectedMetricsWithoutVariants = this.selectedVariants.map(metric => ({metric: metric.metric, variants: [] as string[]}));
     if (groupBy === 'none') {
       this.settings = this.selectAllChildren();
     }
@@ -443,7 +443,7 @@ export class ExperimentCompareScalarChartsComponent implements OnInit, OnDestroy
   }
 
   selectAllChildren(force = false) {
-    const newVariantsToSelect = [];
+    const newVariantsToSelect: string[] = [];
     Object.entries(this.graphList).forEach(([metric, variant]) => {
       if (this.settings.selectedMetricsScalar.includes(metric) && (this.settings.selectedMetricsScalar.filter(a => a.startsWith(metric)).length === 1 || force)) {
         Object.keys(variant).map(variantName => metric + variantName).forEach(variantPath => {

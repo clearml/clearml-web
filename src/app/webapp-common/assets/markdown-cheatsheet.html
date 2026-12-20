@@ -159,7 +159,6 @@
     padding: 16px;
     font-size: 12px;
     line-height: 1.8em;
-    background-color: var(--color-surface-container-low);
     white-space: pre;
     overflow-x: auto;
 }
@@ -218,12 +217,12 @@
 
 <div class="modal-content">
 
-    <p class="intro">The following is a quick reference for the Markdown syntax that can be used in ClearML Reports.</p>
+    <p class="intro">The following is a quick reference for the Markdown syntax that can be used in %%BRAND_NAME%% Reports.</p>
 
     <!-- EMBEDDED VISUALIZATIONS -->
     <section>
         <h2>Embedded Visualizations</h2>
-        <p>You can embed most ClearML plots and images appearing in tasks (or task comparison). Each such asset will show a "<b>Copy embed code</b>" button on hover, which will copy specific HTML embed code that, pasted in a report, will embed that asset.</p>
+        <p>You can embed most %%BRAND_NAME%% plots and images appearing in tasks (or task comparison). Each such asset will show a "<b>Copy embed code</b>" button on hover, which will copy specific HTML embed code that, pasted in a report, will embed that asset.</p>
 <code class="md-code hljs html word-break"><span class="hljs-tag">&lt;<span class="hljs-name">iframe</span> <span class="hljs-attr">src</span>=<span class="hljs-string">"/widgets?type=scalar&amp;tasks=e-f6b6632fdd3648d1948fb311baaa3d03&amp;metrics=train&amp;company=aec6c91852c548158a76778aa40c1772"</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"c66c0fda-5196-4d5f-ab0d-50ead9cb8738"</span> <span class="hljs-attr">width</span>=<span class="hljs-string">"100%"</span> <span class="hljs-attr">height</span>=<span class="hljs-string">"400"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">iframe</span>&gt;</span></code>
         <p><small>The rendered output looks like this:</small></p>
         <figure>
@@ -419,10 +418,10 @@ t = task.Init(project_name=<span class="hljs-string">'Groundbreaking research'</
    <section>
         <h2>Links</h2>
 <code class="md-code hljs md">[<span class="hljs-string">link text</span>](<span class="hljs-link">http://ww.clear.ml</span>)
-[<span class="hljs-string">link with tooltip</span>](<span class="hljs-link">http://www.clear.ml/docs/latest/docs/ "ClearML Documentation"</span>)</code>
+[<span class="hljs-string">link with tooltip</span>](<span class="hljs-link">http://www.clear.ml/docs/latest/docs/ "%%BRAND_NAME%% Documentation"</span>)</code>
         <p><small>The rendered output looks like this:</small></p>
         <p><a href="http://www.clear.ml" target="_blank">link text</a></p>
-        <p><a href="http://www.clear.ml/docs/latest/docs/" target="_blank" title="ClearML Documentation">link with tooltip</a></p>
+        <p><a href="http://www.clear.ml/docs/latest/docs/" target="_blank" title="%%BRAND_NAME%% Documentation">link with tooltip</a></p>
     </section>
 
     <!-- HORIZONTAL RULES -->
@@ -441,10 +440,10 @@ t = task.Init(project_name=<span class="hljs-string">'Groundbreaking research'</
     <!-- IMAGES -->
     <section>
         <h2>Images</h2>
-<code class="md-code">![Logo with text](c-logomark.svg "ClearML Logo with title")</code>
+<code class="md-code">![Logo with text](c-logomark.svg "%%BRAND_NAME%% Logo with title")</code>
         <p><small>The rendered output looks like this:</small></p>
         <p class="text-center">
-            <img style="max-width: 50%;" src="app/webapp-common/assets/icons/c-logomark.svg" alt="Logo with text" title="ClearML Logo with title">
+            <img style="max-width: 50%;" src="app/webapp-common/assets/icons/c-logomark.svg" alt="Logo with text" title="%%BRAND_NAME%% Logo with title">
         </p>
     </section>
 

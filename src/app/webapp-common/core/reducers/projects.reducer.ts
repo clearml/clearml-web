@@ -11,6 +11,7 @@ import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
 import {isReadOnly} from '@common/shared/utils/is-read-only';
 import {selectProjectType} from '@common/core/reducers/view.reducer';
 import {ConfigurationService} from '@common/shared/services/configuration.service'
+import {selectTenantBlockUserScripts} from '@common/core/reducers/users-reducer';
 
 
 export interface ScatterPlotPoint {
@@ -56,6 +57,8 @@ export interface RootProjects {
   allUsers: User[];
   extraUsers: User[];
   showHidden: boolean;
+  /** List the other users' Home projects on the projects page (DAG-20977); admins only. */
+  showOtherHomes: boolean;
   hideExamples: boolean;
   blockUserScript: boolean;
   mainPageTagsFilter: Record<string, { tags: string[]; filterMatchMode: string  }>;
@@ -70,7 +73,7 @@ export interface RootProjects {
   companyTagsLastUpdate: number;
 }
 
-const initRootProjects: RootProjects = {
+export const initRootProjects: RootProjects = {
   mainPageTagsFilter: {},
   mainPageUsersFilter: {},
   mainPageStatusFilter: {},
@@ -91,6 +94,7 @@ const initRootProjects: RootProjects = {
   allUsers: [],
   extraUsers: [],
   showHidden: false,
+  showOtherHomes: false,
   hideExamples: false,
   blockUserScript: false,
   defaultNestedModeForFeature: {},
@@ -101,15 +105,13 @@ const initRootProjects: RootProjects = {
   companyTagsLastUpdate: 0
 };
 
-export const projects = state => state.rootProjects as RootProjects;
+export const projects = (state: any) => state.rootProjects as RootProjects;
 export const selectRouterProjectId = createSelector(selectRouterParams, params => params?.projectId as string);
 export const selectMinimizedView = (getId: (params: Record<string, string>) => string) => createSelector(selectRouterParams,
 params => !!getId(params) || Object.hasOwn(params ?? {}, 'ids'));
 export const selectSelectedProject = createSelector(projects, state => state.selectedProject);
-export const selectSelectedBreadcrumbSubFeature = createSelector(projects, state => state.selectedSubFeature);
 export const selectBreadcrumbOptions = createSelector(projects, state => state?.breadcrumbOptions);
 export const selectProjectAncestors = createSelector(projects, state => state?.projectAncestors);
-export const selectSelectedProjectDescription = createSelector(projects, state => state.selectedProject?.description);
 export const selectSelectedProjectId = createSelector(selectSelectedProject, (selectedProject): string => selectedProject ? selectedProject.id : null);
 export const selectIsArchivedMode = createSelector(projects, state => state.archive);
 export const selectIsDeepMode = createSelector(projects, state => state.deep);
@@ -125,12 +127,9 @@ export const selectCompanyTags = createSelector(projects, state => state.company
 export const selectCompanyTagsLastUpdate = createSelector(projects, state => state.companyTagsLastUpdate);
 
 export const selectTagsColors = createSelector(projects, state => state?.tagsColors);
-export const selectLastUpdate = createSelector(projects, state => state.lastUpdate);
-export const selectTagColors = createSelector(selectTagsColors,
-  (tagsColors, props: { tag: string }): TagColor => tagsColors[props.tag]);
 const selectSelectedProjectsMetricVariant = createSelector(projects, state => state.graphVariant);
 export const selectSelectedMetricVariant = createSelector(selectSelectedProjectsMetricVariant,
-  (projectsVariant, projectId: string) => projectsVariant[projectId]);
+  (projectsVariant: Record<string, ISmCol[]>, projectId: string) => projectsVariant[projectId]);
 export const selectSelectedMetricVariantForCurrProject = createSelector(
   selectSelectedProjectsMetricVariant, selectSelectedProjectId,
   (projectsVariant, projectId) => projectsVariant[projectId]);
@@ -267,6 +266,7 @@ export const projectsReducer = createReducer(
   on(projectsActions.setAllProjectUsers, (state, action): RootProjects => ({...state, allUsers: action.users})),
   on(projectsActions.setProjectExtraUsers, (state, action): RootProjects => ({...state, extraUsers: action.users})),
   on(projectsActions.setShowHidden, (state, action): RootProjects => ({...state, showHidden: action.show})),
+  on(projectsActions.setShowOtherHomes, (state, action): RootProjects => ({...state, showOtherHomes: action.show})),
   on(projectsActions.setHideExamples, (state, action): RootProjects => ({...state, hideExamples: action.hide})),
   on(projectsActions.setBlockUserScript, (state, action): RootProjects => ({...state, blockUserScript: action.block})),
   on(projectsActions.setDefaultNestedModeForFeature, (state, action): RootProjects => ({
@@ -290,6 +290,13 @@ export const selectShowHidden = createSelector(projects, selectSelectedProject,
   (state, selectedProject) => (state?.showHidden || selectedProject?.system_tags?.includes('hidden')));
 
 export const selectHideExamples = createSelector(projects, state => state?.hideExamples);
-export const selectBlockUserScript = createSelector(projects, state => ConfigurationService.globalEnvironment?.blockUserScript || state?.blockUserScript);
+export const selectShowOtherHomes = createSelector(projects, state => !!state?.showOtherHomes);
+// Blocking enforced for everyone in the tenant. A tenant admin setting overrides the server wide
+// config, so an admin can both switch blocking on and lift a server wide block for their tenant.
+export const selectEnforcedBlockUserScript = createSelector(selectTenantBlockUserScripts,
+  tenant => tenant ?? ConfigurationService.globalEnvironment?.blockUserScript ?? false);
+// A user preference can only add blocking on top of what is enforced, never remove it.
+export const selectBlockUserScript = createSelector(projects, selectEnforcedBlockUserScript,
+  (state, enforced) => enforced || !!state?.blockUserScript);
 export const selectDefaultNestedModeForFeature = createSelector(projects, state => state?.defaultNestedModeForFeature);
 export const selectProjectsOptionsScrollId = createSelector(projects, state => state?.projectsOptionsScrollId);

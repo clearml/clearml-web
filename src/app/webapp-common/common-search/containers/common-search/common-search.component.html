@@ -21,7 +21,7 @@
     [value]="(searchQuery$ | ngrxPush)?.original"
     [placeholder]="searchPlaceholder()"
     [hideIcons]="true"
-    [minimumChars]="minChars"
+    [minimumChars]="minChars()"
     (focusout)="onSearchFocusOut()"
     (valueChanged)="search($event)"
   >

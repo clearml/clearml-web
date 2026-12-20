@@ -1,4 +1,4 @@
-export const chooseTimeUnit = (data) => {
+export const chooseTimeUnit = (data: {x?: number[]}[]) => {
   if (!data[0]?.x || !data[0]?.x[0] || !data[0]?.x[1]) {
     return {time: 1000, str: 'Seconds'};
   }

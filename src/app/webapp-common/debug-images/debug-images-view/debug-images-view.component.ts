@@ -26,11 +26,11 @@ import {DebugImageSnippetComponent} from '@common/shared/debug-sample/debug-imag
 export class DebugImagesViewComponent {
   protected ref = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  public trackFrame = item => `${item?.key} ${item?.timestamp}`;
+  public trackFrame = (item: DebugSampleEvent) => `${item?.key} ${item?.timestamp}`;
 
-  @Input() experimentId;
-  @Input() isMergeIterations;
-  @Input() title;
+  @Input() experimentId: string;
+  @Input() isMergeIterations: boolean;
+  @Input() title: string;
   @Input() iterations: Iteration[];
   @Input() isDatasetVersionPreview = false;
   @Output() imageClicked = new EventEmitter();

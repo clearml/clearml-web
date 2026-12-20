@@ -1,5 +1,5 @@
 @if (!single()) {
-  <div class="d-flex align-items-center title-container" (click)="paramSelect.openMenu()">
+  <div class="d-flex align-items-center title-container" data-id="paramSelectorTrigger" (click)="paramSelect.openMenu()">
     <span class="param-selector-title pointer">{{ title() }}</span>
     <sm-menu #paramSelect iconClass="al-ico-dropdown-arrow" (menuClosed)="checklist.searchQ('')"
              buttonTooltip="Select parameter" smMenuClass="light-theme custom-columns">
@@ -22,17 +22,17 @@
       @for (hyperParam of selectedHyperParams(); track $index) {
         <div class="selected-parameter">
           @let cleanName = selectedItemsListMapper()(hyperParam);
-          <span class="ellipsis parameter-name" smShowTooltipIfEllipsis [smTooltip]="cleanName">{{ cleanName }}</span>
-          <i class="al-icon sm al-ico-dialog-x pointer" (click)="removeHyperParam(hyperParam)"></i></div>
+          <span class="ellipsis parameter-name" smShowTooltipIfEllipsis [smTooltip]="cleanName" data-id="selectedParamChip">{{ cleanName }}</span>
+          <i class="al-icon sm al-ico-dialog-x pointer" data-id="removeParamButton" (click)="removeHyperParam(hyperParam)"></i></div>
       }
     </div>
   } @else {
-    <div class="no-data">No parameters selected</div>
+    <div class="no-data" data-id="noParametersSelected">No parameters selected</div>
   }
 } @else {
-  <div class="like-select pointer d-flex justify-content-between align-items-center" (click)="paramSelect.openMenu()">
+  <div class="like-select pointer d-flex justify-content-between align-items-center" data-id="paramSelectorTrigger" (click)="paramSelect.openMenu()">
     @let cleanName = selectedHyperParams()?.length > 0 ? selectedItemsListMapper()(selectedHyperParams()?.[0]) : null;
-    <span class="ellipsis selected-parameter" smShowTooltipIfEllipsis [smTooltip]="cleanName ?? ''">
+    <span class="ellipsis selected-parameter" smShowTooltipIfEllipsis [smTooltip]="cleanName ?? ''" data-id="selectedParamLabel">
       {{ cleanName ?? 'Select Parameter' }}
     </span>
     <sm-menu #paramSelect

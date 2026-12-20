@@ -1,0 +1,9 @@
+@import "app/webapp-common/common-styles";
+
+sm-tasks-table .card, sm-models-view .card, sm-task-info .card, sm-models .card {
+  border: none;
+}
+
+.text-center .generic-container .buttons {
+  display: block !important;
+}

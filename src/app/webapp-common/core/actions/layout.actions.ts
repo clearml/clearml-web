@@ -96,15 +96,19 @@ export const addMessage = createAction(
       actions: Action[];
       name: string
     }[],
-    suppressNextMessages?: boolean
-  ) => ({severity, msg, userActions, suppressNextMessages})
+    suppressNextMessages?: boolean,
+    // Per-message auto-hide override. Pass `false` to keep the toast open until the
+    // user dismisses it (like error toasts) — useful for messages carrying an action
+    // the user must act on. Omit to fall back to the global per-severity behaviour.
+    autoHide?: number | false
+  ) => ({severity, msg, userActions, suppressNextMessages, autoHide})
 );
 
 export const removeMessage = createAction(VIEW_PREFIX + '[remove message]');
 
 export const setServerUpdatesAvailable = createAction(
   VIEW_PREFIX + '[set server updates available]',
-  props<{ availableUpdates }>()
+  props<{ availableUpdates: any }>()
 );
 
 export const setScaleFactor = createAction(
@@ -132,8 +136,17 @@ export const setHideRedactedArguments = createAction(VIEW_PREFIX + 'SET_SHOW_RED
 export const plotlyReady = createAction(VIEW_PREFIX + '[plotly ready]');
 export const aceReady = createAction(VIEW_PREFIX + '[ace ready]');
 export const aceExtToolsReady = createAction(VIEW_PREFIX + '[ace ext tools ready]');
-export const openAppsAwarenessDialog = createAction(VIEW_PREFIX + '[apps awareness dialog]');
 export const setHideEnterpriseFeatures = createAction(
   VIEW_PREFIX + '[setHideEnterpriseFeatures]',
   props<{hide: boolean}>()
+)
+
+export const setHideAutoRefresh = createAction(
+  VIEW_PREFIX + '[set hide auto refresh]',
+  props<{ hide: boolean }>()
+)
+
+export const setViewAsRole = createAction(
+  VIEW_PREFIX + '[set view as role]',
+  props<{ role: string | null }>()
 )

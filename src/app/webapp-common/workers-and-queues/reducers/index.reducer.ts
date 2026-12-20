@@ -6,19 +6,21 @@ import {selectRouterQueryParams} from '@common/core/reducers/router-reducer';
 import {WorkerExt} from '@common/workers-and-queues/actions/workers.actions';
 import {sortTable} from '@common/workers-and-queues/workers-and-queues.utils';
 
-interface State {
+export interface WorkersAndQueuesState {
   workers: WorkersState,
   queues: QueuesState,
   stats: StatsState
 }
 
-export const reducers: ActionReducerMap<State> = {
+export const WORKERS_AND_QUEUES_STORE_KEY = 'workersAndQueues';
+
+export const reducers: ActionReducerMap<WorkersAndQueuesState> = {
   workers: workersReducer,
   queues : queuesReducer,
   stats: statsReducer
 };
 
-export const workersAndQueues = state => state['workersAndQueues'];
+export const workersAndQueues = (state: Record<string, any>) => state[WORKERS_AND_QUEUES_STORE_KEY];
 
 export const selectQueuesState = createSelector(workersAndQueues, state => state.queues as QueuesState);
 export const selectQueues = createSelector(selectQueuesState, state => state.data);
@@ -28,6 +30,7 @@ export const selectQueuesTasks = createSelector(selectQueuesState, state => stat
 export const selectQueueStats = createSelector(selectQueuesState, state => state.stats);
 export const selectQueuesStatsTimeFrame  = createSelector(selectQueuesState, state => state.selectedStatsTimeFrame);
 export const selectQueuesTableSortFields = createSelector(selectQueuesState, state => state.tableSortFields);
+export const selectQueuesTableColsWidth = createSelector(selectQueuesState, state => state.columnsWidth ?? {});
 export const selectSortedQueues = createSelector(selectQueues, selectQueuesTableSortFields,
   (queues, orderFields) => queues !== null ? sortTable(orderFields, queues) : null);
 
@@ -37,6 +40,8 @@ export const selectStats   = createSelector(selectWorkersState, state => state.s
 export const selectSelectedWorker  = createSelector(selectWorkers, selectRouterQueryParams,
   (workers, params) => params?.id ? workers?.find(worker => worker.id === params?.id) : null);
 export const selectWorkersTableSortFields = createSelector(selectWorkersState, state => state.tableSortFields);
+export const selectWorkersTableColsWidth = createSelector(selectWorkersState,
+  (state: WorkersState) => state.columnsWidth ?? {});
 
 export const selectStatsParams = createSelector(selectWorkersState, state => state.selectedStatsParam);
 export const selectStatsTimeFrame = createSelector(selectWorkersState, state => state.selectedStatsTimeFrame);

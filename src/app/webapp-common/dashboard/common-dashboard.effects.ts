@@ -1,14 +1,14 @@
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {ApiProjectsService} from '~/business-logic/api-services/projects.service';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {concatLatestFrom} from '@ngrx/operators';
 import {requestFailed} from '../core/actions/http.actions';
-import {activeLoader, deactivateLoader} from '../core/actions/layout.actions';
+import {activeLoader, addMessage, deactivateLoader} from '../core/actions/layout.actions';
 import {
   getRecentExperiments,
-  getRecentProjects, getRecentReports,
+  getRecentProjects, getRecentReports, getRunningTasks,
   setRecentExperiments,
-  setRecentProjects, setRecentReports,
+  setRecentProjects, setRecentReports, setRunningTasks,
 } from './common-dashboard.actions';
 import {CARDS_IN_ROW} from './common-dashboard.const';
 import {ApiTasksService} from '~/business-logic/api-services/tasks.service';
@@ -20,14 +20,19 @@ import {selectHideExamples, selectShowHidden} from '@common/core/reducers/projec
 import {excludedKey} from '@common/shared/utils/tableParamEncode';
 import {Report} from '~/business-logic/model/reports/report';
 import {ApiReportsService} from '~/business-logic/api-services/reports.service';
+import {MESSAGES_SEVERITY} from '@common/constants';
+import {EXTRA_TASK_LIST_ONLY_FIELDS} from '@common/shared/components/replica-badge/replica-attribution';
 
 @Injectable()
 export class CommonDashboardEffects {
-  constructor(
-    private actions: Actions, private projectsApi: ApiProjectsService,
-    private tasksApi: ApiTasksService, private store: Store,
-    private reportsApiService: ApiReportsService,
-  ) {}
+  private actions = inject(Actions);
+  private projectsApi = inject(ApiProjectsService);
+  private tasksApi = inject(ApiTasksService);
+  private store = inject(Store);
+  private reportsApiService = inject(ApiReportsService);
+  // fields only some servers have (the replica badges, DAG-20857)
+  private extraOnlyFields = inject(EXTRA_TASK_LIST_ONLY_FIELDS, {optional: true}) ?? [];
+
 
   activeLoader = createEffect(() => this.actions.pipe(
     ofType(getRecentExperiments),
@@ -84,12 +89,41 @@ export class CommonDashboardEffects {
         user: showOnlyUserWork ? [user.id] : null,
         ...(hideExamples && {allow_public: false}),
         include_hidden_projects: showHidden,
+        search_hidden: showHidden,
       })
         .pipe(
           mergeMap(({tasks: experiments}) => [setRecentExperiments({experiments}), deactivateLoader(action.type)]),
           catchError(err => [requestFailed(err), deactivateLoader(action.type)])
         )
     )
+  ));
+
+  activeLoaderRunningTasks = createEffect(() => this.actions.pipe(
+    ofType(getRunningTasks),
+    map(action => activeLoader(action.type))
+  ));
+
+  getRunningTasks = createEffect(() => this.actions.pipe(
+    ofType(getRunningTasks),
+    concatLatestFrom(() => this.store.select(selectShowHidden)),
+    switchMap(([action, showHidden]) => this.tasksApi.tasksGetAllEx({
+      page: 0,
+      page_size: 500,
+      order_by: ['-last_update'],
+      status: ['in_progress'],
+      type: [excludedKey, 'annotation_manual', excludedKey, 'annotation', excludedKey, 'dataset_import'],
+      only_fields: ['type', 'status', 'name', 'id', 'last_update', 'started', 'project.name', 'user.name', 'tags', 'system_tags', 'active_duration', ...this.extraOnlyFields],
+      system_tags: ['-archived', '-pipeline'],
+      include_hidden_projects: showHidden,
+      search_hidden: showHidden,
+    }).pipe(
+      mergeMap(({tasks}) => [setRunningTasks({tasks}), deactivateLoader(action.type)]),
+      catchError(err => [
+        requestFailed(err),
+        deactivateLoader(action.type),
+        addMessage(MESSAGES_SEVERITY.WARN, 'Failed to load running tasks'),
+      ])
+    ))
   ));
 
   getReports = createEffect(() => {

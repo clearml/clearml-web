@@ -17,12 +17,9 @@
 
   .toggles {
     display: flex;
-    position: relative;
     flex-direction: column;
-    margin-top: 0;
-    mat-slide-toggle {
-      margin-bottom: 12px;
-    }
+    // Settings' User Preferences stacks the toggles; My Setup lays them out as rows and sets its own gap
+    gap: 12px;
   }
 
   .info {

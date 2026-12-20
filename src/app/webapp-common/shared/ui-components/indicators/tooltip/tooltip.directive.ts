@@ -12,7 +12,7 @@ export type TooltipTypeEnum = 'help' | 'validation' | 'error';
 })
 export class TooltipDirective extends MatTooltip {
 
-  @Input() set smTooltip(message) {
+  @Input() set smTooltip(message: string) {
     this.tooltipClass = `sm-tooltip ${this.tooltipType} ${this.customClass}`;
     this.message = message;
   }
@@ -20,7 +20,7 @@ export class TooltipDirective extends MatTooltip {
   @Input() tooltipType: TooltipTypeEnum = 'help';
   @Input() customClass: string;
 
-  @Input() set showTooltip(show) {
+  @Input() set showTooltip(show: boolean) {
     show && this.show();
   }
 }

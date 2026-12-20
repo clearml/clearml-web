@@ -1,13 +1,12 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   OnChanges, viewChild, output, input, computed, signal, effect, Output, EventEmitter
 } from '@angular/core';
-import {ColHeaderTypeEnum, ISmCol} from '@common/shared/ui-components/data/table/table.consts';
+import {ColHeaderTypeEnum, ISmCol, FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {get} from 'lodash-es';
 import {SelectedModel, TableModel} from '../models.model';
 import {MODELS_READY_LABELS, MODELS_TABLE_COL_FIELDS} from '../models.const';
-import {FilterMetadata, PrimeTemplate} from 'primeng/api';
+import {SmTemplateDirective} from '@common/shared/ui-components/data/table/sm-template.directive';
 import {BaseTableView} from '@common/shared/ui-components/data/table/base-table-view';
 import {User} from '~/business-logic/model/users/user';
 import {selectCompanyTags, selectProjectTags, selectTagsFilterByProject} from '@common/core/reducers/projects.reducer';
@@ -67,7 +66,6 @@ import {ClickStopPropagationDirective} from '@common/shared/ui-components/direct
   selector: 'sm-models-table',
   templateUrl: './models-table.component.html',
   styleUrls: ['./models-table.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TableFilterSortComponent,
     TableCardFilterComponent,
@@ -87,7 +85,7 @@ import {ClickStopPropagationDirective} from '@common/shared/ui-components/direct
     ColGetterPipe,
     IsRowSelectedPipe,
     TimeAgoPipe,
-    PrimeTemplate,
+    SmTemplateDirective,
     ClickStopPropagationDirective,
     MatMenuItem,
     MatMenuTrigger,
@@ -156,7 +154,7 @@ export class ModelsTableComponent extends BaseTableView implements OnChanges {
   public readonly initialColumns = MODELS_TABLE_COLS;
 
   protected roundedMetricValues = computed<Record<string, Record<string, boolean>> >(() => {
-    const roundedMetricValues = {};
+    const roundedMetricValues: Record<string, Record<string, boolean>> = {};
     this.tableCols()
       ?.filter(tableCol => tableCol.id.startsWith('last_metrics'))
       .forEach(col => this.models()?.forEach(exp => {
@@ -198,7 +196,7 @@ export class ModelsTableComponent extends BaseTableView implements OnChanges {
     };
     // handle dynamic filters;
     const storeValues = createFiltersFromStore(filters || {}, false);
-    return {...filtersValues, ...storeValues};
+    return {...filtersValues, ...storeValues} as Record<string, string[]>;
   });
   protected sortByFilterValues = signal<Record<string, string[]>>(this.filtersValues());
 
@@ -228,7 +226,7 @@ export class ModelsTableComponent extends BaseTableView implements OnChanges {
         })),
         this.sortByFilterValues()[MODELS_TABLE_COL_FIELDS.PROJECT]
       ),
-    ...Object.entries(this.metadataValuesOptions() || {}).reduce((acc, [id, values]) => {
+    ...Object.entries(this.metadataValuesOptions() || {}).reduce<Record<string, { label: string; value: string | null }[] | null>>((acc, [id, values]) => {
       acc![id] = values === null ? null : [{
         label: '(No Value)',
         value: null
@@ -289,7 +287,7 @@ export class ModelsTableComponent extends BaseTableView implements OnChanges {
     );
   }
 
-  onRowSelectionChanged(event) {
+  onRowSelectionChanged(event: { data: SelectedModel }) {
     this.modelSelectionChanged.emit({model: event.data, origin: 'table'});
   }
 
@@ -336,7 +334,7 @@ export class ModelsTableComponent extends BaseTableView implements OnChanges {
       tag,
       models: this.checkedModels().length > 1 ? this.checkedModels() : [this.contextModel()]
     }));
-    this.filtersOptions()[MODELS_TABLE_COL_FIELDS.TAGS] = [];
+    (this.filtersOptions() as unknown as Record<string, IOption[]>)[MODELS_TABLE_COL_FIELDS.TAGS] = [];
   }
 
   tableRowClicked({e, data}: { e: Event; data: SelectedModel }) {
@@ -348,7 +346,7 @@ export class ModelsTableComponent extends BaseTableView implements OnChanges {
     }
   }
 
-  openContextMenu(data: { e: Event; rowData; single?: boolean; backdrop?: boolean }) {
+  openContextMenu(data: { e: Event; rowData: SelectedModel; single?: boolean; backdrop?: boolean }) {
     if (!this.modelsSelectionChanged.observed) {
       return;
     }
@@ -371,20 +369,20 @@ export class ModelsTableComponent extends BaseTableView implements OnChanges {
 
   columnFilterOpened(col: ISmCol) {
     this.sortByFilterValues.set(this.filtersValues());
-    if (col.id === MODELS_TABLE_COL_FIELDS.TAGS && !this.filtersOptions[MODELS_TABLE_COL_FIELDS.TAGS]?.length) {
+    if (col.id === MODELS_TABLE_COL_FIELDS.TAGS && !(this.filtersOptions as unknown as Record<string, IOption[]>)[MODELS_TABLE_COL_FIELDS.TAGS]?.length) {
       this.tagsMenuOpened.emit();
     } else if (col.type === 'metadata') {
       this.store.dispatch(getModelsMetadataValuesForKey({col}));
     } else if (col.type === 'hyperparams') {
       this.store.dispatch(getCustomMetrics());
     } else if (col.id === MODELS_TABLE_COL_FIELDS.PROJECT) {
-      if (!this.filtersOptions[MODELS_TABLE_COL_FIELDS.PROJECT]?.length) {
+      if (!(this.filtersOptions as unknown as Record<string, IOption[]>)[MODELS_TABLE_COL_FIELDS.PROJECT]?.length) {
         this.filterSearchChanged.emit({colId: col.id, value: {value: ''}});
       }
     }
   }
 
-  columnsWidthChanged({columnId, width}) {
+  columnsWidthChanged({columnId, width}: { columnId: string; width: number }) {
     const colIndex = this.tableCols().findIndex(col => col.id === columnId);
     const delta = width - parseInt(this.tableCols()[colIndex].style.width, 10);
     this.table()?.updateColumnsWidth(columnId, width, delta);

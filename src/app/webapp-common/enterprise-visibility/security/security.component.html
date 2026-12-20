@@ -8,7 +8,7 @@
     <h2>Configuration Vaults</h2>
     Admin set values can extend or override user configurations making it easy to propagate required configuration as well as controlling security sensitive keys.
   </div>
-  <div class="image" (click)="imageClicked(image1)">
+  <div class="image" (click)="imageClicked(image1)" data-id="configVaultsImage">
     <img
       [ngSrc]="'app/webapp-common/assets/marketing/admin-vaults-fhd-' + theme() + '.png'"
       #image1
@@ -20,7 +20,7 @@
 </div>
 
 <div class="section">
-  <div class="image" (click)="imageClicked(image2)">
+  <div class="image" (click)="imageClicked(image2)" data-id="serviceAccountsImage">
     <img
       [ngSrc]="'app/webapp-common/assets/marketing/service-accounts-fhd-' + theme() + '.png'"
       #image2
@@ -31,15 +31,15 @@
   </div>
   <div class="details">
     <h2>Service Accounts</h2>
-    Streamline automation by providing automated processes and applications with secure and manageable ClearML API access without requiring individual user credentials.
+    Streamline automation by providing automated processes and applications with secure and manageable {{ brandName() }} API access without requiring individual user credentials.
   </div>
 </div>
 <div class="section">
   <div class="details">
     <h2>Access Controls</h2>
-    Set granular access permission to any ClearML resource, ensuring collaborative data security by defining who can access projects your organization, datasets, models and execution queues.
+    Set granular access permission to any {{ brandName() }} resource, ensuring collaborative data security by defining who can access projects your organization, datasets, models and execution queues.
   </div>
-  <div class="image" (click)="imageClicked(image3)">
+  <div class="image" (click)="imageClicked(image3)" data-id="accessControlsImage">
     <img
       [ngSrc]="'app/webapp-common/assets/marketing/rbac-fhd-' + theme() + '.png'"
       #image3
@@ -51,7 +51,7 @@
 </div>
 
 <div class="section">
-  <div class="image" (click)="imageClicked(image4)">
+  <div class="image" (click)="imageClicked(image4)" data-id="identityProvidersImage">
     <img
       [ngSrc]="'app/webapp-common/assets/marketing/idp-fhd-' + theme() + '.png'"
       #image4
@@ -66,6 +66,6 @@
   </div>
 </div>
 <div class="cta">
-  <a href="https://clear.ml/contact-us" target="_blank" class="cta-button">
-    <mat-icon fontSet="al" fontIcon="al-ico-bullhorn"></mat-icon>CONTACT CLEARML</a>
+  <a href="https://clear.ml/contact-us" target="_blank" class="cta-button" data-id="contactUsLink">
+    <mat-icon fontSet="al" fontIcon="al-ico-bullhorn"></mat-icon>CONTACT {{ brandNameUpper() }}</a>
 </div>

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, input, viewChild, output } from '@angular/core';
+import {Component, computed, effect, input, viewChild, output } from '@angular/core';
 import {GroupedList} from '@common/tasks/tasks.model';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {ShowTooltipIfEllipsisDirective} from '@common/shared/ui-components/indicators/tooltip/show-tooltip-if-ellipsis.directive';
@@ -25,7 +25,6 @@ interface GroupItem {
     selector: 'sm-grouped-selectable-list',
     templateUrl: './grouped-selectable-list.component.html',
     styleUrls: ['./grouped-selectable-list.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         TooltipDirective,
         ShowTooltipIfEllipsisDirective,
@@ -81,12 +80,12 @@ export class GroupedSelectableListComponent {
     });
   }
 
-  private buildingNestedList(list) {
+  private buildingNestedList(list: GroupedList) {
     return Object.entries(list || {}).map(([parent, children]) => {
       const fullListChildren = Object.keys(this.fullList()[parent]);
       const childrenNames = Object.keys(children);
       return {
-        data: childrenNames.reduce((acc, child, i) => {
+        data: childrenNames.reduce<Record<string, GroupItem>>((acc, child, i) => {
           acc[child] = {
             name: {name: child},
             parent,
@@ -95,9 +94,9 @@ export class GroupedSelectableListComponent {
             lastChild: childrenNames.length - 1 === i,
             children: [],
             expanded: false,
-          };
+          } as unknown as GroupItem;
           return acc;
-        }, {} as GroupItem),
+        }, {}),
         name: parent,
         displayName: (fullListChildren.length > 1 || !childrenNames[0]) ? parent : `${parent} - ${childrenNames[0]}`,
         parent: '',
@@ -105,7 +104,7 @@ export class GroupedSelectableListComponent {
         children: fullListChildren.length > 1 ? childrenNames.map(child => ({name: child, parent})) : [],
         childrenNames: [parent, ...childrenNames.map(child => parent + child)],
         expandable: fullListChildren.length > 1
-      } as GroupItem
+      } as unknown as GroupItem
     });
   }
 

@@ -1,9 +1,10 @@
-import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {selectExperimentsParams} from '../../reducers';
-import {filter, tap} from 'rxjs/operators';
-import {ExperimentCompareTree, IExperimentDetail} from '~/features/experiments-compare/experiments-compare-models';
+import {filter} from 'rxjs/operators';
+import {ExperimentCompareTree, ExperimentCompareTreeSection, IExperimentDetail} from '~/features/experiments-compare/experiments-compare-models';
 import {ExperimentParams} from '../../shared/experiments-compare-details.model';
-import {convertExperimentsArraysParams, getAllKeysEmptyObject, isParamsConverted} from '../../jsonToDiffConvertor';
+import {convertDesignFromExperiments, convertExperimentsArraysParams, getAllKeysEmptyObject, isParamsConverted} from '../../jsonToDiffConvertor';
 import {ExperimentCompareBase} from '../experiment-compare-base';
 import {paramsActions} from '../../actions/experiments-compare-params.actions';
 import {LIMITED_VIEW_LIMIT} from '@common/experiments-compare/experiments-compare.constants';
@@ -23,12 +24,12 @@ import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/
 import {CompareCardBodyDirective} from '@common/experiments-compare/dumbs/compare-card-body.directive';
 import {MatIconButton} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
+import {InlineDiffComponent} from '@common/experiments-compare/dumbs/inline-diff/inline-diff.component';
 
 @Component({
   selector: 'sm-experiment-compare-params',
   templateUrl: './experiment-compare-params.component.html',
   styleUrls: ['../experiment-compare-base.component.scss', './experiment-compare-params.component.scss', '../../cdk-drag.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     PortalComponent,
     CompareCardListComponent,
@@ -42,59 +43,59 @@ import {MatIconModule} from '@angular/material/icon';
     CompareCardBodyDirective,
     CdkVirtualScrollViewport,
     CdkVirtualForOf,
-    MatIconButton
+    MatIconButton,
+    InlineDiffComponent
   ]
 })
 export class ExperimentCompareParamsComponent extends ExperimentCompareBase implements OnInit {
-  public showEllipsis = true;
+  private destroyRef = inject(DestroyRef);
 
-  constructor(
-  ) {
-    super();
-    this.experiments$ = this.store.select(selectExperimentsParams);
-  }
-
+  protected readonly showEllipsis = signal(true);
+  protected override entityType: EntityTypeEnum = this.activeRoute.snapshot.parent.parent.data.entityType;
+  override experiments$ = this.store.select(selectExperimentsParams);
 
   ngOnInit() {
-    this.entityType = this.activeRoute.snapshot.parent.parent.data.entityType;
     this.onInit();
-    this.compareTabPage = this.activeRoute?.snapshot?.routeConfig?.data?.mode;
-    this.routerParamsSubscription = this.taskIds$.subscribe(
-      (experimentIds) => {
-        this.store.dispatch(paramsActions.experimentListUpdated({ids: experimentIds.slice(0, LIMITED_VIEW_LIMIT), entity: this.entityType}));
-      });
 
-    this.experimentsSubscription = this.experiments$.pipe(
-      filter(experiments => !!experiments && experiments.length > 0),
-      tap(experiments => {
+    this.taskIds$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(experimentIds => this.store.dispatch(paramsActions.experimentListUpdated({
+        ids: experimentIds.slice(0, LIMITED_VIEW_LIMIT),
+        entity: this.entityType
+      })));
+
+    this.experiments$
+      .pipe(
+        filter(experiments => !!experiments?.length),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(experiments => {
         this.extractTags(experiments);
-      }),
-    ).subscribe(experiments => {
-      this.originalExperiments = experiments.reduce((acc, exp) => {
-        acc[exp.id] = isParamsConverted(exp.hyperparams) ? this.originalExperiments[exp.id] : exp;
-        return acc;
-      }, {} as Record<string, IExperimentDetail | ExperimentParams>);
-      const experimentList = Object.values(this.originalExperiments).map(experiment => convertExperimentsArraysParams(experiment, this.originalExperiments[experiments[0].id]));
-      this.resetComponentState(experimentList);
-      this.calculateTree(experimentList);
-    });
+        this.originalExperiments = experiments.reduce((acc, experiment) => {
+          acc[experiment.id] = isParamsConverted(experiment.hyperparams) ? this.originalExperiments[experiment.id] : experiment;
+          return acc;
+        }, {} as Record<string, IExperimentDetail | ExperimentParams>);
+        const experimentList = convertDesignFromExperiments(
+          Object.values(this.originalExperiments)
+            .map(experiment => convertExperimentsArraysParams(experiment, this.originalExperiments[experiments[0].id])));
+        this.resetComponentState(experimentList);
+        this.calculateTree(experimentList);
+      });
   }
 
   buildCompareTree(experiments: ExperimentParams[]): ExperimentCompareTree {
     const mergedExperiment = getAllKeysEmptyObject(experiments);
     return experiments
       .reduce((acc, cur) => {
-        acc[cur.id] = {
-
-          'hyper-params': this.buildSectionTree(cur, this.entityType === EntityTypeEnum.model? 'design': 'hyperparams', mergedExperiment)
+        (acc as Record<string, {'hyper-params': ExperimentCompareTreeSection}>)[cur.id] = {
+          'hyper-params': this.buildSectionTree(cur, this.entityType === EntityTypeEnum.model ? 'design' : 'hyperparams', mergedExperiment)
         };
 
         return acc;
       }, {} as ExperimentCompareTree);
   }
 
-
-  toggleEllipsis() {
-    this.showEllipsis = !this.showEllipsis;
+  protected toggleEllipsis() {
+    this.showEllipsis.update(showEllipsis => !showEllipsis);
   }
 }

@@ -5,6 +5,14 @@ import {
   GetCurrentUserResponseUserObjectCompany
 } from '~/business-logic/model/users/getCurrentUserResponseUserObjectCompany';
 import {GettingStarted} from '~/core/actions/users.action';
+
+export interface EnterprisePackage {
+  key: string;
+  title: string;
+  description: string;
+  url: string;
+  command: string;
+}
 import {UsersGetCurrentUserResponseSettings} from '~/business-logic/model/users/usersGetCurrentUserResponseSettings';
 import {Role as RoleEnum} from '~/business-logic/model/auth/role';
 import {selectProjectType} from '@common/core/reducers/view.reducer';
@@ -22,6 +30,7 @@ export interface UsersState {
   showOnlyUserWork: Record<string, boolean>;
   serverVersions: { server: string; api: string };
   gettingStarted: GettingStarted;
+  enterprisePackages: EnterprisePackage[];
   settings: UsersGetCurrentUserResponseSettings;
   userInitialized: boolean;
 }
@@ -35,13 +44,18 @@ export const initUsers: UsersState = {
   showOnlyUserWork: {},
   serverVersions: null,
   gettingStarted: null,
+  enterprisePackages: [],
   settings: null,
   userInitialized: false
 };
 
-export const users = state => state.users as UsersState;
+export const users = (state: {users: UsersState}) => state.users as UsersState;
 export const selectSettings = createSelector(users, (state) => state?.settings);
 export const selectMaxDownloadItems = createSelector(selectSettings, (state): number => state?.max_download_items ?? 1000);
+// Tenant wide script blocking, served by users.get_current_user. Only some editions send it,
+// so it is read structurally; null means no tenant setting and the server wide default applies.
+export const selectTenantBlockUserScripts = createSelector(selectSettings,
+  (settings): boolean | null => (settings as {block_user_scripts?: boolean | null})?.block_user_scripts ?? null);
 export const selectCurrentUser = createSelector(users, state => state.currentUser);
 export const selectIsAdmin = createSelector(users, state => state.currentUser?.role === RoleEnum.Admin);
 export const selectActiveWorkspace = createSelector(users, state => state?.activeWorkspace);
@@ -51,6 +65,7 @@ export const selectSelectedWorkspaceTab = createSelector(users, state => state.s
 export const selectWorkspaces = createSelector(users, state => state.workspaces);
 export const selectServerVersions = createSelector(users, state => state.serverVersions);
 export const selectGettingStarted = createSelector(users, state => state.gettingStarted);
+export const selectEnterprisePackages = createSelector(users, state => state.enterprisePackages ?? []);
 export const selectWorkspaceOwner = createSelector(selectActiveWorkspace, selectUserWorkspaces, (active, workspaces) => {
   if (workspaces && active) {
     const activeWs = workspaces.find(ws => ws.id === active.id);
@@ -82,7 +97,7 @@ export const usersReducerFunctions = [
 
   on(logout, state => ({
     ...state,
-    currentUser: null
+    currentUser: null as GetCurrentUserResponseUserObject
   })),
   on(setFilterByUser, (state, action) => {
     return ({...state, showOnlyUserWork: {...state.showOnlyUserWork, [action.feature]: action.showOnlyUserWork}});

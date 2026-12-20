@@ -33,7 +33,7 @@ export class CommonUserEffects {
   logoutFlow = createEffect(() => this.actions.pipe(
     ofType(logout),
     mergeMap(action => this.loginApi.loginLogout({
-      redirect_url: action.redirectUrl ?? window.location.origin + (this.locationStrategy.getBaseHref() === '/' ? '' : this.locationStrategy.getBaseHref()) + '/login',
+      redirect_url: action.redirectUrl ?? window.location.origin + this.locationStrategy.getBaseHref().replace(/\/$/, '') + '/login',
       ...(action.provider && {provider: action.provider}),
       // ...(action.tenant && {tenant: action.tenant})
     }).pipe(

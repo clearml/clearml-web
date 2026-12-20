@@ -44,6 +44,7 @@
                     ></mat-icon>
                     <span
                       class="title-key"
+                      data-id="diffTreeNodeKey"
                       [smTooltip]="(renameMap[node.data.key] || node.data.key) | hideHashTitle"
                       [matTooltipShowDelay]="500"
                       smShowTooltipIfEllipsis
@@ -81,11 +82,12 @@
                             hideHash
                         }}<span
                           class="pointer link"
+                          data-id="diffValueLink"
                           (click)="linkClicked(node.data.value.link)">{{ node.data.value.dataValue }}</span>
                       } @else {
-                        {{ node.data.key | hideHash }}{{ node.data.value }}
+                        {{ node.data.key | hideHash }}<sm-inline-diff [value]="node.data.value" [origin]="node.data.originValue"/>
                       }
-                        <i class="al-icon sm al-ico-line-expand extend-toggle" [class.rotate-180]="!showEllipsis"
+                        <i class="al-icon sm al-ico-line-expand extend-toggle" data-id="toggleDiffEllipsisButton" [class.rotate-180]="!showEllipsis"
                            (click)="toggleEllipsis(); $event.stopPropagation()"></i>
                       </pre>
                     }

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {Component} from '@angular/core';
 import {ExperimentMenuComponent} from '@common/experiments/shared/components/experiment-menu/experiment-menu.component';
 import {selectionDisabledAbort, selectionDisabledContinue} from '@common/shared/entity-page/items.utils';
 import * as commonMenuActions from '@common/experiments/actions/common-experiments-menu.actions';
@@ -21,7 +21,6 @@ import {exportTaskInfo} from '@common/experiments/actions/common-experiments-inf
   selector: 'sm-controller-menu',
   templateUrl: './pipeline-controller-menu.component.html',
   styleUrls: ['./pipeline-controller-menu.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TagsMenuComponent,
     MatIconModule,

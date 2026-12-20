@@ -1,10 +1,12 @@
 import {inject, Injectable} from '@angular/core';
+import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {ApiAuthService} from '~/business-logic/api-services/auth.service';
 import * as authActions from '../actions/common-auth.actions';
 import {setCredentialLabel, setSignedUrls} from '../actions/common-auth.actions';
 import {requestFailed} from '../actions/http.actions';
 import {activeLoader, addMessage, deactivateLoader, setServerError} from '../actions/layout.actions';
+import {HTTP} from '~/app.constants';
 import {catchError, filter, finalize, map, mergeMap, switchMap, throttleTime} from 'rxjs/operators';
 import {AuthGetCredentialsResponse} from '~/business-logic/model/auth/authGetCredentialsResponse';
 import {Action, Store} from '@ngrx/store';
@@ -12,6 +14,7 @@ import {selectCurrentUser} from '../reducers/users-reducer';
 import {GetCurrentUserResponseUserObject} from '~/business-logic/model/users/getCurrentUserResponseUserObject';
 import {AdminService} from '~/shared/services/admin.service';
 import {
+  CredentialKeyExt,
   selectDontShowAgainForBucketEndpoint,
   selectS3BucketCredentialsBucketCredentials,
   selectSignedUrl,
@@ -36,6 +39,7 @@ import {MESSAGES_SEVERITY} from '@common/constants';
 export class CommonAuthEffects {
   private actions = inject(Actions);
   private credentialsApi = inject(ApiAuthService);
+  private http = inject(HttpClient);
   private store = inject(Store);
   private adminService = inject(AdminService);
   private errorService = inject(ErrorService);
@@ -124,6 +128,32 @@ export class CommonAuthEffects {
       ))
   ));
 
+  // Mints a bearer token for the MCP-server help flow: creates a credentials
+  // pair, then exchanges it for a token via auth.login. The exchange passes
+  // set_cookie: false and withCredentials: false — auth.login defaults to
+  // setting an auth cookie, which would replace the session cookie of the
+  // user currently standing in the app.
+  generateMcpToken = createEffect(() => this.actions.pipe(
+    ofType(authActions.generateMcpToken),
+    mergeMap(action => this.credentialsApi.authCreateCredentials({label: action.label}).pipe(
+      switchMap(({credentials}: { credentials: CredentialKeyExt }) => {
+        const basic = window.btoa(`${credentials.access_key}:${credentials.secret_key}`);
+        return this.http.post<{ data: { token: string } }>(
+          `${HTTP.API_BASE_URL}/auth.login`,
+          {set_cookie: false},
+          {
+            headers: new HttpHeaders({Authorization: `Basic ${basic}`}),
+            withCredentials: false
+          }
+        );
+      }),
+      map(res => authActions.setMcpToken({token: res.data.token})),
+      catchError(error => of(authActions.setMcpTokenError({
+        error: this.errorService.getErrorMsg(error?.error) || 'Could not create a token. Please try again.'
+      })))
+    ))
+  ));
+
   refresh = createEffect(() => this.actions.pipe(
     ofType(authActions.refreshS3Credential, authActions.getSignedUrl),
     map(() => {
@@ -194,14 +224,14 @@ export class CommonAuthEffects {
               (isFileserverUrl(req.url) && req.config?.disableCache) ||
               (req.config?.error && isGoogleCloudUrl(req.url) && !signedUrl.signed.includes('X-Amz-Signature')) ||
               preSignService.length > 0
-            ) ? this.adminService.signUrlIfNeeded(req.url, req.config, prevSigns[req.url]) : of({type: 'none'})),
+            ) ? this.adminService.signUrlIfNeeded(req.url, req.config, prevSigns[req.url]) : of({type: 'none'} as SignResponse)),
             map(res => ({res, orgUrl: req.url}))
           )
         )).pipe(
           switchMap((responses) => {
             const groups = responses
               .filter(res => !!res.res)
-              .reduce((acc, res) => {
+              .reduce<Record<string, { res: SignResponse, orgUrl: string }[]>>((acc, res) => {
                 if (Object.hasOwn(acc, res.res.type)) {
                   acc[res.res.type].push(res);
                 } else {
@@ -261,7 +291,7 @@ export class CommonAuthEffects {
         .pipe(
           concatLatestFrom(() => this.store.select(selectS3BucketCredentialsBucketCredentials)),
           switchMap(([data, bucketCredentials]) => {
-            let actions = [];
+            let actions: Action[] = [];
             if (data) {
               actions = [...this.signAfterPopup];
               if (!data.success) {

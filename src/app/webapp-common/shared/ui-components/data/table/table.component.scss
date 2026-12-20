@@ -1,104 +1,45 @@
+// Wrapper-level styling only. Row, cell and card rules live in table-view/table-view.component.scss
+// alongside the <table> they style.
+
 :host {
-  th.resize-disabled {
-    ::ng-deep span.p-datatable-column-resizer {
-      cursor: auto;
-    }
-  }
+  // Intentionally NOT `display: flex`. Consumers set `sm-table { display: block }` with an element
+  // selector, which outranks `:host` — the flex column lives on .sm-table-layout instead.
+  min-height: 0;
 
-  .has-header {
-    ::ng-deep .p-datatable-thead {
-      z-index: 20;
-
-      &:after {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        left: 0;
-        right: 0;
-        top: 0;
-        height: var(--table-row-height);
-        background-color: var(--row-header-color);
-      }
-    }
-  }
-
-  ::ng-deep .p-datatable-table-container {
-
-    .p-datatable-tbody {
-      height: calc(100% - var(--table-row-height, 48px));
-
-      .p-datatable-frozen-column-right {
-        background-color: transparent;
-        right: 24px;
-      }
-    }
-
-    .p-datatable-frozen-column-left {
-      background-color: inherit;
-      left: 0;
-    }
-  }
-
-  .card-view {
-    ::ng-deep .p-datatable-table-container {
-      overflow-x: hidden;
-    }
-  }
-
-  .table-header {
+  // Internal layout column: scroll area grows, load-more/footer stay at their natural size.
+  .sm-table-layout {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
   }
 
-  .table-header-title {
-    font-weight: 500;
-    text-transform: uppercase;
-    padding-left: 8px;
-    margin-right: 12px;
-  }
-
-  .collapse-button {
-    cursor: pointer;
-    margin-right: auto;
-    margin-top: -2px;
-
-    &.active {
-      color: var(--color-tertiary);
-    }
-
-    &:hover:not(.active) {
-      color: var(--color-primary);
-    }
-  }
-
-  .table-actions {
-    padding-top: 1px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-right: 6px;
-  }
-
-  .selected-col-header {
-    pointer-events: none;
-  }
-
-
-  .table-load-more {
-    background-color: transparent !important;
-    border-bottom: none !important;
-    height: 100px;
-
-    &.hidden {
-      height: 0;
-    }
-  }
-
-  .load-more-wrapper-wrapper {
-    position: absolute;
+  // ── scroll container ──────────────────────────────────────────────────────────────────────
+  .sm-table-scroller {
+    overflow: auto;
+    position: relative;
     width: 100%;
-    height: inherit;
+  }
+
+  &.card-view .sm-table-scroller {
+    overflow-x: hidden;
+  }
+
+  th.resize-disabled ::ng-deep span.sm-table-column-resizer {
+    cursor: auto;
+  }
+
+  // ── load more ─────────────────────────────────────────────────────────────────────────────
+  // Rendered at the end of the scrollable content, so it scrolls into view after the last row
+  // rather than permanently occupying space beneath the table.
+  .table-load-more {
+    position: relative;
+    height: 100px;
+    background-color: transparent;
+
+    &.auto {
+      height: 64px;
+    }
   }
 
   .load-more-wrapper {
@@ -109,6 +50,7 @@
     button, sm-dots-load-more {
       padding: 8px 40px;
       width: 175px;
+      // Sticky keeps the control centred in the *visible* area of a horizontally scrolled table.
       position: sticky;
       left: 50%;
       transform: translateX(-50%);
@@ -123,262 +65,26 @@
       width: 16px;
       height: 16px;
       margin-right: 6px;
-
     }
   }
 
-  .no-data-wrapper {
-    display: flex;
-    position: absolute;
-    width: 100%;
-
-    span {
-      position: sticky;
-      left: 50%;
-      transform: translateX(-50%);
-      color: var(--color-empty-state);
-    }
-  }
-
-  .card-view .no-data-wrapper {
-    justify-content: center;
-
-    span {
-      position: static;
-      left: unset;
-      transform: none;
-    }
-  }
-
-  tr:not(.cards-table) {
-    &:not(.no-data-row):not(.load-more-wrapper) {
-      border-bottom: 1px solid var(--row-border-color);
-    }
-
-    &:not(.header):not(.selected):not(.checked):not(.no-data-row):not(.simple):not(.load-more-wrapper) {
-      background-color: var(--row-default-color);
-      &:hover, &.context-menu-opened, &.context-menu-opened-row {
-        background-color: var(--row-default-hover-color);
-        border-bottom: 1px solid var(--row-border-color);
-
-        .p-frozen-column {
-          background-color: var(--row-default-hover-color) !important;;
-          z-index: 1;
-        }
-      }
-    }
-
-    &.checked:not(.header):not(.selected):not(.no-data-row):not(.simple) {
-      background-color: var(--row-selection-color);
-      color: var(--row-selection-text-color);
-
-      .card-wrapper {
-        border-bottom: none;
-      }
-
-      &:hover, &.context-menu-opened, &.context-menu-opened-row {
-        &:not(.cards-table) {
-          background-color: var(--row-selection-hover-color);
-        }
-
-        .card-wrapper {
-          background-color: var(--row-selection-hover-color);
-        }
-      }
-    }
-
-    &.selected {
-      background-color: var(--row-selected-color);
-      color: var(--row-selected-text-color);
-
-      --mat-checkbox-unselected-icon-color: var(--color-on-surface);
-
-      .card-wrapper {
-        border-bottom-color: var(--row-border-color);
-      }
-
-      ::ng-deep mat-checkbox:not(.mat-mdc-checkbox-checked) {
-        .mdc-checkbox:hover .mdc-checkbox__background {
-          background-color: var(--color-surface);
-        }
-      }
-
-      .context-button {
-        border: 1px solid var(--color-on-primary);
-      }
-
-      &:hover {
-        background-color: var(--row-selected-hover-color);
-        color: var(--row-selected-text-color);
-      }
-    }
-  }
-
-  tr {
-    position: relative;
-    transition: height 0.35s ease-in-out;
-    color: var(--row-default-text-color);
-
-    &.header {
-      height: var(--table-row-height, 48px);
-      background-color: var(--row-header-color);
-    }
-
-    &:not(.card-header) th:hover {
-      background-color: var(--row-header-hover-color);
-    }
-
-    th {
-      border-bottom: none;
-      padding: 0 8px;
-
-      &:first-child {
-        padding-left: 24px;
-      }
-
-      &.disable-drag {
-        cursor: initial !important;
-      }
-
-      .col-header {
-        text-align: left;
-        font-size: 12px !important;
-        font-weight: 500;
-        white-space: nowrap;
-      }
-
-    }
-
-    td {
-      align-items: center;
-      font-size: 1rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      padding: 0 8px;
-
-      &:first-child {
-        padding-left: 24px;
-      }
-
-      &.p-frozen-column {
-        background-color: var(--row-default-color);
-        z-index: 1;
-      }
-    }
-
-    &:hover,
-    &.context-menu-opened {
-      .context-button {
-        opacity: 1;
-      }
-    }
-
-    .context-button-wrapper {
-      width: 100%;
-      height: 0;
-      position: absolute;
-      left: 0;
-    }
-
-    .context-button {
-      position: sticky;
-      z-index: 2;
-      left: calc(100% - 56px);
-      opacity: 0;
-      transition: opacity 0.35s ease-in-out;
-      margin-top: calc(var(--table-row-height) * 0.166);
-      width: calc(var(--table-row-height) * 0.666);
-      min-width: calc(var(--table-row-height) * 0.666);
-      height: calc(var(--table-row-height) * 0.666);
-    }
-
-    &.cards-table {
-
-      .card-wrapper {
-        border-bottom: 1px solid var(--row-border-color);
-        background-color: var(--row-default-color);
-        overflow: hidden;
-        animation-name: expand;
-        animation-duration: 0.35s;
-        animation-timing-function: ease-in-out;
-
-        .collapse-animation {
-          transition: max-height 0.35s ease;
-        }
-      }
-
-
-      &:hover:not(.selected):not(.simple) .card-wrapper {
-        background-color: var(--row-default-hover-color);
-      }
-
-      &.selected {
-        .card-wrapper {
-          background-color: var(--row-selected-color);
-          color: var(--row-selected-text-color);
-        }
-
-        &:hover .card-wrapper {
-          background-color: var(--row-selected-hover-color);
-        }
-      }
-
-      &.checked:not(.selected):not(.simple) {
-        .card-wrapper {
-          background-color: var(--row-selection-color);
-          color: var(--row-selection-text-color);
-        }
-
-        &:hover, &.context-menu-opened, &.context-menu-opened-row {
-          .card-wrapper {
-            background-color: var(--row-selection-hover-color);
-          }
-        }
-      }
-      td {
-        border: none;
-      }
-    }
-  }
-
-
-  @supports (-moz-appearance:none) {
-    tr:not(.cards-table):not(.no-data-row):not(.load-more-wrapper) td:first-child::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      width: 100%;
-      border-bottom: 1px solid var(--row-border-color);
-      bottom: 0;
-    }
-  }
-
-  @supports (-webkit-box-reflect:unset) {
-    ::ng-deep .p-datatable-table {
-      border-collapse: collapse;
-    }
+  .sm-table-footer {
+    flex: 0 0 auto;
   }
 }
 
-.no-data-row {
-  height: 60px!important;
-}
+// `scrollHeight="flex"` on a scrollable table means "fill the parent". Scoped to that combination
+// so tables that size to their content are unaffected.
+:host(.flex-scrollable) {
+  height: 100%;
 
-
-:host-context(.snippets-sources-container) {
-  tr td.p-frozen-column {
-    background-color: transparent;
+  .sm-table-scroller {
+    flex: 1;
+    min-height: 0;
   }
 }
 
-@keyframes expand {
-  from {
-    height: var(--table-row-height);
-  }
-
-  to {
-    height: var(--card-height, 90px);
-  }
+// A fixed `scrollHeight` (e.g. "200px") caps the scroll area without forcing it to fill.
+:host(:not(.flex-scrollable)) .sm-table-scroller {
+  flex: 0 1 auto;
 }
-

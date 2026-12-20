@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, signal} from '@angular/core';
+import {Component, computed, inject, input, signal} from '@angular/core';
 import {ConfigurationService} from '@common/shared/services/configuration.service';
 import {DialogTemplateComponent} from '@common/shared/ui-components/overlay/dialog-template/dialog-template.component';
 import {CodeEditorComponent} from '@common/shared/ui-components/data/code-editor/code-editor.component';
@@ -9,7 +9,6 @@ import {NgTemplateOutlet} from '@angular/common';
   selector: 'sm-dataset-empty',
   templateUrl: './dataset-empty.component.html',
   styleUrls: ['./dataset-empty.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogTemplateComponent,
     CodeEditorComponent,
@@ -29,7 +28,7 @@ clearml-data add --files Affairs.csv
 
 clearml-data close`;
 
-  initDatasetSDKCode = `# create example dataset
+  initDatasetSDKCode = computed(() => `# create example dataset
 from clearml import StorageManager, Dataset
 
 # Download sample csv file
@@ -37,7 +36,7 @@ csv_file = StorageManager.get_local_copy(
     remote_url="https://vincentarelbundock.github.io/Rdatasets/csv/AER/Affairs.csv"
 )
 
-# Create a dataset with ClearML\`s Dataset class
+# Create a dataset with ${this.confService.configuration().brandName}\`s Dataset class
 dataset = Dataset.create(
     dataset_project="DatasetProject", dataset_name="HelloDataset"
 )
@@ -45,11 +44,11 @@ dataset = Dataset.create(
 # add the example csv
 dataset.add_files(path=csv_file)
 
-# Upload dataset to ClearML server (customizable)
+# Upload dataset to ${this.confService.configuration().brandName} server (customizable)
 dataset.upload()
 
 # commit dataset changes
-dataset.finalize()`;
+dataset.finalize()`);
   showButton = input();
   index = signal(0);
   emptyStateTab = computed(() => this.index() === 0 ? 'cli' : 'sdk');

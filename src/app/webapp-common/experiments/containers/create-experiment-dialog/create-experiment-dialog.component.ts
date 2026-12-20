@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -99,7 +98,6 @@ type ScriptType = typeof scriptTypes[number];
   selector: 'sm-create-experiment-dialog',
   templateUrl: './create-experiment-dialog.component.html',
   styleUrl: './create-experiment-dialog.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatStepper,
     MatStep,
@@ -160,7 +158,7 @@ export class CreateExperimentDialogComponent {
     icon: `al-ico-type-${value ? (value.toString()).replace('_', '-') : 'training'}`
   }));
 
-  protected gitTypes = ['branch', 'commit', 'tag'];
+  protected gitTypes: ('branch' | 'commit' | 'tag')[] = ['branch', 'commit', 'tag'];
   protected requirementOptions: IOption[] = [
     {label: 'Skip', value: 'skip'},
     {label: 'requirements.txt', value: 'text'},
@@ -287,7 +285,7 @@ index 000000000..ff86f39a4
   }
 
   typeChange(value: string) {
-    this.gitTypes.forEach(type => {
+    this.gitTypes.forEach((type: 'branch' | 'commit' | 'tag') => {
       if (this.codeFormGroup.controls.repo.value && type === value) {
         this.codeFormGroup.controls[type].setValidators(Validators.required);
       } else {
@@ -302,12 +300,12 @@ index 000000000..ff86f39a4
     if (usePoetry) {
       Object.keys(this.envFormGroup.controls)
         .filter(name => name !== 'poetry')
-        .map(name => this.envFormGroup.controls[name] as FormControl)
+        .map(name => this.envFormGroup.controls[name as keyof typeof this.envFormGroup.controls] as FormControl)
         .forEach((control) => control.disable());
     } else {
       Object.keys(this.envFormGroup.controls)
         .filter(name => name !== 'poetry')
-        .map(name => this.envFormGroup.controls[name] as FormControl)
+        .map(name => this.envFormGroup.controls[name as keyof typeof this.envFormGroup.controls] as FormControl)
         .forEach((control) => control.enable());
     }
   }

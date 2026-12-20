@@ -2,7 +2,7 @@ import {createAction} from '@ngrx/store';
 import {Environment} from '../environments/base';
 
 export const NA                      = 'N/A';
-export const ALLEGRO_TUTORIAL_BUCKET = 'allegro-tutorials';
+export const TUTORIAL_BUCKET         = 'allegro-tutorials';
 export const UPDATE_SERVER_PATH      = 'https://updates.clear.ml/updates';
 
 export const BASE_REGEX = {
@@ -91,7 +91,7 @@ export let HTTP = {
   API_BASE_URL: '',
   API_BASE_URL_NO_VERSION : '',
   FILE_BASE_URL: '',
-  ALT_FILES: null
+  ALT_FILES: null as string | null
 };
 
 export const updateHttpUrlBaseConstant = (_environment: Environment) => {

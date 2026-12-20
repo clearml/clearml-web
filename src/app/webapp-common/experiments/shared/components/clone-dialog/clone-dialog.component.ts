@@ -1,6 +1,5 @@
 import {MAT_DIALOG_DATA, MatDialogActions, MatDialogClose, MatDialogRef} from '@angular/material/dialog';
 import {
-  ChangeDetectionStrategy,
   Component, computed, effect,
   inject
 } from '@angular/core';
@@ -44,7 +43,6 @@ export interface CloneDialogData {
   selector: 'sm-clone-dialog',
   templateUrl: './clone-dialog.component.html',
   styleUrls: ['./clone-dialog.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatDialogActions,
     PaginatedEntitySelectorComponent,
@@ -73,7 +71,7 @@ export class CloneDialogComponent {
   public header: string;
   public type: string;
 
-  protected extraToggles = this.data.extraToggles?.reduce((acc, toggle) => {
+  protected extraToggles = this.data.extraToggles?.reduce<Record<string, string>>((acc, toggle) => {
     const key = camelCase(toggle);
     acc[key] = capitalize(toggle);
     return acc;
@@ -85,7 +83,7 @@ export class CloneDialogComponent {
     name: [null as string, [Validators.required]],
     comment: [null as string],
     forceParent: [false],
-    ...this.toggleKeys?.reduce((acc, key) => {
+    ...this.toggleKeys?.reduce<Record<string, [boolean]>>((acc, key) => {
       acc[key] = [false];
       return acc;
     }, {}) ?? {},
@@ -95,7 +93,7 @@ export class CloneDialogComponent {
 
   isAutoCompleteOpen: boolean;
   public extend: boolean;
-  private defaultProject;
+  private defaultProject: Partial<ProjectsGetAllResponseSingle>;
   private newProjectName: string;
 
   public defaultOptions = this.store.selectSignal(selectCloneDefaultOptions);

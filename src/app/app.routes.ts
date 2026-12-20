@@ -65,7 +65,7 @@ export const routes: Routes = [
               {
                 path: 'workloads',
                 loadComponent: () => import('./webapp-common/project-workloads/workloads-page/workloads-page.component').then(c => c.WorkloadsPageComponent),
-                data: {search: false, archiveLabel: ''},
+                data: {search: true},
                 canDeactivate: [resetContextMenuGuard]
               },
               {path: 'projects', loadChildren: () => import('./features/projects/projects.routes').then(r => r.routes)},
@@ -74,7 +74,7 @@ export const routes: Routes = [
                 path: 'tasks',
                 data: {autoSearchTab: 'tasks'},
                 loadChildren: () => import('@common/experiments/experiment-routes').then(r => r.routes),
-                providers: [experimentsProviders],
+                providers: experimentsProviders,
                 canDeactivate: [resetContextMenuGuard]
               },
               {
@@ -151,13 +151,8 @@ export const routes: Routes = [
       {
         path: 'endpoints',
         loadChildren: () => import('./webapp-common/serving/serving.routes').then(r => r.routes),
-        data: {autoSearchTab: 'modelEndpoints'},
+        data: {autoSearchTab: 'endpoints'},
         canDeactivate: [resetContextMenuGuard]
-      },
-      {
-        path: 'enterprise',
-        loadChildren: () => import('@common/enterprise-visibility/enterprise.routes').then(r => r.routes),
-        canDeactivate: [resetContextMenuGuard],
       },
     ]
   },

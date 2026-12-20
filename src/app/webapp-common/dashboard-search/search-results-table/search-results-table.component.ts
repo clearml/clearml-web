@@ -1,5 +1,5 @@
+import {FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -22,9 +22,8 @@ import {
   GlobalSearchFilterContainerComponent
 } from '@common/dashboard-search/global-search-filter-container/global-search-filter-container.component';
 import {ActivatedRoute, RouterLink} from '@angular/router';
-import {FilterMetadata} from 'primeng/api';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {SEARCH_PAGE_SIZE} from '@common/dashboard-search/dashboard-search.consts';
+import {FILTERLESS_SEARCH_TABS, QUERYLESS_SEARCH_TABS, SEARCH_PAGE_SIZE} from '@common/dashboard-search/dashboard-search.consts';
 import {MatSidenavModule} from '@angular/material/sidenav';
 import {MatIconModule} from '@angular/material/icon';
 import {BreakpointObserver} from '@angular/cdk/layout';
@@ -54,17 +53,17 @@ import {
   SearchResultReportComponent
 } from '@common/dashboard-search/search-result-report/search-result-report.component';
 import {
-  SearchResultModelEndpointComponent
-} from '@common/dashboard-search/search-result-model-endpoint/search-result-model-endpoint.component';
+  SearchResultEndpointComponent
+} from '@common/dashboard-search/search-result-endpoint/search-result-endpoint.component';
 import {ReplaceViaMapPipe} from '@common/shared/pipes/replaceViaMap';
 import {ContainerInfo} from '~/business-logic/model/serving/containerInfo';
 import {EndpointStats} from '~/business-logic/model/serving/endpointStats';
+import {User} from '~/business-logic/model/users/user';
 
 @Component({
   selector: 'sm-search-results-table',
   templateUrl: './search-results-table.component.html',
   styleUrls: ['./search-results-table.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatTabGroup,
     MatTab,
@@ -87,7 +86,7 @@ import {EndpointStats} from '~/business-logic/model/serving/endpointStats';
     SearchResultOpenDatasetComponent,
     SearchResultOpenDatasetVersionComponent,
     SearchResultReportComponent,
-    SearchResultModelEndpointComponent,
+    SearchResultEndpointComponent,
     ReplaceViaMapPipe,
     KeyValuePipe,
   ]
@@ -103,8 +102,11 @@ export class SearchResultsTableComponent {
     [activeSearchLink.pipelineRuns]: activeSearchLink.experiments,
   };
   protected readonly searchPages = activeSearchLink;
+  protected readonly querylessTab = computed(() => QUERYLESS_SEARCH_TABS.includes(this.activeLink()));
+  protected readonly filterlessTab = computed(() => FILTERLESS_SEARCH_TABS.includes(this.activeLink()));
 
   loading = input.required<boolean>();
+  searching = input.required<boolean>();
   pages = input.required<Record<ActiveSearchLink, number>>();
   advanced = input.required<boolean>();
   links = input.required<typeof activeLinksList>();
@@ -117,11 +119,17 @@ export class SearchResultsTableComponent {
   tasksList = input<Task[]>([]);
   modelEndpointsList = input<EndpointStats[]>([]);
   loadingEndpointsList = input<EndpointStats[]>([]);
+  gatewayEndpointsList = input<EndpointStats[]>([]);
   modelsList = input<Model[]>([]);
   pipelinesList = input<Project[]>([]);
   pipelineRunsList = input<Task[]>([]);
   reportsList = input<IReport[]>([]);
   activeLink = input<ActiveSearchLink>();
+  // Unlike status/type, category values aren't a fixed vocabulary — they come from the
+  // catalog currently in the store, so the owning page feeds them in. Same for the user
+  // list when the active tab's entities have their own owners (null = workspace users).
+  categoryOptions = input<string[]>([]);
+  usersOverride = input<User[]>(null);
   activeLinkConfiguration = computed(() =>
     Object.values(this.links()[this.activeIndex()].relevantSearchItems));
   resultsCount = input<Record<ActiveSearchLink, number>>();
@@ -135,11 +143,13 @@ export class SearchResultsTableComponent {
   modelSelected = output<SelectedModel>();
   modelEndpointSelected = output<EndpointStats>();
   loadingEndpointSelected = output<ContainerInfo>();
+  gatewayEndpointSelected = output<EndpointStats>();
   reportSelected = output<IReport>();
   pipelineSelected = output<Project>();
   pipelineRunSelected = output<ITask>();
   loadMoreClicked = output<ActiveSearchLink>();
   closeDialog = output();
+  clearFilters = output();
 
   protected filters = computed(() =>
     (!this.advanced() && this.allFilters()[this.activeLink()]) ?? {});
@@ -151,7 +161,7 @@ export class SearchResultsTableComponent {
   protected showFilter = signal<boolean>(true);
   protected getAllResults = computed(() => Object.keys(this.links()[this.activeIndex()]?.relevantSearchItems || {})
     .map((key) => {
-      return this[`${key}List`]();
+      return (this as unknown as Record<string, () => unknown[]>)[`${key}List`]();
     }));
   protected noData = computed(() => this.getAllResults().flat().length === 0);
   protected isFiltered = computed(() =>
@@ -162,7 +172,7 @@ export class SearchResultsTableComponent {
 
   constructor() {
     effect(() => {
-      if (this.activeLink() === null ||this.activeLink() === activeSearchLink.modelEndpoints || this.advanced()) {
+      if (this.activeLink() === null || this.filterlessTab() || this.advanced()) {
         this.showFilter.set(false);
       } else {
         this.showFilter.set(this.userShowFilterPrefernces);

@@ -1,4 +1,4 @@
-import {Component, HostListener, inject, viewChild, computed, ChangeDetectionStrategy} from '@angular/core';
+import {Component, HostListener, inject, viewChild, computed} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogActions, MatDialogRef} from '@angular/material/dialog';
 import {Store} from '@ngrx/store';
 import {addMessage, saveAceCaretPosition} from '@common/core/actions/layout.actions';
@@ -22,7 +22,6 @@ export interface EditJsonData {
   selector: 'sm-edit-json',
   templateUrl: './edit-json.component.html',
   styleUrls: ['./edit-json.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogTemplateComponent,
     MatDialogActions,
@@ -99,7 +98,7 @@ export class EditJsonComponent {
     }
   }
 
-  closeDialog(isConfirmed) {
+  closeDialog(isConfirmed: boolean) {
     this.store.dispatch(saveAceCaretPosition({id: this.title, position: this.editor().getEditor().selection.getCursor()}));
     if (isConfirmed) {
       try {

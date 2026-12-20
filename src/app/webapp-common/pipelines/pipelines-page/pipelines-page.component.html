@@ -9,6 +9,7 @@
     >
     <sm-button-toggle
       left-items
+      data-id="viewModeToggle"
       [options]="[
               {value: false, icon: 'al-ico-flat-view',  label: 'List view'},
               {value: true, icon:'al-ico-project-path', label: 'Project view'}
@@ -26,7 +27,7 @@
   @if (((projectsList$ | ngrxPush)?.length !== 0 && (!allExamples || (showExamples$ | ngrxPush))) || searching) {
     @for (project of projectsList$ | ngrxPush; track project.id + $index) {
       <sm-pipeline-card
-        [hideMenu]="['All Tasks'].includes(project.name) || project['isRoot'] || isExample(project)"
+        [hideMenu]="['All Tasks'].includes(project.name) || $any(project)['isRoot'] || isExample(project)"
         [hideProjectPathIcon]="!!projectId"
         [project]="project"
         [allTags]="projectsTags$ | ngrxPush"
@@ -43,13 +44,13 @@
       <div class="title-icon">
         <mat-icon fontSet="al" fontIcon="al-ico-pipelines" class="xxl"></mat-icon>
       </div>
-      <div class="title">NO PIPELINES TO SHOW</div>
-      <div class="sub-title">Run your first pipeline to see it displayed here
+      <div class="title" data-id="pipelinesEmptyStateTitle">NO PIPELINES TO SHOW</div>
+      <div class="sub-title" data-id="pipelinesEmptyStateSubtitle">Run your first pipeline to see it displayed here
         @if (allExamples) {
-          or <a href="" (click)="$event.preventDefault(); createExamples()">generate example</a>
+          or <a href="" (click)="$event.preventDefault(); createExamples()" data-id="generateExampleLink">generate example</a>
         }
       </div>
-      <sm-pipelines-empty-state [initPipelineCode]="initPipelineCode" [createButton]="true"></sm-pipelines-empty-state>
+      <sm-pipelines-empty-state [initPipelineCode]="initPipelineCode()" [createButton]="true"></sm-pipelines-empty-state>
     </div>
   }
 

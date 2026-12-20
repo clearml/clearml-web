@@ -10,7 +10,7 @@
     <header>
       <div>
         @if (header) {
-          <h4 class="al-header">{{header}}</h4>
+          <h4 class="al-header" data-id="cardTitle">{{header}}</h4>
         }
         <ng-content select="[header-content]"></ng-content>
       </div>
@@ -18,7 +18,7 @@
         <ng-content select="[headerButtons]"></ng-content>
       </div>
     </header>
-    <div class="card-body">
+    <div class="card-body" data-id="cardBody">
       <ng-content></ng-content>
       {{text}}
     </div>

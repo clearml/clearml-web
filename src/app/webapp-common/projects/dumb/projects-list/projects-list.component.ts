@@ -37,7 +37,7 @@ export class ProjectsListComponent {
 
 
   protected projectsNames = computed(() => this.projects()?.map(p => p.basename));
-  protected totalVirtualCards = computed(() => this.projects()?.[1]?.['isRoot'] ? 2 : 1);
+  protected totalVirtualCards = computed(() => (this.projects()?.[1] as Record<string, unknown>)?.['isRoot'] ? 2 : 1);
   protected projectsState = computed(() => ({
     projects: this.projects(),
     loading: signal(false)

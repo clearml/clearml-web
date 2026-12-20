@@ -7,7 +7,7 @@ export class GenericFooterItem extends ItemFooterModel {
                 disable = false,
                 disableDescription = '',
                 className = ''
-              } = {}) {
+              }: {icon?: IconNames; title?: string; disable?: boolean; disableDescription?: string; className?: string} = {}) {
     super();
     this.icon = icon;
     this.title = title;

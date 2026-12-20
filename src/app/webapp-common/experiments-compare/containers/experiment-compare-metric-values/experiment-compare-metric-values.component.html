@@ -21,114 +21,127 @@
 
   <mat-drawer-content>
 
+    <sm-compare-metric-values-chart></sm-compare-metric-values-chart>
+
     @if (dataTable?.length === 0) {
       <div class="no-output">
         <mat-icon fontSet="al" fontIcon="al-ico-no-data-table" class="xxl"></mat-icon>
-        <h4>NO METRICS</h4>
+        <h4 data-id="metricValuesEmptyState">NO METRICS</h4>
       </div>
     }
 
     @if (dataTable?.length > 0 && dataTableFiltered?.length === 0) {
-      <div class="no-output all-filtered-message">
-        All metrics hidden. <a class="link" (click)="clear(); showAll()">Clear filters</a>
+      <div class="no-output all-filtered-message" data-id="allMetricsFilteredMessage">
+        All metrics hidden. <a class="link" data-id="clearFiltersLink" (click)="clear(); showAll()">Clear filters</a>
       </div>
     }
 
-    <p-table
-      [value]="dataTableFiltered"
-      [scrollable]="true"
-      [virtualScroll]="true"
-      [virtualScrollItemSize]="50"
-      [rowTrackBy]="trackByFunction"
-      scrollHeight="flex"
+    <table
+      mat-table
+      class="metric-values-table"
+      [dataSource]="dataTableFiltered ?? []"
+      [trackBy]="trackRow"
       [class.empty-state]="dataTable?.length < 1"
-      [class.no-rows]="dataTableFiltered?.length < 1">
-      <ng-template pTemplate="header">
-        <tr>
-          <th class="filter-header-cell" [class.freeze-divider]="scrolled" pFrozenColumn [colSpan]="2">
-            <div class="filter-header">
-              <button mat-icon-button
-                      [class.is-filtered]="dataTable?.length > dataTableFiltered?.length"
-                      (click)="filterOpen = !filterOpen"
+      [class.no-rows]="dataTableFiltered?.length < 1"
+    >
+      <!-- Filter + search, spanning the two frozen columns. The header row carries its own
+           column list, so the colspan here keeps cell counts aligned with the body rows. -->
+      <ng-container matColumnDef="filterHeader" sticky>
+        <th mat-header-cell *matHeaderCellDef class="filter-header-cell" [class.freeze-divider]="scrolled" [attr.colspan]="2">
+          <div class="filter-header">
+            <button mat-icon-button
+                    data-id="toggleMetricFilterButton"
+                    [class.is-filtered]="dataTable?.length > dataTableFiltered?.length"
+                    (click)="filterOpen = !filterOpen"
+            >
+              <mat-icon fontSet="al"
+                [fontIcon]="dataTable?.length > dataTableFiltered?.length ? 'al-ico-filter-on' : 'al-ico-filter-off'"
+                [smTooltip]="dataTableFiltered?.length + '/' + dataTable?.length + ' filtered'"
+                [matTooltipDisabled]="dataTableFiltered?.length === dataTable?.length"
+                [showTooltip]="showFilterTooltip"
               >
-                <mat-icon fontSet="al"
-                  [fontIcon]="dataTable?.length > dataTableFiltered?.length ? 'al-ico-filter-on' : 'al-ico-filter-off'"
-                  [smTooltip]="dataTableFiltered?.length + '/' + dataTable?.length + ' filtered'"
-                  [matTooltipDisabled]="dataTableFiltered?.length === dataTable?.length"
-                  [showTooltip]="showFilterTooltip"
-                >
-                  <span class="path1"></span><span class="path2"></span>
-                </mat-icon>
-              </button>
-              <mat-form-field appearance="outline" class="light-theme mat-light no-bottom">
-                <input #filterRef
-                  name="filter"
-                  [formControl]="variantFilter"
-                  placeholder="Search metric"
-                  matInput
-                  autocomplete="off">
-                @if (variantFilter.value) {
-                  <button matSuffix mat-icon-button (click)="clear(); filterRef.focus()">
-                    <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
-                  </button>
-                } @else {
-                  <mat-icon matIconSuffix fontSet="al" fontIcon="al-ico-search"></mat-icon>
-                }
-              </mat-form-field>
-            </div>
+                <span class="path1"></span><span class="path2"></span>
+              </mat-icon>
+            </button>
+            <mat-form-field appearance="outline" class="light-theme mat-light no-bottom">
+              <input #filterRef
+                name="filter"
+                data-id="metricFilterInput"
+                [formControl]="variantFilter"
+                placeholder="Search metric"
+                matInput
+                autocomplete="off">
+              @if (variantFilter.value) {
+                <button matSuffix mat-icon-button data-id="clearMetricFilterButton" (click)="clear(); filterRef.focus()">
+                  <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
+                </button>
+              } @else {
+                <mat-icon matIconSuffix fontSet="al" fontIcon="al-ico-search"></mat-icon>
+              }
+            </mat-form-field>
+          </div>
+        </th>
+      </ng-container>
+
+      <ng-container matColumnDef="metric" sticky>
+        <td mat-cell *matCellDef="let metricVariant" class="metrics-column">
+          <span class="ellipsis" data-id="metricValueName" [smTooltip]="metricVariant.firstMetricRow ? metricVariant.metric : ''" smShowTooltipIfEllipsis>{{ metricVariant.firstMetricRow ? metricVariant.metric : '' }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="variant" sticky>
+        <td mat-cell *matCellDef="let metricVariant" class="variants-column" [class.freeze-divider]="scrolled">
+          <div class="variant-cell">
+            <span class="ellipsis variant-name" data-id="metricValueVariant" [smTooltip]="metricVariant.variant" smShowTooltipIfEllipsis>{{ metricVariant.variant }}</span>
+            @if (metricVariant.min === metricVariant.max) {
+              <mat-icon fontSet="al" fontIcon="al-ico-equal-outline" class="sm row-info-icon"
+                        smTooltip="All scalars have the same value in this row"></mat-icon>
+            }
+          </div>
+        </td>
+      </ng-container>
+
+      @for (exp of experiments; track exp.id) {
+        <ng-container [matColumnDef]="exp.id">
+          <th mat-header-cell *matHeaderCellDef class="experiment-header">
+            <span #dot class="experiment-color"
+              data-id="experimentColorSwatch"
+              [style.background-color]="experimentsColor[exp.id]"
+              [colorButtonRef]="dot"
+              [smChooseColor]="experimentsColor[exp.id]"
+            [stringToColor]="(exp.orgName ?? exp.name) + '-' + exp.id"></span>
+            <span class="experiment-name"
+              data-id="metricValuesExperimentName"
+              [smEllipsisMiddleDirective]="exp.name"
+              [smTooltip]="exp.name"
+              [delay]="0"
+              [triggerEllipsis]="experiments.length"
+            >{{ exp.name }}</span>
           </th>
-          @for (exp of experiments; track exp.id) {
-            <th class="experiment-header">
-              <span #dot class="experiment-color"
-                [style.background-color]="experimentsColor[exp.id]"
-                [colorButtonRef]="dot"
-                [smChooseColor]="experimentsColor[exp.id]"
-              [stringToColor]="(exp.orgName ?? exp.name) + '-' + exp.id"></span>
-              <span class="experiment-name"
-                [smEllipsisMiddleDirective]="exp.name"
-                [smTooltip]="exp.name"
-                [delay]="0"
-                [triggerEllipsis]="experiments.length"
-              >{{ exp.name }}</span>
-            </th>
-          }
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-metricVariant>
-        <tr
-          [class.first-row]="metricVariant.firstMetricRow"
-          [class.last-row]="metricVariant.lastInGroup"
-        >
-          <td class="metrics-column" pFrozenColumn>
-            <span class="ellipsis" [smTooltip]="metricVariant.firstMetricRow ? metricVariant.metric : ''" smShowTooltipIfEllipsis>{{ metricVariant.firstMetricRow ? metricVariant.metric : '' }}</span>
-          </td>
-          <td class="variants-column" [class.freeze-divider]="scrolled" pFrozenColumn>
-            <div class="variant-cell">
-              <span class="ellipsis variant-name" [smTooltip]="metricVariant.variant" smShowTooltipIfEllipsis>{{ metricVariant.variant }}</span>
-              @if (metricVariant.min === metricVariant.max) {
-                <mat-icon fontSet="al" fontIcon="al-ico-equal-outline" class="sm row-info-icon"
-                          smTooltip="All scalars have the same value in this row"></mat-icon>
+          <td mat-cell *matCellDef="let metricVariant" class="value-cell">
+            <div class="value">
+              <span class="value-text" data-id="metricValue" smShowTooltipIfEllipsis [smTooltip]="metricVariant.values[exp.id]?.[valuesMode.key]">{{ metricVariant.values[exp.id]?.[valuesMode.key] }}</span>
+              @if ((selectShowRowExtremes$ | ngrxPush) && metricVariant.min !== metricVariant.max) {
+                @if (metricVariant.values[exp.id]?.[valuesMode.key] === metricVariant.max) {
+                  <span class="tag tag-max" data-id="metricMaxTag">MAX</span>
+                }
+                @if (metricVariant.values[exp.id]?.[valuesMode.key] === metricVariant.min) {
+                  <span class="tag tag-min" data-id="metricMinTag">MIN</span>
+                }
               }
             </div>
           </td>
-          @for (exp of experiments; track exp.id) {
-            <td class="value-cell">
-              <div class="value">
-                <span class="value-text" smShowTooltipIfEllipsis [smTooltip]="metricVariant.values[exp.id]?.[valuesMode.key]">{{ metricVariant.values[exp.id]?.[valuesMode.key] }}</span>
-                @if ((selectShowRowExtremes$ | ngrxPush) && metricVariant.min !== metricVariant.max) {
-                  @if (metricVariant.values[exp.id]?.[valuesMode.key] === metricVariant.max) {
-                    <span class="tag tag-max">MAX</span>
-                  }
-                  @if (metricVariant.values[exp.id]?.[valuesMode.key] === metricVariant.min) {
-                    <span class="tag tag-min">MIN</span>
-                  }
-                }
-              </div>
-            </td>
-          }
-        </tr>
-      </ng-template>
-    </p-table>
+        </ng-container>
+      }
+
+      <tr mat-header-row *matHeaderRowDef="headerColumns; sticky: true"></tr>
+      <tr
+        mat-row
+        *matRowDef="let metricVariant; columns: bodyColumns"
+        [class.first-row]="metricVariant.firstMetricRow"
+        [class.last-row]="metricVariant.lastInGroup"
+      ></tr>
+    </table>
 
   </mat-drawer-content>
 </mat-drawer-container>

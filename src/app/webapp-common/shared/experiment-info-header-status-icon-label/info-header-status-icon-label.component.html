@@ -1,7 +1,7 @@
 <div class="status-line" [style.--status-color]="'var(--color-' + status() + ')'">
   <span class="notch d-flex align-items-center">
     @if (showLabel()) {
-      <span class="label">
+      <span class="label" data-id="statusLabel">
         {{'  ' + (experimentsStatusLabels[status()] ? experimentsStatusLabels[status()] : '') | uppercase}}
       </span>
     }

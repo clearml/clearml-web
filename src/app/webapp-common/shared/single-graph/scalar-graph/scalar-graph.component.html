@@ -1,0 +1,119 @@
+<div class="scalar-graph" [class.dark-theme]="isDarkTheme()" [style.height.px]="height() > 0 ? height() : 450">
+  <div class="graph-header">
+        <div class="graph-toolbar" [class.menu-open]="overflowMenuOpen()">
+      @for (action of visibleActions(); track action.id) {
+        <button mat-icon-button
+                [smTooltip]="action.label"
+                [attr.data-id]="action.id"
+                [class.active]="action.active"
+                [disabled]="action.disabled"
+                (click)="action.run($event)">
+          <mat-icon fontSet="al" [fontIcon]="action.icon" class="sm"></mat-icon>
+          @if (action.badge) {
+            <span class="axis-badge" data-id="toolbarAxisBadge">{{ action.badge }}</span>
+          }
+        </button>
+      }
+      @if (overflowActions().length) {
+        <button mat-icon-button
+                smTooltip="More chart actions"
+                data-id="toolbarOverflowButton"
+                [matMenuTriggerFor]="overflowMenu"
+                [class.active]="overflowMenuOpen()"
+                (menuOpened)="overflowMenuOpen.set(true)"
+                (menuClosed)="overflowMenuOpen.set(false)">
+          <mat-icon fontSet="al" fontIcon="al-ico-bars-menu" class="sm"></mat-icon>
+        </button>
+        <mat-menu #overflowMenu="matMenu" class="scalar-toolbar-menu">
+          @for (action of overflowActions(); track action.id) {
+            <button mat-menu-item
+                    [attr.data-id]="action.id"
+                    [disabled]="action.disabled"
+                    (click)="action.run($event)">
+              <mat-icon fontSet="al" [fontIcon]="action.icon" [class.active]="action.active"></mat-icon>
+              <span>{{ action.label }}</span>
+            </button>
+          }
+        </mat-menu>
+      }
+    </div>
+    <div class="graph-title" [class.d-none]="hideTitle()">
+      @if (moveLegendToTitle() && (title() || chart()?.data?.[0]?.name)) {
+        <span #dot
+              class="title-color"
+              [style.background-color]="legendItems()[0]?.color"
+              [colorButtonRef]="dot"
+              [smChooseColor]="$any(legendItems()[0]?.color)"
+              [stringToColor]="legendItems()[0]?.colorPickerKey">
+        </span>
+      }
+      <div class="ellipsis" [class.hidden]="hideTitle()" [title]="title()" data-id="graphTitleName">
+        {{ moveLegendToTitle() ? (title() || chart()?.data?.[0]?.name || '') : title() }}
+      </div>
+      @if (title() && chart()?.tags?.length) {
+        <sm-tag-list [tags]="chart().tags.slice(0, 3)"></sm-tag-list>
+      }
+    </div>
+  </div>
+
+  <div class="graph-canvas">
+    @if (chartData().datasets.length || isEmpty()) {
+      <canvas baseChart
+              [type]="chartType"
+              [data]="chartData()"
+              [options]="chartOptions()"
+              [plugins]="plugins"
+              (dblclick)="resetZoom()">
+      </canvas>
+    }
+    @if (isEmpty() && !bareEmptyState()) {
+      <div class="empty-message" data-id="noChartData">
+        <mat-icon fontSet="al" fontIcon="al-ico-no-data-graph"></mat-icon>
+        <h4>NO CHART DATA</h4>
+      </div>
+    }
+    @if (unifiedTooltip(); as tooltip) {
+      <div #unifiedTooltipEl class="unified-tooltip" data-id="unifiedTooltip"
+           [style.left.px]="tooltip.position.x"
+           [style.top.px]="tooltip.position.y">
+        @if (tooltip.title) {
+          <div class="tooltip-title" data-id="unifiedTooltipTitle">{{ tooltip.title }}</div>
+        }
+        @for (row of tooltip.rows; track row.label) {
+          <div class="tooltip-row">
+            <span class="tooltip-swatch" [style.background-color]="row.color"></span>
+            <span class="tooltip-label" data-id="unifiedTooltipLabel">{{ row.label }}</span>
+            <span class="tooltip-value" data-id="unifiedTooltipValue">{{ row.value }}</span>
+          </div>
+        }
+      </div>
+    }
+    @if (loading) {
+      <mat-spinner [diameter]="32" [strokeWidth]="4" color="accent" class="plot-loader"></mat-spinner>
+    }
+  </div>
+
+  @if (showLegend()) {
+    <div class="graph-legend" data-id="scalarLegend">
+      @for (item of legendItems(); track item.originalIndex + item.label) {
+        <div class="legend-item" [class.hidden-series]="item.hidden" [title]="item.fullName">
+          <button #swatch
+                  type="button"
+                  class="legend-swatch"
+                  data-id="legendColorButton"
+                  [attr.aria-label]="'Change color of ' + item.fullName"
+                  [style.background-color]="item.color"
+                  [colorButtonRef]="swatch"
+                  [smChooseColor]="$any(item.color)"
+                  [stringToColor]="item.colorPickerKey">
+          </button>
+          <button type="button" class="legend-label"
+                  data-id="legendSeriesToggleButton"
+                  [attr.aria-pressed]="!item.hidden"
+                  (click)="toggleSeries(item)"
+                  (dblclick)="isolateSeries(item)">{{ truncate(item.label) }}</button>
+        </div>
+      }
+    </div>
+  }
+</div>

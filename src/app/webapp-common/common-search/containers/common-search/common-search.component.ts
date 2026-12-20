@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy, viewChild} from '@angular/core';
+import {Component, computed, inject, input, OnDestroy, viewChild} from '@angular/core';
 import {ActivatedRoute, NavigationEnd, Router} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {resetSearch, setSearching, setSearchQuery} from '../../common-search.actions';
@@ -23,7 +23,6 @@ import {concatLatestFrom} from '@ngrx/operators';
   selector: 'sm-common-search',
   templateUrl: './common-search.component.html',
   styleUrls: ['./common-search.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SearchComponent,
     PushPipe,
@@ -39,10 +38,12 @@ export class CommonSearchComponent implements OnDestroy {
   private route = inject(ActivatedRoute);
 
   public searchActive = input(false);
+  // Minimum characters before the search fires. Defaults to 3 (unchanged for every existing
+  // caller); the applications page passes 1 so its search starts from the first character.
+  public minChars = input(3);
 
   private closeTimer: number;
-  protected minChars = 3;
-  protected regexError: boolean;
+  protected regexError: string;
   protected searchQuery$ = this.store.select(selectSearchQuery);
   protected regExp = this.store.selectSignal(selectSearchQueryRegex);
   protected searching = this.store.selectSignal(selectIsSearching);

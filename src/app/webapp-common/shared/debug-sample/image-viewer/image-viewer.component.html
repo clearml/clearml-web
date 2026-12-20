@@ -114,8 +114,8 @@
   <div class="footer-info"
        [style.visibility]="isPlayer() ? 'hidden' : 'visible'">
     <div class="d-flex justify-content-center params" smTooltip="Image Width & Height in pixels">
-      <div class="single-parameter"><label>w: </label>{{ debugImage.naturalWidth }}</div>
-      <div class="single-parameter"><label>h: </label>{{ debugImage.naturalHeight }}</div>
+      <div class="single-parameter" data-id="imageWidthValue"><label>w: </label>{{ debugImage.naturalWidth }}</div>
+      <div class="single-parameter" data-id="imageHeightValue"><label>h: </label>{{ debugImage.naturalHeight }}</div>
     </div>
     <div class="d-flex justify-content-center params" smTooltip="Tracks cursor coordinates" data-id="coordiantesPanel">
       <div class="single-parameter" data-id="xPositionCoordinate">

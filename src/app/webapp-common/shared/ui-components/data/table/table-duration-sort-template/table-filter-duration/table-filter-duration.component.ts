@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {Component} from '@angular/core';
 import {DurationParameters, TableDurationSortBaseComponent} from '../table-duration-sort-base.component';
 import {isNil} from 'lodash-es';
 import {
@@ -19,7 +19,6 @@ import {
     selector: 'sm-table-filter-duration',
     templateUrl: './table-filter-duration.component.html',
     styleUrls: ['./table-filter-duration.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         DurationInputListComponent,
         TableFilterDurationErrorComponent,
@@ -34,11 +33,11 @@ export class TableFilterDurationComponent extends TableDurationSortBaseComponent
   _updateValue(): void {
   }
 
-  parseServerDataFunction(data): number {
+  parseServerDataFunction(data: null | string | number): number {
     return +data;
   }
 
-  prepareDataToServerFunction(data): number {
+  prepareDataToServerFunction(data: null | string | number): number {
     return isNil(data) || data === '' ? null : +data ;
   }
 

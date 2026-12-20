@@ -10,7 +10,7 @@ export interface SearchState {
   initiated: boolean;
 }
 
-const searchInitState: SearchState = {
+export const searchInitState: SearchState = {
   isSearching: false,
   searchQuery: {query: '', regExp: false},
   placeholder: null,

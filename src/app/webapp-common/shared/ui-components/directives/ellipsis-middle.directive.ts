@@ -1,18 +1,19 @@
-import {AfterViewInit, Directive, ElementRef, Input} from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, Input, inject } from '@angular/core';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 
 @Directive({
   selector: '[smEllipsisMiddleDirective]',
   })
 export class EllipsisMiddleDirective implements AfterViewInit {
+  private el = inject(ElementRef);
+  private matTooltip = inject(TooltipDirective);
+
   @Input() smEllipsisMiddleDirective: string;
   @Input() delay: number;
   @Input() maxChars = Infinity;
   @Input() set triggerEllipsis(triggerEllipsis: number) {
     this.el.nativeElement.innerText = this.smEllipsisMiddleDirective;
     this.ngAfterViewInit();
-  }
-  constructor(private el: ElementRef, private matTooltip: TooltipDirective,) {
   }
 
   ngAfterViewInit(): void {

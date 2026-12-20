@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
@@ -31,15 +30,16 @@ import {
 import {MatDialogRef} from '@angular/material/dialog';
 import {decodeFilter, encodeFilters} from '@common/shared/utils/tableParamEncode';
 import {MultiLineTooltipComponent} from '@common/shared/components/multi-line-tooltip/multi-line-tooltip.component';
-import {ActiveSearchLink, activeSearchLink} from '~/features/dashboard-search/dashboard-search.consts';
+import {ActiveSearchLink} from '~/features/dashboard-search/dashboard-search.consts';
+import {QUERYLESS_SEARCH_TABS} from '@common/dashboard-search/dashboard-search.consts';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {DashboardSearchComponent} from '~/features/dashboard-search/containers/dashboard-search/dashboard-search.component';
+import {ConfigurationService} from '@common/shared/services/configuration.service';
 
 @Component({
   selector: 'sm-global-search-dialog',
   templateUrl: './global-search-dialog.component.html',
   styleUrl: './global-search-dialog.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SearchComponent,
     DialogTemplateComponent,
@@ -64,6 +64,7 @@ export class GlobalSearchDialogComponent {
   protected regExp = signal(false);
   protected advanced = signal(false);
   protected activeLink = signal<ActiveSearchLink>(null);
+  protected advancedSearchDisabled = computed(() => QUERYLESS_SEARCH_TABS.includes(this.activeLink()));
   protected placeholder = computed(() => this.advanced() ? 'eg.: {"status": ["stopped"], "order_by": ["-last_update"]}' : 'Type to search')
   jsonValid = signal(true);
 
@@ -73,8 +74,12 @@ export class GlobalSearchDialogComponent {
   protected filters = this.store.selectSignal(selectFilters);
   protected searchQuery$ = this.store.select(selectSearchTerm);
   private itemSelected = false;
-  advancedTooltip = `Explicit DB query specification <br>
-(JSON format. see e.g. <a target="_blank" title="https://clear.ml/docs/latest/docs/references/sdk/task/#taskquery_tasks" data-renderer-mark="true" href="https://clear.ml/docs/latest/docs/references/sdk/task/#taskquery_tasks">Task.query_tasks()</a>)`;
+  private docsLink = inject(ConfigurationService).docsLink;
+  protected advancedTooltip = computed(() => {
+    const queryTasksDocs = `${this.docsLink()}/latest/docs/references/sdk/task/#taskquery_tasks`;
+    return `Explicit DB query specification <br>
+(JSON format. see e.g. <a target="_blank" title="${queryTasksDocs}" data-renderer-mark="true" href="${queryTasksDocs}">Task.query_tasks()</a>)`;
+  });
 
   constructor() {
     this.store.dispatch(searchActivated());
@@ -107,7 +112,7 @@ export class GlobalSearchDialogComponent {
         this.regExp.set(qregex);
         this.advanced.set(advanced);
         this.activeLink.set(tab);
-        if (advanced && tab === activeSearchLink.modelEndpoints) {
+        if (advanced && QUERYLESS_SEARCH_TABS.includes(tab)) {
           this.enableAdvancedSearch();
         }
         this.store.dispatch(searchSetTerm({
@@ -210,7 +215,7 @@ export class GlobalSearchDialogComponent {
     this.regexError.set(jsonValid.error);
   }
 
-  validateJson(obj) {
+  validateJson(obj: string) {
     if (!obj) return {valid: true};
     try {
       JSON.parse(obj);
@@ -219,5 +224,4 @@ export class GlobalSearchDialogComponent {
     }
     return {valid: true};
   }
-  protected readonly activeSearchLink = activeSearchLink;
 }

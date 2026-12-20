@@ -1,5 +1,5 @@
 <div class="header">
-  <div class="name ellipsis" [smTooltip]="report()?.name" smShowTooltipIfEllipsis>{{report()?.name}}</div>
+  <div class="name ellipsis" data-id="reportTitle" [smTooltip]="report()?.name" smShowTooltipIfEllipsis>{{report()?.name}}</div>
   @if ((editMode$ | ngrxPush) !== true) {
     <div class="actions">
       <sm-tag-list
@@ -14,7 +14,7 @@
         <button mat-icon-button smTooltip="Export to PDF" data-id="reportExportToPdfButton" (click)="printReport()">
           <mat-icon fontSet="al" fontIcon="al-ico-pdf"></mat-icon>
         </button>
-        <button #printHiddenButton  class="hidden" ngxPrint printSectionId="print-element-temp" [printDelay]="3000" [useExistingCss]="true" [printStyle]="printStyle">
+        <button #printHiddenButton  class="hidden" data-id="printHiddenButton" ngxPrint printSectionId="print-element-temp" [printDelay]="3000" [useExistingCss]="true" [printStyle]="printStyle">
         </button>
         <button mat-icon-button data-id="shareReportButton" (click)="share()" smTooltip="Share">
           <mat-icon fontSet="al" fontIcon="al-ico-shared-item"></mat-icon>
@@ -91,6 +91,7 @@
             <textarea
               placeholder="Report description"
               #descElement
+              data-id="reportDescriptionTextarea"
               [disabled]="!editDesc"
               (keyup)="cdr.detectChanges()"
             >{{report()?.comment || ''}}</textarea>
@@ -121,7 +122,7 @@
             @if (!example() && report() && draft()) {
               <div no-data class="flex-middle empty-state">
                 <i class="al-icon al-ico-reports xxl"></i>
-                <div class="no-data-title">THERE'S NOTHING HERE YET…</div>
+                <div class="no-data-title" data-id="reportEmptyStateMessage">THERE'S NOTHING HERE YET…</div>
                 <button mat-flat-button data-id="editReportButton" (click)="editor.editClicked()">
                   <span>START EDITING THE REPORT</span>
                 </button>

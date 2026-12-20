@@ -1,6 +1,6 @@
 @if (focusOnStageId()) {
   <div class="stage-title">
-    <button (click)="goBackToStagesMode()" mat-icon-button>
+    <button (click)="goBackToStagesMode()" mat-icon-button data-id="backToStagesButton">
       <mat-icon fontSet="al" fontIcon="al-ico-arrow-left"></mat-icon>
     </button>
     Stage details: {{ focusOnStageId() }}
@@ -18,6 +18,7 @@
       mat-stroked-button
       [class.staged]="enableStaging()"
       (click)="toggleEnableStaging()"
+      data-id="toggleStagingButton"
     >
       <mat-icon fontSet="al" fontIcon="al-ico-grid-view"></mat-icon>
       {{ enableStaging() ? 'EXPAND STAGES' : 'COLLAPSE STAGES' }}
@@ -78,7 +79,7 @@
     <div class="header toggle">
       <div class="log-name">
         <mat-icon fontSet="al" fontIcon="al-ico-console" class="me-2"></mat-icon>
-        <span>{{ (selected$ | ngrxPush)?.name }}</span>
+        <span data-id="pipelineLogName">{{ (selected$ | ngrxPush)?.name }}</span>
       </div>
       <sm-button-toggle
         class="t-btns"
@@ -89,6 +90,7 @@
         ]"
         [ngModel]="detailsPanelMode()"
         (ngModelChange)="detailsPanelMode.set($event)"
+        data-id="detailsPanelToggle"
       ></sm-button-toggle>
       <div class="close gap-3">
         <button mat-icon-button (click)="toggleResultSize()" data-id="maxResultPanel">

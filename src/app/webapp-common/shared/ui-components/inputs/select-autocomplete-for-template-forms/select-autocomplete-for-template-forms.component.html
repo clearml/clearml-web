@@ -1,6 +1,7 @@
 <mat-form-field [appearance]="appearance()" [class]="formFieldClass()">
   <input
     matInput
+    data-id="autocompleteInputField"
     [formControl]="control"
     [matAutocomplete]="auto"
     [placeholder]="placeholder()"
@@ -14,12 +15,13 @@
     @if (filterText && isNewName && optionAddable()) {
       <mat-option
         class="item ellipsis"
+        data-id="addItemOption"
         [value]="{label:filterText, value:filterText}"
         (onSelectionChange)= "customOptionSelected($event)"
         >"{{filterText}}" <span class="new">(Add item)</span></mat-option>
       }
       @for (option of filteredItems(); track option.label + $index) {
-        <mat-option [value]="option">{{option.label}}</mat-option>
+        <mat-option data-id="autocompleteOption" [value]="option">{{option.label}}</mat-option>
       }
     </mat-autocomplete>
     <ng-content></ng-content>

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {selectRouterParams} from '@common/core/reducers/router-reducer';
 import {Store} from '@ngrx/store';
 import {combineLatest} from 'rxjs';
@@ -14,7 +14,6 @@ import {PushPipe} from '@ngrx/component';
   selector: 'sm-experiment-info-artifact-item',
   templateUrl: './experiment-info-artifact-item.component.html',
   styleUrls: ['./experiment-info-artifact-item.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ExperimentArtifactItemViewComponent,
     PushPipe,

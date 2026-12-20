@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject, viewChild} from '@angular/core';
+import {ChangeDetectorRef, Component, OnDestroy, OnInit, inject, viewChild} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {combineLatest, Subject, Subscription} from 'rxjs';
 import {distinctUntilChanged, filter, tap} from 'rxjs/operators';
@@ -33,7 +33,6 @@ import {MatIconModule} from '@angular/material/icon';
     './model-info-plots.component.scss',
     '../../../experiments/containers/experiment-output-scalars/shared-experiment-output.scss'
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ExperimentGraphsComponent,
     SelectableGroupedFilterListComponent,
@@ -160,9 +159,9 @@ export class ModelInfoPlotsComponent implements OnInit, OnDestroy {
   getPlotsList(groupedPlots: Record<string, ExtMetricsPlotEvent[]>) {
     return Object.keys(groupedPlots).sort().reduce((acc, metric) => {
       acc[metric] = groupedPlots[metric].reduce((acc2, plot) => {
-        acc2[plot.variant] = {};
+        acc2[plot.variant] = {} as GroupedList[string][string];
         return acc2;
-      }, {});
+      }, {} as GroupedList[string]);
       return acc;
     }, {} as GroupedList);
   }

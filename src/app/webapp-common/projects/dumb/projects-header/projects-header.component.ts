@@ -23,6 +23,8 @@ export class ProjectsHeaderComponent {
   sortOrder = input<TableSortOrderEnum>();
   tags = input<string[]>();
   enableTagsFilter = input(true);
+  /** Offer an admin the "Users' Home projects" option (DAG-20977): the projects page only. */
+  showOtherHomesFilter = input(false);
   sortByField = input<string>();
 
   sortByTitle = computed(() => this.sortByField().includes('name') ? 'NAME' : 'RECENT');

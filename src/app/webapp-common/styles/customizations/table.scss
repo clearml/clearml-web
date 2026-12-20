@@ -29,6 +29,7 @@
   --row-border-color: var(--color-surface-container-high);
 }
 
+// The touch-target-size token sizes both axes; only the width is narrowed here.
 .select-all-checkbox .mat-mdc-checkbox-touch-target {
   width: 24px;
 }

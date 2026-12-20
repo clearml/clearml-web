@@ -1,6 +1,5 @@
 import {createActionGroup, emptyProps, props} from '@ngrx/store';
-import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
-import {SortMeta} from 'primeng/api';
+import {ISmCol, FilterMetadata, SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {TableFilter} from '@common/shared/utils/tableParamEncode';
 import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
 import {ServingGetEndpointDetailsResponse} from '~/business-logic/model/serving/servingGetEndpointDetailsResponse';
@@ -14,6 +13,7 @@ import {Topic} from '@common/shared/components/charts/line-chart/line-chart.comp
 export type servingTableColFields =
   'selected'
   | 'id'
+  | 'status'
   | 'name'
   | 'tags'
   | 'model.name'
@@ -31,6 +31,7 @@ export type servingTableColFields =
 
 export const servingTableColFields = {
   id: 'id' as servingTableColFields,
+  status: 'status' as servingTableColFields,
   name: 'endpoint' as servingTableColFields,
   modelName: 'model' as servingTableColFields,
   endpointURL: 'url' as servingTableColFields,
@@ -77,6 +78,14 @@ export const ServingActions = createActionGroup({
     'Add tag': props<{ tag: string[] }>(),
     'set cols order': props<{ cols: string[] }>(),
     'set loading cols order': props<{ cols: string[] }>(),
+    // Per-tab column preferences (order / filters / sort / width). Dispatched on tab entry to load
+    // the tab's own saved prefs and reset any values the other tab left in the shared slice (DAG-19835).
+    'set tab preferences': props<{ prefs: {
+      colsOrder?: string[];
+      columnFilters?: Record<string, FilterMetadata>;
+      tableSortFields?: SortMeta[];
+      columnsWidth?: Record<string, number>;
+    } }>(),
     'set extra columns': props<{ columns: any[] }>(),
     'add column': props<{ col: ISmCol }>(),
     'remove column': props<{ id: string }>(),

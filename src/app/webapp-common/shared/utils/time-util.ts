@@ -3,7 +3,7 @@ export interface HumanizedResult {
   humanizedValue: string | number;
 }
 
-export const getHumanizeNumber = (value) => {
+export const getHumanizeNumber = (value: number) => {
   const absValue = Math.abs(value);
 
   if (absValue < 1000) {
@@ -150,9 +150,10 @@ export function humanizeUsage(unit: string | undefined, value: number): Humanize
   }
 
   // Default fallback
+  const {humanizedValue, humanizedUnit} = getHumanizeNumber(value);
   return {
     humanizedUnit: unit ?? '',
-    humanizedValue:  `${getHumanizeNumber(value).humanizedValue}${getHumanizeNumber(value).humanizedUnit}`
+    humanizedValue: humanizedUnit ? `${humanizedValue} ${humanizedUnit}` : humanizedValue
   };
 }
 

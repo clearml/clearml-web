@@ -1,6 +1,5 @@
 import {LocationStrategy} from '@angular/common';
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   signal,
@@ -28,6 +27,7 @@ import {MatTab, MatTabGroup} from '@angular/material/tabs';
 
 interface StepObject {
   id: number;
+  name?: string;
   header?: string;
   title?: string;
   code?: string;
@@ -47,7 +47,6 @@ export interface WelcomeMessageData {
     selector: 'sm-welcome-message',
     templateUrl: './welcome-message.component.html',
     styleUrls: ['./welcome-message.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         DialogTemplateComponent,
         CopyClipboardComponent,
@@ -79,14 +78,15 @@ export class WelcomeMessageComponent {
     code: 'pip install clearml',
   }, {
     id: 2,
-    title: '2. Configure',
+    name: 'configure',
+    title: '2. Set up the SDK environment',
     code: 'clearml-init'
   }];
   ORPHANED_QUEUE_STEPS: StepObject[] =
     [{
       id: 1,
       header: null, code: null,
-      subNote: 'See ClearML Documentation for different ways of deploying workers'
+      subNote: `See ${this.configService.configuration().brandName} Documentation for different ways of deploying workers`
     }, {
       id: 2,
       header: 'To setup a worker',
@@ -94,11 +94,11 @@ export class WelcomeMessageComponent {
       code: 'pip install clearml-agent',
     }, {
       id: 3,
-      title: '2. Configure',
+      title: '2. Set up the SDK environment',
       code: 'clearml-agent init'
     }
     ];
-  public links = ['Set up ClearML', 'Run your ML code', 'Relaunch previous experiments'];
+  public links = [`Set up ${this.configService.configuration().brandName}`, 'Run your ML code', 'Relaunch previous experiments'];
   public doNotShowAgain: boolean;
   public credentialsLabel: string;
   public src: string;
@@ -119,6 +119,8 @@ export class WelcomeMessageComponent {
   protected configGettingStarted = computed<GettingStartedContext>(() => this.configService.configuration().gettingStartedContext);
   protected docsLink = computed(() => this.configService.configuration().docsLink);
   protected community = computed(() => this.configService.configuration().communityServer);
+  protected kliqueView = computed(() => this.configService.configuration().KliqueView);
+  protected brandName = computed(() => this.configService.configuration().brandName);
 
   protected steps = computed<StepObject[]>(() => {
     const steps = this.queue ? this.ORPHANED_QUEUE_STEPS : this.GETTING_STARTED_STEPS;
@@ -126,9 +128,11 @@ export class WelcomeMessageComponent {
     if (this.queue) {
       steps[0].code = `clearml-agent daemon --queue ${this.queue.name}`;
       steps[0].header = `To assign a worker to the ${this.queue.display_name || this.queue.name} queue, run:`;
+      steps[1].title = `1. Install the ${this.brandName()} SDK`
       steps[1].code = `pip install clearml-agent`;
       steps[2].code = `clearml-agent init`;
     } else {
+      steps[0].title = `1. Install the ${this.brandName()} SDK`
       steps[0].code = this.companyGettingStarted().install ?? this.configGettingStarted().install ?? steps[0].code;
       steps[1].code = this.companyGettingStarted().configure ?? this.configGettingStarted()?.configure ?? steps[1].code;
     }
@@ -179,7 +183,7 @@ export class WelcomeMessageComponent {
     this.store.dispatch(createCredential({workspace: this.workspace(), label: this.credentialsLabel}));
   }
 
-  doNotShowThisAgain(val) {
+  doNotShowThisAgain(val: boolean) {
     this.doNotShowAgain = val;
   }
 
@@ -219,13 +223,13 @@ export class WelcomeMessageComponent {
     if(this.showTabs) {
       return `import numpy as np
 import matplotlib.pyplot as plt
-# Add the following two lines to your code, to have ClearML automatically log your experiment
+# Add the following two lines to your code, to have ${this.brandName()} automatically log your experiment
 from ${this.configGettingStarted()?.packageName || 'clearml'} import Task
 
 task = Task.init(project_name='My Project', task_name='My Experiment')
 # Create a plot using matplotlib, or you can also use plotly
 plt.scatter(np.random.rand(50), np.random.rand(50), c=np.random.rand(50), alpha=0.5)
-# Plot will be reported automatically to clearml
+# Plot will be reported automatically to ${this.brandName()}
 plt.show()
 
 # Report some scalars

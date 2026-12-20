@@ -45,11 +45,11 @@ export class DurationFormaterPipe implements PipeTransform {
     }
   }
 
-  private format = (arg2, seconds, minutes, hours, days) => {
-    (days < 10) ? days = '0' + days : days;
-    (hours < 10) ? hours = '0' + hours : hours;
-    (minutes < 10) ? minutes = '0' + minutes : minutes;
-    (seconds < 10) ? seconds = '0' + seconds : seconds;
+  private format = (arg2: string, seconds: string | number, minutes: string | number, hours: string | number, days: string | number) => {
+    (Number(days) < 10) ? days = '0' + days : days;
+    (Number(hours) < 10) ? hours = '0' + hours : hours;
+    (Number(minutes) < 10) ? minutes = '0' + minutes : minutes;
+    (Number(seconds) < 10) ? seconds = '0' + seconds : seconds;
 
     switch (arg2) {
       case 'hhmmss':

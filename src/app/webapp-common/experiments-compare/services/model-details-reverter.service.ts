@@ -1,5 +1,5 @@
 
-import {Inject, Injectable, LOCALE_ID} from '@angular/core';
+import { Injectable, LOCALE_ID, inject } from '@angular/core';
 import {TAGS} from '../../tasks/tasks.constants';
 import {IModelInfo} from '../../experiments/shared/common-experiment-model.model';
 import {ITask} from '~/business-logic/model/al-task';
@@ -8,16 +8,24 @@ import {TIME_FORMAT_STRING} from '@common/constants';
 import {NA} from '~/app.constants';
 import {DurationPipe} from '@common/shared/pipes/duration.pipe';
 import {ModelDetail} from '@common/experiments-compare/shared/experiments-compare-details.model';
-import parseHocon from 'hocon-parser';
+import {HoconObject, parseHoconSafe} from '@common/shared/utils/safe-hocon';
+
+// Keys the compare tree can't represent: `dataDictionary` marks the tree's own link leaves, and ',' joins
+// the tree's paths
+const isUnsupportedDesignKey = (key: string) => key === 'dataDictionary' || key.includes(',');
 
 @Injectable({
   providedIn: 'root'
 })
 export class ModelDetailsReverterService {
+  locale = inject(LOCALE_ID);
+
 
   private durationPipe: DurationPipe;
 
-  constructor(@Inject(LOCALE_ID) public locale: string) {
+  constructor() {
+    const locale = this.locale;
+
     this.durationPipe = new DurationPipe();
     this.locale = locale;
   }
@@ -42,7 +50,7 @@ export class ModelDetailsReverterService {
     });
   }
 
-  revertModelsDesign(modelIds: string[], models: IModelInfo[], safeMode: boolean): ModelDetail[] {
+  revertModelsDesign(modelIds: string[], models: IModelInfo[]): ModelDetail[] {
     // map the experiment ids to keep the user order.
     return modelIds.map(id => {
       const model = models.find(ex => ex.id === id);
@@ -54,7 +62,8 @@ export class ModelDetailsReverterService {
         last_iteration: model.last_iteration,
         project: model?.project,
         tags: model.tags,
-        design: this.revertNetworkDesign(model, safeMode)
+        design: this.revertNetworkDesign(model),
+        designTree: this.revertNetworkDesignTree(model),
       };
     });
   }
@@ -75,10 +84,18 @@ export class ModelDetailsReverterService {
   }
 
 
-  revertNetworkDesign(model, safeMode: boolean): any {
-    let networkDesign = model?.design?.design || model?.design;
-    networkDesign = typeof networkDesign === 'string' ? (safeMode? networkDesign.split('\n'): parseHocon(networkDesign)) : {};
-    return networkDesign;
+  // The design as plain rows, shown when any of the compared designs isn't HOCON
+  revertNetworkDesign(model: IModelInfo): string[] | Record<string, never> {
+    const networkDesign = model?.design?.design || model?.design;
+    return typeof networkDesign === 'string' ? networkDesign.split('\n') : {};
+  }
+
+  // The design is free text written by any workspace member, so it's parsed only by parseHoconSafe, which
+  // never evaluates, resolves or fetches anything in it (DAG-21445). `undefined` means "show the rows"
+  revertNetworkDesignTree(model: IModelInfo): HoconObject | undefined {
+    const networkDesign = model?.design?.design || model?.design;
+    const result = parseHoconSafe(networkDesign, {rejectKey: isUnsupportedDesignKey});
+    return result.ok ? result.value : undefined;
   }
 
   private revertLabels(model: IModelInfo) {
@@ -95,7 +112,7 @@ export class ModelDetailsReverterService {
       'Used by': tasks.reduce((acc, curr) => {
         acc[`hash_${curr.name}${curr.id}`] = `${curr.name} : ${curr.id}`;
         return acc;
-      }, {} as {id: string; name: string})
+      }, {} as Record<string, string>)
     }
   }
 }

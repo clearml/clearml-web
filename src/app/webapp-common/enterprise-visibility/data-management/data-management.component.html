@@ -4,7 +4,7 @@
 </div>
 
 <div class="section">
-  <div class="image" (click)="imageClicked(image1)">
+  <div class="image" (click)="imageClicked(image1)" data-id="dataVersioningImage">
     <img
       [ngSrc]="'app/webapp-common/assets/marketing/hpds-images-fhd-' + theme() + '.png'"
       #image1
@@ -24,7 +24,7 @@
     <h2>Data Selection and Exploration</h2>
     Robust, flexible query interface with integrated vector similarity search, facilitating data exploration and training data quality control.
   </div>
-  <div class="image" (click)="imageClicked(image2)">
+  <div class="image" (click)="imageClicked(image2)" data-id="dataSelectionImage">
     <img
       [ngSrc]="'app/webapp-common/assets/marketing/hpds-query-fhd-' + theme() + '.png'"
       #image2
@@ -36,7 +36,7 @@
 </div>
 
 <div class="section">
-  <div class="image" (click)="imageClicked(image3)">
+  <div class="image" (click)="imageClicked(image3)" data-id="dataInsightImage">
     <img
       [ngSrc]="'app/webapp-common/assets/marketing/hpds-stats-fhd-' + theme() + '.png'"
       #image3
@@ -56,7 +56,7 @@
     <h2>UI annotation editor</h2>
     Browse any data sample, explore and edit annotations and meta-data.
   </div>
-  <div class="image" (click)="imageClicked(image4)">
+  <div class="image" (click)="imageClicked(image4)" data-id="annotationEditorImage">
     <img
       [ngSrc]="'app/webapp-common/assets/marketing/hpds-annotator-fhd-' + theme() + '.png'"
       #image4
@@ -67,6 +67,6 @@
   </div>
 </div>
 <div class="cta">
-  <a href="https://clear.ml/contact-us" target="_blank" class="cta-button">
-    <mat-icon fontSet="al" fontIcon="al-ico-bullhorn"></mat-icon>CONTACT CLEARML</a>
+  <a href="https://clear.ml/contact-us" target="_blank" class="cta-button" data-id="contactUsLink">
+    <mat-icon fontSet="al" fontIcon="al-ico-bullhorn"></mat-icon>CONTACT {{ brandNameUpper() }}</a>
 </div>

@@ -7,7 +7,7 @@ interface ExtAction extends Action {
   noPreferences?: boolean;
 }
 
-const firstRun = {};
+const firstRun: Record<string, boolean> = {};
 
 export const createUserPrefReducer = (
   key: string,
@@ -29,7 +29,7 @@ export const createUserPrefReducer = (
     if (firstRun[key] && userPreferences.isReady() && nextState[key]) {
       firstRun[key]         = false;
       let savedState = userPreferences.getPreferences(key);
-      savedState = Object.entries(savedState || {}).reduce(( acc, [param, val]) => {
+      savedState = Object.entries(savedState || {}).reduce<Record<string, unknown>>(( acc, [param, val]) => {
         if (val!== undefined && !nextState[param]) {
           acc[param] = val;
         }

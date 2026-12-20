@@ -10,7 +10,7 @@ $item-margin: 20px;
   flex-direction: column;
   height: 100%;
   width: variables.$side-bar-close-width;
-  background-color: color-mix(in srgb, var(--color-surface), transparent 5%);
+  background-color: var(--color-surface);
   border-right: 1px solid var(--color-surface-container-high);
   .logo {
     width: 64px;

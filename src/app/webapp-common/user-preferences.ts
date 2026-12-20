@@ -52,7 +52,10 @@ export class UserPreferences {
 
         }),
         tap(preferences => {
-          this.preferences = preferences;
+          // Keep a private copy: callers dispatch the returned object (setPreferences), and the
+          // store's action immutability check deep freezes it, which would make the lodash `set`
+          // in setPreferences throw "Object is not extensible"
+          this.preferences = cloneDeep(preferences);
           this.isReady$.next(true);
         })
       );
@@ -100,7 +103,7 @@ export class UserPreferences {
     return !!this.preferences;
   }
 
-  private checkIfFirstTimeLoginAndSaveData(pref) {
+  private checkIfFirstTimeLoginAndSaveData(pref: Record<string, any>) {
     if (!pref.version) {
       this.setPreferences('version', 1);
       this.setPreferences(USER_PREFERENCES_KEY.firstLogin, true);
@@ -111,9 +114,9 @@ export class UserPreferences {
     }
   }
 
-  private migrateArrayPreferencesToObjects(pref) {
+  private migrateArrayPreferencesToObjects(pref: Record<string, any>) {
     if (Array.isArray(pref.experiments?.output?.settingsList)) {
-      this.setPreferences('experiments.output.settingsList', pref.experiments?.output?.settingsList.reduce((acc, settingRow) => {
+      this.setPreferences('experiments.output.settingsList', pref.experiments?.output?.settingsList.reduce((acc: Record<string, any>, settingRow: {id: string; [key: string]: any}) => {
         const {id, ...withoutId} = settingRow;
         acc[settingRow.id] = withoutId;
         return acc;

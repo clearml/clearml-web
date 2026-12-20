@@ -1,12 +1,12 @@
 import {
   ChangeDetectorRef,
   Component,
+  computed,
   HostListener,
   input,
   output,
   inject,
   signal,
-  ChangeDetectionStrategy
 } from '@angular/core';
 import {CdkDragDrop} from '@angular/cdk/drag-drop';
 import {MatDialog} from '@angular/material/dialog';
@@ -17,6 +17,7 @@ import {Task} from '~/business-logic/model/tasks/task';
 import {MenuItemComponent} from '@common/shared/ui-components/panel/menu-item/menu-item.component';
 import {MenuComponent} from '@common/shared/ui-components/panel/menu/menu.component';
 import {RouterLink} from '@angular/router';
+import {KliqueViewNavigationService} from '~/shared/services/klique-view-navigation.service';
 import {SimpleTableComponent} from '@common/shared/ui-components/data/simple-table/simple-table.component';
 import {
   ShowTooltipIfEllipsisDirective
@@ -25,12 +26,13 @@ import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/
 import {MatIconButton} from '@angular/material/button';
 import {MatTab, MatTabGroup} from '@angular/material/tabs';
 import {MatIconModule} from '@angular/material/icon';
+import {ReplicaBadgeComponent} from '@common/shared/components/replica-badge/replica-badge.component';
+import {badgesInView, groupsInView, TaskInView} from '@common/shared/components/replica-badge/replica-attribution';
 
 @Component({
   selector: 'sm-queue-info',
   templateUrl: './queue-info.component.html',
   styleUrls: ['./queue-info.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MenuItemComponent,
     MenuComponent,
@@ -41,16 +43,26 @@ import {MatIconModule} from '@angular/material/icon';
     TooltipDirective,
     MatIconButton,
     MatTab,
-    MatTabGroup
+    MatTabGroup,
+    ReplicaBadgeComponent
   ]
 })
 export class QueueInfoComponent {
   private changeDetector = inject(ChangeDetectorRef);
   private blTaskService = inject(BlTasksService);
   private dialog = inject(MatDialog);
+  private kliqueNav = inject(KliqueViewNavigationService);
 
   selectedQueue = input<Queue>();
   queues = input<Queue[]>();
+  // which copy of a scaled app each waiting task and each worker's task is (DAG-20857)
+  private entryTasks = computed(() => (this.selectedQueue()?.entries ?? []).map(entry => entry.task as unknown as TaskInView));
+  private workerTasks = computed(() =>
+    (this.selectedQueue()?.workers ?? []).map(worker => (worker as unknown as {task?: TaskInView}).task));
+  // one colour per app over both tabs, so a group reads the same in the tasks and the workers
+  private groupColors = computed(() => groupsInView([...this.entryTasks(), ...this.workerTasks()]).color);
+  protected entryBadges = computed(() => badgesInView(this.entryTasks(), {colors: this.groupColors()}));
+  protected workerBadges = computed(() => badgesInView(this.workerTasks(), {colors: this.groupColors()}));
   deselectQueue = output();
   moveExperimentToTopOfQueue = output<Task>();
   moveExperimentToBottomOfQueue = output<Task>();
@@ -76,7 +88,7 @@ export class QueueInfoComponent {
   ];
 
   @HostListener('document:click', ['$event'])
-  clickHandler(event) {
+  clickHandler(event: MouseEvent) {
     if (event.button != 2) { // Bug in firefox: right click triggers `click` event
       this.menuOpen.set(false);
     }
@@ -87,12 +99,20 @@ export class QueueInfoComponent {
     return url.searchParams.get('tab');
   }
 
-  findQueueById(id) {
+  findQueueById(id: string) {
     return this.queues().find(queue => queue.id === id);
   }
 
   deselectQueueClicked() {
     this.deselectQueue.emit();
+  }
+
+  openTaskLink(task: {id?: string; project?: {id?: string}}, event: MouseEvent) {
+    event.preventDefault();
+    if (!task?.id) {
+      return;
+    }
+    this.kliqueNav.navigate(['/projects', task.project?.id ?? '*', 'tasks', task.id]);
   }
 
   experimentDropped(event: CdkDragDrop<unknown>) {
@@ -103,7 +123,7 @@ export class QueueInfoComponent {
     });
   }
 
-  openContextMenu(e, task) {
+  openContextMenu(e: MouseEvent, task: Task) {
     this.menuSelectedExperiment = task;
     e.preventDefault();
     this.menuOpen.set(false);

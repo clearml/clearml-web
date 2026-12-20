@@ -1,10 +1,10 @@
 <button mat-icon-button class='cell' [matMenuTriggerFor]="menu" #trigger="matMenuTrigger" [class.menu-opened]="trigger.menuOpen" (menuOpened)="menuOpen()">
-  <mat-icon fontSet="al" [fontIcon]="(showOnlyUserWork() ||  (tagsFilters()?.length > 0) || (usersFilters()?.length > 0) || (statusFilters()?.length > 0)? 'al-ico-filter-on' : 'al-ico-filter-off')">
+  <mat-icon fontSet="al" [fontIcon]="filtersActive() ? 'al-ico-filter-on' : 'al-ico-filter-off'">
     <span class="path1" data-id="FilterMenuIcon"></span><span class="path2"></span>
   </mat-icon>
 </button>
 
-<mat-menu #menu="matMenu" (closed)="closeMenu()">
+<mat-menu #menu="matMenu" class="filter-menu" (closed)="closeMenu()">
   <button mat-menu-item smClickStopPropagation (click)="switchUserFocus()">
     <mat-icon matIconPrefix fontSet="al" [fontIcon]="showOnlyUserWork() ? 'al-ico-success' : ''" data-id="MyworkCheckbox"></mat-icon>
     <div data-id="MyWorkFilterOption">My Work</div>
@@ -16,13 +16,19 @@
     ></mat-icon>
     <span data-id="TagOption">Tags</span>
   </button>
-  <button mat-menu-item [matMenuTriggerFor]="usersSubMenu?.smMenu()?.menu()" [disabled]="showOnlyUserWork()" (menuOpened)="usersSubMenu.onMenuOpen()">
+  <button mat-menu-item [matMenuTriggerFor]="usersSubMenu?.smMenu()?.menu()" [disabled]="showOnlyUserWork()" (menuOpened)="usersSubMenu.onMenuOpen(); usersFilterOpened()">
     <mat-icon matIconPrefix fontSet="al"
               [fontIcon]="!(usersFilters()?.length > 0) ? '' : 'al-ico-success'"
               data-id="UsersCheckbox"
     ></mat-icon>
     <span data-id="UsersOption">Users</span>
   </button>
+  @if (canShowOtherHomes()) {
+    <button mat-menu-item smClickStopPropagation (click)="toggleOtherHomes()" data-id="OtherHomesFilterOption">
+      <mat-icon matIconPrefix fontSet="al" [fontIcon]="showOtherHomes() ? 'al-ico-success' : ''" data-id="OtherHomesCheckbox"></mat-icon>
+      <span>Users' Home projects</span>
+    </button>
+  }
   @if (statusOptions()?.length>0) {
   <button mat-menu-item [matMenuTriggerFor]="statusSubMenu" >
     <mat-icon matIconPrefix fontSet="al"
@@ -35,7 +41,7 @@
   <mat-menu #subMenu="matMenu" class="table-card-filter-menu light-theme"  (close)="closeMenu()">
     <form class="filter-form">
       <mat-form-field appearance="fill"  smClickStopPropagation class="tags-menu-input w-100 no-bottom">
-        <input matInput data-id="tagSearchInputField" (input)="setSearchTerm($event)" name="filter" [(ngModel)]="searchTerm" autocomplete="off">
+        <input matInput data-id="tagSearchInputField" (input)="setSearchTerm($any($event))" name="filter" [(ngModel)]="searchTerm" autocomplete="off">
         @if (searchTerm) {
           <button matSuffix mat-icon-button (click)="clearSearch()" data-id="TagsearchIcon">
             <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
@@ -66,12 +72,12 @@
                         (searchValueChanged)="usersSearchValueChanged($event)"
                         [column]="usersColumn"
                         [options]="usersOptions() | filter: usersSearchTerm():'label'"
-                        [afterPinned]="currentUserAfterPinned()"
-                        [value]="usersFilters()"
+[value]="usersFilters()"
                         class="hidden"></sm-table-filter-sort>
     <mat-menu #statusSubMenu="matMenu">
     @for (option of statusOptions(); track option.label) {
       <sm-menu-item
+        data-id="statusFilterOption"
         [itemLabel]="option.label"
         [checked]="statusFilters()?.includes(option.value)" [selectable]="true" [itemValue]="option.value"
         (itemClicked)="emitStatusFilterChangedCheckBox($event)"
@@ -80,11 +86,14 @@
   </mat-menu>
   <hr/>
   <button mat-menu-item
-    [disabled]="!(showOnlyUserWork() ||  (tagsFilters()?.length > 0) || (usersFilters()?.length > 0) || (statusFilters()?.length>0))"
+    [disabled]="!filtersActive()"
     smClickStopPropagation
     class="user-filter-button"
     (click)="clearAll()"
   >
-    <div class="lbl" data-id="clearAllFilter">Clear all</div>
+    <!-- Spacer, so the label sits in the same column as the rows above rather
+         than at the panel edge. -->
+    <mat-icon matIconPrefix fontSet="al" fontIcon="al-ico-success" class="invisible" aria-hidden="true"></mat-icon>
+    <div data-id="clearAllFilter">Clear all</div>
   </button>
 </mat-menu>

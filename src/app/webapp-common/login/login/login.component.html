@@ -6,10 +6,10 @@
           [ngSrc]="showBackground() ? environment().branding.logo : environment().branding.logo.replace('-white', '')"
           [priority]="true" width="130" height="42" class="logo" alt="Logo">
         @if (isInvite || showSimpleLogin()) {
-          <div class="login-title">{{ loginTitle() }}</div>
+          <div class="login-title" data-id="loginTitle">{{ loginTitle() }}</div>
         }
         @if (notice()) {
-          <div class="login-notice">{{ notice() }}</div>
+          <div class="login-notice" data-id="loginNotice">{{ notice() }}</div>
         }
         @if (!loginMode()) {
           <div class="circle"></div>
@@ -22,6 +22,7 @@
                 <input matInput
                        formControlName="name"
                        [matAutocomplete]="auto"
+                       data-id="nameInput"
                 >
               </mat-form-field>
             </div>
@@ -33,17 +34,18 @@
                 <input matInput
                        type="password"
                        formControlName="password"
+                       data-id="passwordInput"
                 >
               </mat-form-field>
             </div>
           }
           @if (loginFailed()) {
-            <div class="errors">
+            <div class="errors" data-id="loginError">
               Invalid User/Password combination
             </div>
           }
           @if (showLogin()) {
-            <button mat-flat-button (click)="login()" [disabled]="(!loginForm.valid || showSpinner())">
+            <button mat-flat-button (click)="login()" [disabled]="(!loginForm.valid || showSpinner())" data-id="loginButton">
               @if (showSpinner()) {
                 <mat-spinner class="spinner" diameter="16" color="accent"></mat-spinner>
               }
@@ -53,7 +55,7 @@
 
           <mat-autocomplete #auto="matAutocomplete">
             @for (option of filteredOptions$ | ngrxPush; track option.name) {
-              <mat-option [value]="option.name">
+              <mat-option [value]="option.name" data-id="nameOption">
                 {{ option.name }}
               </mat-option>
             }
@@ -61,9 +63,9 @@
           <ng-content></ng-content>
           @if (touLink() && !hideTou()) {
             <div class="terms-of-use">
-              <div class="mb-1">ClearML server is freely provided according to its <a class="link" [href]="touLink()" target="_blank">License</a>.</div>
+              <div class="mb-1">{{ environment().brandName }} server is freely provided according to its <a class="link" [href]="touLink()" target="_blank" data-id="licenseLink">License</a>.</div>
               <div class="mb-1">The security, configuration, and maintenance of this instance are the responsibility of the deploying organization.</div>
-              <div>For commercial support and enterprise features <a class="link" href="https://clear.ml/contact-us" target="_blank">Contact ClearML</a>.</div>
+              <div>For commercial support and enterprise features <a class="link" href="https://clear.ml/contact-us" target="_blank" data-id="contactLink">Contact {{ environment().brandName }}</a>.</div>
             </div>
           }
         </form>
@@ -92,13 +94,13 @@
   @if (showGitHub()) {
     <div class="marketing-content-bottom">
       <ntkme-github-button user="clearml" repo="clearml" size="large" [count]="true"></ntkme-github-button>
-      <div class="github-text mb-3">If you ❤️ ClearML, ⭐ us on <a class="link" href="https://github.com/clearml/clearml">GitHub</a></div>
+      <div class="github-text mb-3">If you ❤️ {{ environment().brandName }}, ⭐ us on <a class="link" href="https://github.com/clearml/clearml" data-id="githubLink">GitHub</a></div>
       <div class="community-links">
-        <a class="link" target="_blank" [href]="environment().slackLink">
+        <a class="link" target="_blank" [href]="environment().slackLink" data-id="slackLink">
           <i class="al-icon sm al-ico-slack"></i>
           <span class="text">Join our Community on Slack</span>
         </a>
-        <a class="link" [href]="'mailto:' + environment().supportEmail" target="_blank">
+        <a class="link" [href]="'mailto:' + environment().supportEmail" target="_blank" data-id="contactUsLink">
           <i class="al-icon sm al-ico-email"></i>
           <span class="text">Contact Us</span>
         </a>

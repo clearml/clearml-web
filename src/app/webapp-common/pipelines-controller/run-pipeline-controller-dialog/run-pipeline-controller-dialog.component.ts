@@ -1,16 +1,16 @@
-import {Component, OnDestroy, inject, computed, effect, untracked, signal, ChangeDetectionStrategy} from '@angular/core';
+import {Component, OnDestroy, inject, computed, effect, untracked, signal} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogActions, MatDialogClose, MatDialogRef} from '@angular/material/dialog';
 import {MatButton} from '@angular/material/button';
 import {MatFormField} from '@angular/material/form-field';
 import {Store} from '@ngrx/store';
-import {FormBuilder, FormControl, FormArray, Validators, ValidatorFn, AbstractControl, ValidationErrors, ReactiveFormsModule} from '@angular/forms';
+import {FormBuilder, FormControl, FormArray, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors, ReactiveFormsModule} from '@angular/forms';
 import {
   PaginatedEntitySelectorComponent
 } from '../../shared/components/paginated-entity-selector/paginated-entity-selector.component';
 import {selectTablesFilterProjectsOptions} from '../../core/reducers/projects.reducer';
 import {getTablesFilterProjectsOptions} from '../../core/actions/projects.actions';
 import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
-import {debounceTime, distinctUntilChanged, startWith, switchMap, tap} from 'rxjs/operators';
+import {catchError, debounceTime, distinctUntilChanged, startWith, switchMap, tap} from 'rxjs/operators';
 import {combineLatest, of} from 'rxjs';
 
 // Actions & Selectors
@@ -35,7 +35,7 @@ import {DialogTemplateComponent} from '@common/shared/ui-components/overlay/dial
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {SearchTextDirective} from '@common/shared/ui-components/directives/searchText.directive';
 import {ApiPipelinesService} from '~/business-logic/api-services/pipelines.service';
-import {MatIcon} from "@angular/material/icon";
+import {MatIcon} from '@angular/material/icon';
 
 
 export interface RunPipelineResult {
@@ -53,6 +53,17 @@ export interface RunPipelineResult {
 // PEP 440 version pattern (converted from backend regex, case-insensitive)
 const pipelineVersionPattern = /^\s*v?(?:(?:[0-9]+!)?[0-9]+(?:\.[0-9]+)*(?:[-_.]?(?:a|b|c|rc|alpha|beta|pre|preview)[-_.]?[0-9]*)?(?:(?:-[0-9]+)|(?:[-_.]?(?:post|rev|r)[-_.]?[0-9]*))?(?:[-_.]?dev[-_.]?[0-9]*)?)(?:\+[a-z0-9]+(?:[-_.][a-z0-9]+)*)?\s*$/i;
 
+// A caller can hand us a table row rather than the full task, and a row only carries the
+// hyperparams the table has columns for: an added parameter column is requested as
+// `hyperparams.Args.<name>.value` (createParamColumn -> encodeHyperParameter), so the Args slice
+// holds bare values - no `name`, no `type` - and is missing every other parameter. Building the
+// params form from that sends nameless args and drops the rest, and the run keeps its original
+// values. A complete hyperparams payload always names its params, so use that as the test.
+const hasCompleteArgs = (task?: {hyperparams?: {Args?: Record<string, {name?: string}>}} | null): boolean => {
+  const params = Object.values(task?.hyperparams?.Args ?? {});
+  return params.length > 0 && params.every(param => !!param?.name);
+};
+
 const queueValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const value = control.value;
 
@@ -67,11 +78,11 @@ const queueValidator: ValidatorFn = (control: AbstractControl): ValidationErrors
   return null;
 };
 
+
 @Component({
   selector: 'sm-run-pipeline-controller-dialog',
   templateUrl: './run-pipeline-controller-dialog.component.html',
   styleUrls: ['./run-pipeline-controller-dialog.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
     MatFormField,
@@ -116,6 +127,10 @@ export class RunPipelineControllerDialogComponent implements OnDestroy {
 
   // Warning signal: set when check_new_run returns an existing pipeline
   existingPipelineWarning = signal<string | null>(null);
+
+  // Id of the task the params form was built from, so a re-run of the sync effect
+  // (e.g. when the queues list resolves) doesn't discard the user's edits
+  private paramsBuiltForTaskId: string | null = null;
 
   // Signal for Queue Input Value (to drive filtering)
   private queueInputValue = toSignal(
@@ -168,25 +183,29 @@ export class RunPipelineControllerDialogComponent implements OnDestroy {
         this.form.controls.pipelineVersion.updateValueAndValidity();
       });
 
-    // Debounced check_new_run when pipelineName or project changes
+    // Debounced check_new_run when pipelineName, project or the create-new toggle changes
     combineLatest([
       this.form.controls.pipelineName.valueChanges.pipe(startWith(this.form.controls.pipelineName.value)),
       this.form.controls.project.valueChanges.pipe(startWith(this.form.controls.project.value)),
+      this.form.controls.createNewPipeline.valueChanges.pipe(startWith(this.form.controls.createNewPipeline.value)),
     ]).pipe(
       takeUntilDestroyed(),
       debounceTime(400),
-      distinctUntilChanged((a, b) => a[0] === b[0] && a[1] === b[1]),
+      distinctUntilChanged((a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2]),
       tap(() => this.existingPipelineWarning.set(null)),
-      switchMap(([pipelineName, projectName]) => {
+      switchMap(([pipelineName, projectName, createNew]) => {
         const taskId = this.baseController()?.id;
-        if (!this.form.controls.createNewPipeline.value || !taskId || !projectName || !pipelineName) {
+        if (!createNew || !taskId || !projectName || !pipelineName) {
           return of(null);
         }
         return this.pipelineApi.pipelinesCheckNewRun({
           task: taskId,
           new_project_name: projectName,
           new_pipeline_name: pipelineName
-        });
+        }).pipe(
+          // a failed check must not end the outer stream, or the warning stops updating for this dialog
+          catchError(() => of(null))
+        );
       }),
     ).subscribe(res => {
       if (res?.existing_project) {
@@ -202,7 +221,12 @@ export class RunPipelineControllerDialogComponent implements OnDestroy {
       // Ensure we don't create loops, though populating form is a side effect
       if (task) {
         // 1. Build Dynamic Params (only if task changes)
-        untracked(() => this.rebuildParamsForm(task));
+        untracked(() => {
+          if (this.paramsBuiltForTaskId !== task.id) {
+            this.paramsBuiltForTaskId = task.id;
+            this.rebuildParamsForm(task);
+          }
+        });
 
         // 2. Set default project from the task's parent project
         if (this.form.controls.project.value === null && task.project?.name) {
@@ -221,9 +245,10 @@ export class RunPipelineControllerDialogComponent implements OnDestroy {
         if (queues?.length > 0) {
           const preSelectedQueue = queues.find(q => task.execution?.queue?.id === q?.id);
           if (preSelectedQueue) {
-            // Check if different to avoid cycle
+            // Never overwrite a queue the user picked - the queues list is rebuilt into new
+            // objects on every fetch, so an identity check alone wouldn't hold
             untracked(() => {
-              if (this.form.controls.queue.value !== preSelectedQueue) {
+              if (!this.form.controls.queue.dirty && this.form.controls.queue.value !== preSelectedQueue) {
                 this.form.controls.queue.setValue(preSelectedQueue);
               }
             });
@@ -236,7 +261,7 @@ export class RunPipelineControllerDialogComponent implements OnDestroy {
   private loadInitialData() {
     this.store.dispatch(getQueuesForEnqueue());
 
-    if (this.data?.task?.hyperparams?.Args) {
+    if (hasCompleteArgs(this.data?.task)) {
       this.store.dispatch(setControllerForStartPipelineDialog({task: this.data.task}));
     } else {
       this.store.dispatch(getControllerForStartPipelineDialog({task: this.data.task?.id, project: this.data.project}));
@@ -249,6 +274,10 @@ export class RunPipelineControllerDialogComponent implements OnDestroy {
     return this.form.controls.params as FormArray;
   }
 
+  protected get paramsGroups(): FormGroup[] {
+    return this.paramsArray.controls as FormGroup[];
+  }
+
   private rebuildParamsForm(task: IExperimentInfo) {
     this.paramsArray.clear();
     const args = task?.hyperparams?.Args;
@@ -257,7 +286,9 @@ export class RunPipelineControllerDialogComponent implements OnDestroy {
       return;
     }
 
-    const sortedArgs = Object.values(args).filter((param: any) => !param?.name?.startsWith('_'));
+    // A nameless param can't be addressed by pipelines.start_pipeline, so it would be a row the
+    // user can edit with no effect on the run
+    const sortedArgs = Object.values(args).filter((param: any) => param?.name && !param.name.startsWith('_'));
 
     sortedArgs.forEach(param => {
       const validators = [];
@@ -287,6 +318,8 @@ export class RunPipelineControllerDialogComponent implements OnDestroy {
 
   clearQueue() {
     this.form.controls.queue.setValue(null);
+    // setValue doesn't mark dirty - do it explicitly so a queues reload won't restore the default
+    this.form.controls.queue.markAsDirty();
   }
 
   // --- Actions ---

@@ -54,7 +54,7 @@ export class ColorHashService {
         // alpha one if is a migration script that can be removed after a while... (11/12/2024)
         const alphaOne = Object.keys(preferenceColors).some(key => preferenceColors[key][3] === 1);
         if (alphaOne) {
-          const migratedPreferenceColors = {};
+          const migratedPreferenceColors: ColorPreference = {};
           Object.keys(preferenceColors).forEach(key => {
             migratedPreferenceColors[key] = [...preferenceColors[key]];
             if (preferenceColors[key][3] === 1) {
@@ -112,7 +112,7 @@ export class ColorHashService {
 
   private batchUpdateColorCache(colors: ColorPreference) {
     const newColorCache = {...this._colorCache.getValue(), ...colors};
-    const filteredCache = {};
+    const filteredCache: ColorCache = {};
     Object.keys(newColorCache).forEach(color => {
       const regex = new RegExp(DOT_PLACEHOLDER, 'g');
       const cleanKey = color.replace(regex, '.');

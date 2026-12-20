@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, forwardRef, input, output, signal} from '@angular/core';
+import {Component, computed, effect, forwardRef, input, output, signal} from '@angular/core';
 import {
   ControlValueAccessor,
   FormControl,
@@ -25,13 +25,14 @@ export interface baseEntity {
   id?: string;
   name?: string;
   disabled?: boolean;
+  /** A project that is a user's Home (DAG-20977), shown with its icon. */
+  home?: boolean;
 }
 
 @Component({
     selector: 'sm-paginated-entity-selector',
     templateUrl: './paginated-entity-selector.component.html',
     styleUrls: ['./paginated-entity-selector.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     providers: [
         {
             provide: NG_VALUE_ACCESSOR,
@@ -58,6 +59,11 @@ export interface baseEntity {
 })
 export class PaginatedEntitySelectorComponent implements ControlValueAccessor, Validator {
   protected control = new FormControl<string>(null);
+  /**
+   * The control's disabled state, mirrored as a signal: the template hides the clear/search suffixes
+   * while disabled, and `setDisabledState` can land after the first render of this OnPush view.
+   */
+  protected disabled = signal(false);
   protected noMoreOptions = signal(false);
   protected error: string = null;
   private previousLength: number;
@@ -76,8 +82,8 @@ export class PaginatedEntitySelectorComponent implements ControlValueAccessor, V
   loadMore = output<string>();
   createNewSelected = output<string>();
   protected onTouched: () => void;
-  private onChange: (value) => void;
-  protected onValidation: (value) => void;
+  private onChange: (value: string) => void;
+  protected onValidation: (value: string) => void;
   protected state = computed(() => ({
     data: this.data(),
     loading: signal(false),
@@ -121,18 +127,18 @@ export class PaginatedEntitySelectorComponent implements ControlValueAccessor, V
 
   displayFn(item: string | baseEntity): string {
     if (this.displayField() !== 'name') {
-      return this.data()?.find(i => i.name === item)?.[this.displayField()] ?? item;
+      return (this.data()?.find(i => i.name === item) as Record<string, string>)?.[this.displayField()] ?? (item as string);
     }
     return typeof item === 'string' ? item : item?.name;
   }
 
   getEntitiesFn(value: string) {
-    setTimeout(() => this.state().loading.set(true)); //skip immediate data = [] => loading=false
+    this.state().loading.set(true); //skip immediate data = [] => loading=false
     this.getEntities.emit(value);
   }
 
   loadMoreEntities(value: string) {
-    setTimeout(() => this.state().loading.set(true)); //skip immediate data = [] => loading=false
+    this.state().loading.set(true); //skip immediate data = [] => loading=false
     this.loadMore.emit(value);
   }
 
@@ -154,6 +160,7 @@ export class PaginatedEntitySelectorComponent implements ControlValueAccessor, V
     } else {
       this.control.enable();
     }
+    this.disabled.set(this.control.disabled);
   }
 
   validate(/*control: AbstractControl*/): ValidationErrors | null {
@@ -184,7 +191,7 @@ export class PaginatedEntitySelectorComponent implements ControlValueAccessor, V
     return null;
   }
 
-  registerOnValidatorChange(fn) {
+  registerOnValidatorChange(fn: (value: string) => void) {
     this.onValidation = fn
   }
 }

@@ -2,12 +2,16 @@
 @if (!minimized) {
   <mat-sidenav-container>
     <mat-sidenav mode="side" opened>
-      <mat-nav-list>
+      <mat-nav-list smNavListArrowKeyNav>
         @for (link of links; track link) {
           <a mat-list-item
              class="side-link"
+             data-id="executionSectionLink"
              [class.selected]="link === currentLink"
+             role="button"
+             tabindex="0"
              (click)="showSection(link)"
+             (keydown.enter)="showSection(link)"
           >{{ link | uppercase }}</a>
         }
       </mat-nav-list>
@@ -21,7 +25,7 @@
 }
 
 <ng-template #content>
-  @if (formData) {
+  @if (formData()) {
     <div class="sidenav-content" [class.maximized]="!minimized">
       @if (minimized || currentLink === 'details') {
         <sm-editable-section #sourceSection
@@ -37,7 +41,7 @@
             #sourceCode
             class="form-section"
             [editable]="(editable() && !isInDev()) && sourceSection.inEditMode()"
-            [ngModel]="formData.source"
+            [ngModel]="formData().source"
           ></sm-experiment-execution-source-code>
         </sm-editable-section>
       }
@@ -46,7 +50,7 @@
                              class="grow"
                              [saving]="saving()"
                              [editable]="editable() && !showExtraDataSpinner()"
-                             [hideEditButton]="!!formData.diff"
+                             [hideEditButton]="!!formData().diff"
                              [disableInEditMode]="true"
                              (cancelClicked)="cancelFormChange()"
                              (activateEditClicked)="activateEditChanged('diff'); editDiff()">
@@ -56,17 +60,17 @@
           <sm-scroll-textarea
             class="form-section"
             [isInDev]="isInDev()"
-            [formData]="formData.diff"
+            [formData]="formData().diff"
             [showSpinner]="showExtraDataSpinner()"
           >
-            @if (formData.diff && editable() && !showExtraDataSpinner()) {
+            @if (formData().diff && editable() && !showExtraDataSpinner()) {
               <button
                 extra-buttons mat-stroked-button class="flex-1"
                 (click)="diffSection.editModeChanged(true)"
                 data-id="edit uncommitted changes"
               >EDIT</button>
             }
-            @if (formData.diff && editable() && !showExtraDataSpinner()) {
+            @if (formData().diff && editable() && !showExtraDataSpinner()) {
               <button
                 extra-buttons mat-stroked-button
                 (click)="discardDiff()"
@@ -83,7 +87,7 @@
                              [editable]="editable()"
                              [disableInEditMode]="true"
                              [disableSave]="false"
-                             [hideEditButton]="formData?.requirements?.pip?.trim()?.length>0"
+                             [hideEditButton]="formData()?.requirements?.pip?.trim()?.length>0"
                              (cancelClicked)="cancelFormChange()"
                              (activateEditClicked)="activateEditChanged('source'); editInstallPackages()">
           @if (editable() && !showExtraDataSpinner()) {
@@ -93,26 +97,27 @@
               smTooltip="Reset python packages"
               data-id="Reset Python Packages"
             >
-              RESET {{ requirementsOptions?.length > 1 ? ' ALL' : '' }}
+              RESET {{ requirementsOptions()?.length > 1 ? ' ALL' : '' }}
             </button>
           }
           <div class="requirements-header">
             @if (minimized) {
               <sm-section-header label="PYTHON PACKAGES"></sm-section-header>
             }
-            @if (requirementsOptions?.length > 1) {
+            @if (requirementsOptions()?.length > 1) {
               <mat-form-field
                 appearance="outline"
                 class="no-bottom requirements-selector"
               >
                 <mat-select
-                  [ngModel]="selectedRequirement"
+                  [ngModel]="selectedRequirement()"
                   (ngModelChange)="requirementChanged($event)"
                   name="selectedRequirement"
                   panelClass="light-theme"
+                  data-id="requirementSelector"
                 >
-                  @for (req of requirementsOptions; track req) {
-                    <mat-option [value]="req.value">{{ req.label }}</mat-option>
+                  @for (req of requirementsOptions(); track req) {
+                    <mat-option [value]="req.value" data-id="requirementOption">{{ req.label }}</mat-option>
                   }
                 </mat-select>
               </mat-form-field>
@@ -120,10 +125,10 @@
           </div>
           <sm-scroll-textarea
             class="form-section"
-            [emptyMessage]="formData.requirements?.[selectedRequirement] === '' ? 'No packages will be installed' : 'Packages will be installed from repository requirements.txt'"
+            [emptyMessage]="$any(formData().requirements)?.[selectedRequirement()] === '' ? 'No packages will be installed' : 'Packages will be installed from repository requirements.txt'"
             [isInDev]="isInDev()"
-            [formData]="formData.requirements?.[selectedRequirement]">
-            @if (editableRequirements && formData?.requirements?.pip && editable() && !showExtraDataSpinner()) {
+            [formData]="$any(formData().requirements)?.[selectedRequirement()]">
+            @if (editableRequirements() && formData()?.requirements?.pip && editable() && !showExtraDataSpinner()) {
               <button extra-buttons mat-stroked-button
                       class="flex-1"
                       (click)="requirementsSection.editModeChanged(true)"
@@ -145,21 +150,21 @@
           <sm-section-header label="CONTAINER"></sm-section-header>
           <sm-labeled-row label="IMAGE">
             @if (!((editable() && !isInDev()) && containerSection.inEditMode())) {
-              <div>{{ formData.container?.image }}</div>
+              <div data-id="containerImageValue">{{ formData().container?.image }}</div>
             }
             @if ((editable() && !isInDev()) && containerSection.inEditMode()) {
               <mat-form-field appearance="outline" class="w-100 no-bottom">
-                <input #containerImage matInput [ngModel]="formData.container?.image" name="image" data-id="imageFieldId">
+                <input #containerImage matInput [ngModel]="formData().container?.image" name="image" data-id="imageFieldId">
               </mat-form-field>
             }
           </sm-labeled-row>
           <sm-labeled-row label="ARGUMENTS"  [labelClass]="'this-is-myclass'">
             @if (!((editable() && !isInDev()) && containerSection.inEditMode())) {
-              <div>{{ formData.container?.arguments | hideRedactedArguments: (redactedArguments$| ngrxPush) }}</div>
+              <div data-id="containerArgumentsValue">{{ formData().container?.arguments | hideRedactedArguments: (redactedArguments$| ngrxPush) }}</div>
             }
             @if ((editable() && !isInDev()) && containerSection.inEditMode()) {
               <mat-form-field appearance="outline" class="w-100 no-bottom">
-                <input #containerArguments matInput [ngModel]="formData.container?.arguments" name="image" data-id="argumentsFieldId">
+                <input #containerArguments matInput [ngModel]="formData().container?.arguments" name="image" data-id="argumentsFieldId">
               </mat-form-field>
             }
           </sm-labeled-row>
@@ -170,7 +175,7 @@
                              class="grow setup-shell-script"
                              [class.maximised]="!minimized"
                              [saving]="saving()"
-                             [editable]="editable() && (!(formData?.container?.setup_shell_script) || containerSetupShellSection.inEditMode())"
+                             [editable]="editable() && (!(formData()?.container?.setup_shell_script) || containerSetupShellSection.inEditMode())"
                              [disableInEditMode]="true"
                              [disableSave]="false"
                              (cancelClicked)="cancelFormChange()"
@@ -180,16 +185,18 @@
             class="form-section"
             [editable]="editable() && containerSetupShellSection.inEditMode()"
             [isInDev]="isInDev()"
-            [formData]="formData?.container?.setup_shell_script">
-            @if (formData?.container?.setup_shell_script && editable() && !showExtraDataSpinner()) {
+            [formData]="formData()?.container?.setup_shell_script">
+            @if (formData()?.container?.setup_shell_script && editable() && !showExtraDataSpinner()) {
               <button extra-buttons
                       mat-stroked-button
+                      data-id="editSetupShellScriptButton"
                       (click)="containerSetupShellSection.editModeChanged(true)">EDIT
               </button>
             }
-            @if (formData.container?.setup_shell_script && editable() && !showExtraDataSpinner()) {
+            @if (formData().container?.setup_shell_script && editable() && !showExtraDataSpinner()) {
               <button extra-buttons
                       mat-stroked-button
+                      data-id="clearSetupShellScriptButton"
                       (click)="clearSetupShellScript()">
                 CLEAR
               </button>
@@ -208,22 +215,42 @@
           <sm-section-header label="OUTPUT"></sm-section-header>
           <sm-labeled-row label="DESTINATION">
             @if (!((editable() && !isInDev()) && outputSection.inEditMode())) {
-              <div>{{ formData.output?.destination }}</div>
+              <div class="d-flex align-items-center" data-id="outputDestinationValue">
+                {{ formData().output?.destination }}
+                @if (formData().output?.destination && !isOutputDestinationValid()) {
+                  <mat-icon
+                    fontSet="al" fontIcon="al-ico-alert-outline" class="destination-warning-icon ms-2"
+                    smTooltip="This is not a valid URL - files saved here won't be downloadable"
+                    tooltipType="validation"
+                    data-id="outputDestinationWarningIcon"
+                  ></mat-icon>
+                }
+              </div>
             }
             @if (editable() && outputSection.inEditMode()) {
               <mat-form-field appearance="outline" class="w-100 no-bottom">
-                <input #outputDestination matInput [ngModel]="formData.output?.destination" name="output_destination" data-id="destinationFieldId">
+                <input #outputDestination matInput [ngModel]="formData().output?.destination" name="output_destination" data-id="destinationFieldId"
+                       placeholder="e.g. s3://bucket, gs://bucket, azure://container"
+                       (ngModelChange)="outputDestinationChanged($event)">
+                @if (outputDestinationDraft() && !isOutputDestinationValid()) {
+                  <mat-icon
+                    matSuffix fontSet="al" fontIcon="al-ico-alert-outline" class="destination-warning-icon"
+                    smTooltip="This is not a valid URL - files saved here won't be downloadable"
+                    tooltipType="validation"
+                    data-id="outputDestinationWarningIcon"
+                  ></mat-icon>
+                }
               </mat-form-field>
             }
           </sm-labeled-row>
           <!--      Can we remove this non existing input?-->
           <sm-labeled-row label="LOG LEVEL" >
             @if (!((editable() && !isInDev()) && outputSection.inEditMode())) {
-              <div>{{ formData.output?.logLevel }}</div>
+              <div data-id="logLevelValue">{{ formData().output?.logLevel }}</div>
             }
             @if (editable() && outputSection.inEditMode()) {
               <mat-form-field appearance="outline" class="w-100 no-bottom">
-                <input #outputLogLevel matInput [disabled]="true" [ngModel]="formData.output?.logLevel" name="output_destination" data-id="logLevelFieldId">
+                <input #outputLogLevel matInput [disabled]="true" [ngModel]="formData().output?.logLevel" name="output_destination" data-id="logLevelFieldId">
               </mat-form-field>
             }
           </sm-labeled-row>

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, inject, signal} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, effect, inject, input, signal} from '@angular/core';
 import {CredentialsSettingsActions} from '~/features/settings/settings.actions';
 import {Store} from '@ngrx/store';
 import {Actions, ofType} from '@ngrx/effects';
@@ -15,12 +15,13 @@ import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
 import {MatProgressSpinner} from '@angular/material/progress-spinner';
 import {take} from 'rxjs/operators';
+import {ActivatedRoute} from '@angular/router';
+import {ConfigurationService} from '@common/shared/services/configuration.service';
 
 @Component({
     selector: 'sm-storage-credentials',
     templateUrl: './storage-credentials.component.html',
     styleUrl: './storage-credentials.component.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatFormFieldModule,
         MatCheckboxModule,
@@ -42,6 +43,10 @@ export class StorageCredentialsComponent {
   private actions$ = inject(Actions);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
+  private route = inject(ActivatedRoute);
+  protected config = inject(ConfigurationService);
+  scope = input<'tenant' | 'user'>(undefined);
+  protected resolvedScope = computed(() => this.scope() ?? this.route.snapshot.data['scope'] ?? 'user');
   protected credentials = this.store.selectSignal(selectCredentials);
   protected selectedStorage = signal<'google' | 'azure' | 'aws'>(null);
   protected saving = signal(false);
@@ -53,7 +58,7 @@ export class StorageCredentialsComponent {
       secret: '',
       region: '',
       token: '',
-      use_credentials_chain: true,
+      use_credentials_chain: false,
       buckets: this.fb.array([])
     }),
     google: this.fb.group({
@@ -67,7 +72,9 @@ export class StorageCredentialsComponent {
   });
 
   constructor() {
-    this.store.dispatch(CredentialsSettingsActions.getCredentials());
+    effect(() => {
+      this.store.dispatch(CredentialsSettingsActions.getCredentials({scope: this.resolvedScope()}));
+    });
 
     effect(() => {
       if (this.credentials()) {
@@ -77,23 +84,27 @@ export class StorageCredentialsComponent {
   }
 
   private patchForm() {
-    this.storageForm.patchValue(this.credentials());
+    const creds = this.credentials();
+    if (!creds) {
+      return;
+    }
+    this.storageForm.patchValue(creds);
     this.awsBuckets.clear({emitEvent: false});
-    this.credentials().aws.buckets.forEach(bucket => {
-      this.awsBuckets.push(this.createAwsBucket(bucket));
+    creds.aws.buckets.forEach(bucket => {
+      this.awsBuckets.push(this.createAwsBucket(bucket as unknown as Record<string, unknown>));
     });
     this.googleBuckets.clear({emitEvent: false});
-    this.credentials().google.buckets.forEach(bucket => {
-      this.googleBuckets.push(this.createGoogleBucket(bucket));
+    creds.google.buckets.forEach(bucket => {
+      this.googleBuckets.push(this.createGoogleBucket(bucket as unknown as Record<string, unknown>));
     });
     this.azureContainers.clear({emitEvent: false});
-    this.credentials().azure.containers.forEach(bucket => {
-      this.azureContainers.push(this.createAzureContainer(bucket));
+    creds.azure.containers.forEach(bucket => {
+      this.azureContainers.push(this.createAzureContainer(bucket as unknown as Record<string, unknown>));
     });
     this.cdr.markForCheck();
   }
 
-  createAwsBucket(data): FormGroup {
+  createAwsBucket(data: Record<string, unknown>): FormGroup {
     return this.fb.group({
       bucket: data.bucket,
       // subdir: data.subdir,
@@ -110,7 +121,7 @@ export class StorageCredentialsComponent {
     });
   }
 
-  createGoogleBucket(data): FormGroup {
+  createGoogleBucket(data: Record<string, unknown>): FormGroup {
     return this.fb.group({
       project: data.project,
       bucket: data.bucket,
@@ -119,7 +130,7 @@ export class StorageCredentialsComponent {
     });
   }
 
-  createAzureContainer(data): FormGroup {
+  createAzureContainer(data: Record<string, unknown>): FormGroup {
     return this.fb.group({
       account_name: data.account_name,
       account_key: data.account_key,
@@ -140,7 +151,7 @@ export class StorageCredentialsComponent {
   }
 
   onSubmit(): void {
-    this.store.dispatch(CredentialsSettingsActions.updateCredentials({credentials: this.storageForm.value}));
+    this.store.dispatch(CredentialsSettingsActions.updateCredentials({credentials: this.storageForm.value, scope: this.resolvedScope()}));
   }
 
   save() {
@@ -156,7 +167,7 @@ export class StorageCredentialsComponent {
         this.saved.set(false);
       }, 1000);
     });
-    this.store.dispatch(CredentialsSettingsActions.updateCredentials({credentials: this.storageForm.value}));
+    this.store.dispatch(CredentialsSettingsActions.updateCredentials({credentials: this.storageForm.value, scope: this.resolvedScope()}));
   }
 
   cancelChanges() {

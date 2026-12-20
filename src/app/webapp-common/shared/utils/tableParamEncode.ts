@@ -1,11 +1,4 @@
-import {
-  ColHeaderFilterTypeEnum,
-  ColHeaderTypeEnum,
-  ISmCol,
-  TABLE_SORT_ORDER
-} from '../ui-components/data/table/table.consts';
-import {FilterMetadata} from 'primeng/api';
-import {SortMeta} from 'primeng/api';
+import {ColHeaderFilterTypeEnum, ColHeaderTypeEnum, ISmCol, TABLE_SORT_ORDER, FilterMetadata, SortMeta} from '../ui-components/data/table/table.consts';
 import {hasValue} from './helpers.util';
 import {MetricValueType} from '@common/experiments-compare/experiments-compare.constants';
 import {sortCol} from '@common/shared/utils/sortCol';
@@ -98,17 +91,17 @@ export const decodeFilter = (filters: string): TableFilter[] => {
   });
 };
 
-export const uniqueFilterValueAndExcluded = (arr1 = [], arr2 = []) => Array.from(new Set(arr1.concat((arr2).map(key => key ? key.replace(/^__\$not/, '') : key))));
+export const uniqueFilterValueAndExcluded = (arr1: string[] = [], arr2: string[] = []) => Array.from(new Set(arr1.concat((arr2).map(key => key ? key.replace(/^__\$not/, '') : key))));
 
-export const encodeMetric = (name) => encodeURIComponent(name).replaceAll('.', '%2E');
+export const encodeMetric = (name: string) => encodeURIComponent(name).replaceAll('.', '%2E');
 
-export const encodeColumns = (mainCols: ISmCol[] | any, hiddenCols = {}, metricsCols = [], colsOrder = []): string[] => {
+export const encodeColumns = (mainCols: ISmCol[] | any, hiddenCols: Record<string, boolean> = {}, metricsCols: ISmCol[] = [], colsOrder: string[] = []): string[] => {
   colsOrder = colsOrder.filter(col => !hiddenCols[col]);
   return mainCols
-    .filter(col => !hiddenCols[col.id])
+    .filter((col: ISmCol) => !hiddenCols[col.id])
     .concat(metricsCols ? metricsCols : [])
-    .sort((a, b) => sortCol(a.id, b.id, colsOrder))
-    .map((col) => {
+    .sort((a: ISmCol, b: ISmCol) => sortCol(a.id, b.id, colsOrder))
+    .map((col: ISmCol) => {
       if (col.metric_hash) {
         return `m.${col.metric_hash}.${col.variant_hash}.${col.valueType}.${encodeMetric(col.metricName)}.${encodeMetric(col.variantName)}`;
       }
@@ -187,12 +180,12 @@ export const createMetricColumn = (column: MetricColumn, projectId: string): ISm
   variantName: column.variant
 });
 
-export const createCompareMetricColumn = (column: MetricVariantResult, hideList = []): Partial<ISmCol> => ({
+export const createCompareMetricColumn = (column: MetricVariantResult, hideList: string[] = []): Partial<ISmCol> => ({
   id: `last_metrics.${column.metric_hash}.${column.variant_hash}.value`,
   hidden: hideList.includes(`${column.metric} - ${column.variant}`)
 });
 
-export const createMetadataCol = (key, projectId): ISmCol => ({
+export const createMetadataCol = (key: string, projectId: string): ISmCol => ({
   id: `metadata.${key}.value`,
   getter: `metadata.${key}.value`,
   key,
@@ -206,11 +199,11 @@ export const createMetadataCol = (key, projectId): ISmCol => ({
 });
 
 
-export const createFiltersFromStore = (_tableFilters: Record<string, FilterMetadata>, removeEmptyValues = true) => {
+export const createFiltersFromStore = (_tableFilters: Record<string, FilterMetadata>, removeEmptyValues = true): Record<string, any> | any[] => {
   if (!_tableFilters) {
     return [];
   }
-  return Object.keys(_tableFilters).reduce((returnTableFilters, currentFilterName) => {
+  return Object.keys(_tableFilters).reduce<Record<string, any>>((returnTableFilters, currentFilterName) => {
     const value = _tableFilters?.[currentFilterName]?.value;
     if (removeEmptyValues && (!hasValue(value) || value?.length === 0)) {
       return returnTableFilters;

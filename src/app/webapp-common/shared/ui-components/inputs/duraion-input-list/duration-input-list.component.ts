@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   ElementRef, EventEmitter,
   forwardRef,
@@ -75,7 +74,6 @@ export function durationInputFactory(values: (DURATION_INPUT_TYPE | DurationInpu
             multi: true
         }
     ],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         TooltipDirective,
         FormsModule,
@@ -91,7 +89,7 @@ export class DurationInputListComponent extends DurationInputBase implements OnC
     this.data.forEach( input => this.hasTimes[input.type] = true)
   }
   @Input() hasResetIcon = false;
-  @Input() durationValue;  // this value is updated by programmatic changes if( ngModelValue !== undefined && this.ngModelValue !== ngModelValue){
+  @Input() durationValue: any;  // this value is updated by programmatic changes if( ngModelValue !== undefined && this.ngModelValue !== ngModelValue){
 
   @Output() onResetIcon = new EventEmitter<null>();
   data: DurationInput[];
@@ -115,7 +113,7 @@ export class DurationInputListComponent extends DurationInputBase implements OnC
     this[input] = value;
   }
 
-  private setValues(val) {
+  private setValues(val: any) {
     if (val === null) {
       this.msToHMSMS(0);
       this.ngModelValue = 0;

@@ -1,33 +1,27 @@
-import {
-  Injectable,
-  Injector,
-  ComponentFactoryResolver,
-  EmbeddedViewRef,
-  ApplicationRef, ComponentRef
-} from '@angular/core';
+import { Injectable, Injector, EnvironmentInjector, EmbeddedViewRef, ApplicationRef, ComponentRef, createComponent, inject } from '@angular/core';
 
 @Injectable({
   providedIn: 'root'
 })
 export class DomService {
-  constructor(
-    private componentFactoryResolver: ComponentFactoryResolver,
-    private appRef: ApplicationRef,
-    private injector: Injector
-  ) { }
+  private environmentInjector = inject(EnvironmentInjector);
+  private appRef = inject(ApplicationRef);
+  private injector = inject(Injector);
+
 
   createComponentRef(component: any, extraData = {}) {
     // 1. Create a component reference from the component
-    const componentRef = this.componentFactoryResolver
-      .resolveComponentFactory(component)
-      .create(this.injector);
+    const componentRef = createComponent(component, {
+      environmentInjector: this.environmentInjector,
+      elementInjector: this.injector
+    });
 
     Object.assign(componentRef.instance, extraData);
     // 2. Attach component to the appRef so that it's inside the ng component tree
     return componentRef;
   }
 
-  attachToView(componentRef) {
+  attachToView(componentRef: ComponentRef<any>) {
     // 2. Attach component to the appRef so that it's inside the ng component tree
     this.appRef.attachView(componentRef.hostView);
 
@@ -41,9 +35,10 @@ export class DomService {
 
   appendComponentToBody(component: any, extraData = {}) {
     // 1. Create a component reference from the component
-    const componentRef = this.componentFactoryResolver
-      .resolveComponentFactory(component)
-      .create(this.injector);
+    const componentRef = createComponent(component, {
+      environmentInjector: this.environmentInjector,
+      elementInjector: this.injector
+    });
 
     Object.assign(componentRef.instance, extraData);
     // 2. Attach component to the appRef so that it's inside the ng component tree

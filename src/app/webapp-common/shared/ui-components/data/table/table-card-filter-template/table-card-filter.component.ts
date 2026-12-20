@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component, computed, input,
   signal, output, model, effect
 } from '@angular/core';
@@ -24,7 +23,6 @@ import {MatIcon} from '@angular/material/icon';
     selector: 'sm-table-card-filter',
     templateUrl: './table-card-filter.component.html',
     styleUrls: ['./table-card-filter.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatMenuModule,
         MatInputModule,
@@ -42,7 +40,7 @@ import {MatIcon} from '@angular/material/icon';
 })
 export class TableCardFilterComponent {
 
-  protected searchTerms = {};
+  protected searchTerms: Record<string, string> = {};
   protected pageNumber = signal(1);
   protected loading = signal<boolean>(false);
 
@@ -68,7 +66,7 @@ export class TableCardFilterComponent {
     return [];
   });
 
-  subFilterChanged = output<{col: ISmCol; value}>();
+  subFilterChanged = output<{col: ISmCol; value: string[]}>();
   filterChanged = output<{
         col: string;
         value: unknown;
@@ -91,14 +89,14 @@ export class TableCardFilterComponent {
     this.filterChanged.emit({col: colId, value: values, andFilter: this.andFilter()});
   }
 
-  onSubFilterChanged(col: ISmCol, val) {
+  onSubFilterChanged(col: ISmCol, val: {itemValue: string}) {
     if (val) {
       const newValues = addOrRemoveFromArray(this.subValue(), val.itemValue);
       this.subFilterChanged.emit({col, value: newValues});
     }
   }
 
-  setSearchTerm($event, col: ISmCol) {
+  setSearchTerm($event: {target: {value: string}}, col: ISmCol) {
     this.searchTerms[col.id] = $event.target.value;
     if (col.asyncFilter) {
       this.searchValueChanged.emit({value: this.searchTerms[col.id], loadMore: false, colId: col.id, async: col.asyncFilter});

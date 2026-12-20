@@ -21,7 +21,7 @@
         </div>
         <div class="param">
           <div class="key"></div>
-          <div class="value" [smTooltip]="entity()?.runtime?.ds_total_size_compressed + ' (compressed)'" smShowTooltipIfEllipsis>{{($any(entity()?.runtime?.ds_total_size_compressed) | filesize : fileSizeConfigStorage) || '-'}}<span class="comment">(compressed)</span></div>
+          <div class="value" data-id="compressedSizeValue" [smTooltip]="entity()?.runtime?.ds_total_size_compressed + ' (compressed)'" smShowTooltipIfEllipsis>{{($any(entity()?.runtime?.ds_total_size_compressed) | filesize : fileSizeConfigStorage) || '-'}}<span class="comment">(compressed)</span></div>
         </div>
         <div class="param">
           <div class="key" data-id="fileCount">File count</div>
@@ -50,7 +50,7 @@
           <div class="key" data-id="size">Size Difference</div>
           @if (entity()?.runtime?.ds_change_size) {
             <div data-id="sizeValue" class="value"
-                 [smTooltip]="$any(entity()?.runtime?.ds_change_size) | filesize: fileSizeConfigStorage"
+                 [smTooltip]="$any($any(entity()?.runtime?.ds_change_size) | filesize: fileSizeConfigStorage)"
                  smShowTooltipIfEllipsis
             >{{$any(entity()?.runtime?.ds_change_size) | filesize: fileSizeConfigStorage}}</div>
           }
@@ -64,7 +64,7 @@
           </button>
         </div>
         <div class="param continue h-auto">
-          <div class="multi-line-value">{{entity()?.comment}}</div>
+          <div class="multi-line-value" data-id="descriptionValue">{{entity()?.comment}}</div>
         </div>
       </div>
     </div>

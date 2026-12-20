@@ -5,7 +5,9 @@ import {
   currentPageLoadMoreResults,
   getCurrentPageResults,
   getEndpoints,
+  getGatewayEndpoints,
   searchClear,
+  searchSetTerm,
   searchStart
 } from '../dashboard-search/dashboard-search.actions';
 import {IRecentTask} from './common-dashboard.reducer';
@@ -15,6 +17,7 @@ import {
   selectDatasetsResults,
   selectExperimentsResults,
   selectFilteredEndpointsResults,
+  selectFilteredGatewayEndpointsResults,
   selectFilteredLoadingEndpointsResults,
   selectLoadMoreActive,
   selectModelsResults,
@@ -26,7 +29,7 @@ import {
   selectSearchPages,
   selectSearchScrollIds,
   selectTabFilters,
-  selectSearchTerm, selectFilters
+  selectSearchTerm, selectFilters, selectSearching
 } from '../dashboard-search/dashboard-search.reducer';
 import {Project} from '~/business-logic/model/projects/project';
 import {setSelectedProjectId} from '../core/actions/projects.actions';
@@ -72,7 +75,9 @@ export abstract class DashboardSearchBaseComponent implements OnInit, OnDestroy 
   protected reportsResults$ = this.store.select(selectReportsResults);
   protected endpointsResults$ = this.store.select(selectFilteredEndpointsResults);
   protected loadingEndpointsResults$ = this.store.select(selectFilteredLoadingEndpointsResults);
+  protected gatewayEndpointsResults$ = this.store.select(selectFilteredGatewayEndpointsResults);
   protected loadMoreActive = this.store.selectSignal(selectLoadMoreActive);
+  protected searching = this.store.selectSignal(selectSearching);
   protected pages = this.store.selectSignal(selectSearchPages);
   protected isAdvancedSearch = this.store.selectSignal(selectAdvancedSearch);
   protected filters = this.store.selectSignal(selectTabFilters);
@@ -92,18 +97,18 @@ export abstract class DashboardSearchBaseComponent implements OnInit, OnDestroy 
       replaceUrl: false,
       queryParamsHandling: 'replace',
       queryParams: {
-        gq: undefined,
-        gqreg: undefined,
-        tab: undefined,
-        gsfilter: undefined,
-        advanced: undefined,
+        gq: undefined as undefined,
+        gqreg: undefined as undefined,
+        tab: undefined as undefined,
+        gsfilter: undefined as undefined,
+        advanced: undefined as undefined,
         filter: convertToViewAllFilter(this.qParams(), activeLink ?? this.activeLink(), this.currentUser()?.id)?.filter
       }
     } as const);
   };
   searchStarted: boolean;
 
-  public setUserFilterIfNeeded(feature) {
+  public setUserFilterIfNeeded(feature: string) {
     this.store.dispatch(setFilterByUser({showOnlyUserWork: false, feature}));
   }
 
@@ -155,6 +160,7 @@ export abstract class DashboardSearchBaseComponent implements OnInit, OnDestroy 
 
   syncAppSearch() {
     this.store.dispatch(getEndpoints());
+    this.store.dispatch(getGatewayEndpoints());
     this.searchTerm$
       .pipe(
         takeUntilDestroyed(),
@@ -249,15 +255,29 @@ export abstract class DashboardSearchBaseComponent implements OnInit, OnDestroy 
     this.itemSelected.emit();
   }
 
+  clearFiltersAndSearch() {
+    this.store.dispatch(clearSearchFilters());
+    this.store.dispatch(searchSetTerm({query: '', advanced: false}));
+    this.router.navigate([], {
+      queryParams: {
+        gq: undefined,
+        gqreg: undefined,
+        gsfilter: undefined,
+        advanced: undefined
+      },
+      queryParamsHandling: 'merge'
+    });
+  }
+
   private viewAllNavigationOptions() {
     return {
       replaceUrl: true,
       queryParamsHandling: 'merge',
       queryParams: {
-        gq: undefined,
-        gqreg: undefined,
-        gsfilter: undefined,
-        tab: undefined,
+        gq: undefined as undefined,
+        gqreg: undefined as undefined,
+        gsfilter: undefined as undefined,
+        tab: undefined as undefined,
         filter: this.filters()
       }
     } as const;

@@ -64,8 +64,9 @@ export class ReportCodeEmbedBaseService {
     conf.xaxis && url.searchParams.set('xaxis', conf.xaxis);
     let urlStr = url.toString();
     ['objects', 'metrics', 'variants'].forEach(key => {
-      if (conf[key]?.filter(v => !!v || typeof v === 'string').length > 0) {
-        urlStr += '&' + conf[key].map(val => `${key}=${encodeURIComponent(val)}`).join('&');
+      const values = (conf as unknown as Record<string, string[]>)[key];
+      if (values?.filter((v: string) => !!v || typeof v === 'string').length > 0) {
+        urlStr += '&' + values.map((val: string) => `${key}=${encodeURIComponent(val)}`).join('&');
       }
     });
     return urlStr;

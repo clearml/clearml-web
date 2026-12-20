@@ -7,6 +7,7 @@
   <div class="step-part step-title">
     <div
       class="title"
+      data-id="stepName"
       smShowTooltipIfEllipsis
       [smTooltip]="stepData()?.data?.name ?? stepData().name + stepData()?.data?.version ? ' v' + stepData().data.version : ''"
       matTooltipPosition="above"
@@ -19,7 +20,7 @@
   </div>
   <div class="step-part step-footer">
     @if (stepData()?.data?.job_size) {
-      <div>{{stepData().data.job_size | filesize: fileSizeConfigStorage}}</div>
+      <div data-id="stepJobSize">{{stepData().data.job_size | filesize: fileSizeConfigStorage}}</div>
     }
     @if (stepData()?.data?.last_update) {
       <div class="d-flex-center">

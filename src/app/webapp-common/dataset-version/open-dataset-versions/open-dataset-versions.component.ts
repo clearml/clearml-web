@@ -1,6 +1,9 @@
 import {Component, effect, viewChild} from '@angular/core';
+import {environment} from '../../../../environments/environment';
 import {ControllersComponent} from '@common/pipelines-controller/controllers.component';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
+import {Params} from '@angular/router';
+import {ISelectedExperiment} from '~/features/experiments/shared/experiment-info.model';
 import {Observable} from 'rxjs';
 import {
   CountAvailableAndIsDisableSelectedFiltered,
@@ -51,7 +54,7 @@ export class OpenDatasetVersionsComponent extends ControllersComponent {
     return EntityTypeEnum.dataset;
   }
 
-  protected override getParamId(params) {
+  protected override getParamId(params: Params) {
     return params?.versionId;
   }
 
@@ -102,7 +105,7 @@ export class OpenDatasetVersionsComponent extends ControllersComponent {
     super.createFooterItems(config);
     this.footerItems.splice(5, 1, new PublishFooterItem(config.entitiesType));
   }
-  override getSingleSelectedDisableAvailable(experiment) {
+  override getSingleSelectedDisableAvailable(experiment: ISelectedExperiment) {
     return {
       ...(super.getSingleSelectedDisableAvailable(experiment)),
       [MenuItems.changeVersion]: selectionDisabledChangeVersion([experiment]),
@@ -110,7 +113,7 @@ export class OpenDatasetVersionsComponent extends ControllersComponent {
   }
 
   override downloadTableAsCSV() {
-    this.table().table().downloadTableAsCSV(`ClearML ${this.selectedProject().id === '*'? 'All': this.selectedProject()?.basename?.substring(0,60)} Datasets`);
+    this.table().table().downloadTableAsCSV(`${environment.brandName} ${this.selectedProject().id === '*'? 'All': this.selectedProject()?.basename?.substring(0,60)} Datasets`);
   }
   override setupBreadcrumbsOptions() {
     effect(() => {

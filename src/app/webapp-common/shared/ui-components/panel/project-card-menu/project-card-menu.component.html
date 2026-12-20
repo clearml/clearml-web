@@ -1,21 +1,25 @@
-<sm-menu iconClass="al-ico-bars-menu">
+<sm-menu iconClass="al-ico-bars-menu" data-id="cardMenuButton">
   <sm-menu-item itemLabel="Project Settings"
                 data-id="Edit"
                 iconClass="al-ico-settings"
                 [disabled]="!project().company?.id"
                 (itemClicked)="projectSettingsClicked.emit(project())"></sm-menu-item>
-  <sm-menu-item itemLabel="New Project"
-                data-id="New Project"
-                iconClass="al-ico-add"
-                (itemClicked)="newProjectClicked.emit(project())"></sm-menu-item>
-  <sm-menu-item itemLabel="Move to"
-                data-id="Move To"
-                iconClass="al-ico-move-to"
-                (itemClicked)="moveToClicked.emit(project())"></sm-menu-item>
-  <mat-divider></mat-divider>
-  <sm-menu-item itemLabel="Delete"
-                data-id="Delete"
-                iconClass="al-ico-trash"
-                (itemClicked)="deleteProjectClicked.emit(project())"></sm-menu-item>
+  <!-- A Home project (DAG-20977) can't hold sub-projects, move or be deleted: only its settings
+       (where the description, not the name, can be edited). -->
+  @if (!home()) {
+    <sm-menu-item itemLabel="New Project"
+                  data-id="New Project"
+                  iconClass="al-ico-add"
+                  (itemClicked)="newProjectClicked.emit(project())"></sm-menu-item>
+    <sm-menu-item itemLabel="Move to"
+                  data-id="Move To"
+                  iconClass="al-ico-move-to"
+                  (itemClicked)="moveToClicked.emit(project())"></sm-menu-item>
+    <mat-divider></mat-divider>
+    <sm-menu-item itemLabel="Delete"
+                  data-id="Delete"
+                  iconClass="al-ico-trash"
+                  (itemClicked)="deleteProjectClicked.emit(project())"></sm-menu-item>
+  }
   <ng-content select="[extendedCardMenu]"></ng-content>
 </sm-menu>

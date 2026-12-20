@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {select, Store} from '@ngrx/store';
 import {activeLoader, deactivateLoader, setServerError} from '../../core/actions/layout.actions';
@@ -21,15 +21,13 @@ import {ModelDetail} from '@common/experiments-compare/shared/experiments-compar
 
 @Injectable()
 export class ExperimentsCompareDetailsEffects {
+  private actions$ = inject(Actions);
+  private tasksApi = inject(ApiTasksService);
+  private modelsApi = inject(ApiModelsService);
+  private store = inject(Store);
+  private experimentDetailsReverter = inject(ExperimentDetailsReverterService);
+  private modelDetailsReverter = inject(ModelDetailsReverterService);
 
-  constructor(private actions$: Actions,
-              private tasksApi: ApiTasksService,
-              private modelsApi: ApiModelsService,
-              private store: Store,
-              private experimentDetailsReverter: ExperimentDetailsReverterService,
-              private modelDetailsReverter: ModelDetailsReverterService,
-  ) {
-  }
 
 
   activeLoader$ = createEffect(() => this.actions$.pipe(
@@ -88,11 +86,11 @@ export class ExperimentsCompareDetailsEffects {
     )),
   ));
 
-  fetchEntity$(ids, entity, hasDataFeature) {
+  fetchEntity$(ids: string[], entity: EntityTypeEnum, hasDataFeature: boolean) {
     return entity === EntityTypeEnum.model ? this.fetchModelDetails$(ids) : this.fetchExperimentDetails$(ids, hasDataFeature);
   }
 
-  fetchExperimentDetails$(ids, hasDataFeature: boolean): Observable<IExperimentDetail[]> {
+  fetchExperimentDetails$(ids: string[], hasDataFeature: boolean): Observable<IExperimentDetail[]> {
     return ids.length > 0 ?
       this.tasksApi.tasksGetAllEx({
         id: ids,
@@ -121,7 +119,7 @@ export class ExperimentsCompareDetailsEffects {
       : of([]);
   }
 
-  private setEntities(action, experiments: IExperimentDetail[] | ModelDetail[]) {
+  private setEntities(action: {entity: EntityTypeEnum}, experiments: IExperimentDetail[] | ModelDetail[]) {
     return action.entity === EntityTypeEnum.model ?
       setModels({models: experiments as ModelDetail[]}) : setExperiments({experiments: experiments as IExperimentDetail[]});
   }

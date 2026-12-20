@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, input, model} from '@angular/core';
+import {Component, inject, input, model} from '@angular/core';
 import {MAT_DIALOG_DATA} from '@angular/material/dialog';
 import {ConfigurationService} from '@common/shared/services/configuration.service';
 import {CodeEditorComponent} from '@common/shared/ui-components/data/code-editor/code-editor.component';
@@ -9,7 +9,6 @@ import {NgTemplateOutlet} from '@angular/common';
   selector: 'sm-pipelines-empty-state',
   templateUrl: './pipelines-empty-state.component.html',
   styleUrls: ['./pipelines-empty-state.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CodeEditorComponent,
     CodeEditorComponent,

@@ -16,6 +16,7 @@
       @for (key of metadataKeys() | simpleFilter: searchText(); track key) {
         <sm-menu-item
           #metaKey
+          data-id="metadataKeyOption"
           [itemLabel]="key"
           [checked]="metadataColsIds()?.includes(key)"
           [selectable]="!singleSelect()"
@@ -31,7 +32,7 @@
         <mat-spinner class="spinner" [diameter]="32" [strokeWidth]="4" color="accent"></mat-spinner>
       }
       @if (metadataKeys()) {
-        <div class="empty-state">No data to show</div>
+        <div class="empty-state" data-id="metadataKeysEmptyMessage">No data to show</div>
       }
     </div>
   }

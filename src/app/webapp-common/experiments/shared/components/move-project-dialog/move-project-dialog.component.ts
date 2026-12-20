@@ -1,6 +1,6 @@
 import {MAT_DIALOG_DATA, MatDialogClose, MatDialogRef} from '@angular/material/dialog';
 import {Project} from '~/business-logic/model/projects/project';
-import {ChangeDetectionStrategy, Component, computed, effect, inject} from '@angular/core';
+import {Component, computed, effect, inject} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {selectTablesFilterProjectsOptions} from '@common/core/reducers/projects.reducer';
 import {getTablesFilterProjectsOptions} from '@common/core/actions/projects.actions';
@@ -38,7 +38,6 @@ export interface MoveProjectData {
   selector: 'sm-move-project-dialog',
   templateUrl: './move-project-dialog.component.html',
   styleUrls: ['./move-project-dialog.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     PaginatedEntitySelectorComponent,
     FormsModule,

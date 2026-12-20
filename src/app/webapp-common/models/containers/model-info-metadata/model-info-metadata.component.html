@@ -38,17 +38,17 @@
                   data-id="keyField"
                   matInput>
                 @if (metadataItem.controls.key.errors?.required) {
-                  <mat-error>
+                  <mat-error data-id="keyRequiredError">
                     Required
                   </mat-error>
                 }
                 @if (metadataItem.controls.key.errors?.pattern) {
-                  <mat-error>
+                  <mat-error data-id="keyEmptyError">
                     Key can't be empty
                   </mat-error>
                 }
                 @if (metadataItem.controls.key.errors?.uniqueName2) {
-                  <mat-error>
+                  <mat-error data-id="keyUniqueError">
                     Key must be unique
                   </mat-error>
                 }
@@ -61,12 +61,12 @@
                   data-id="typeField"
                   matInput>
                 @if (metadataItem.controls.type.errors?.required) {
-                  <mat-error>
+                  <mat-error data-id="typeRequiredError">
                     Required
                   </mat-error>
                 }
                 @if (metadataItem.controls.type.errors?.pattern) {
-                  <mat-error>
+                  <mat-error data-id="typeEmptyError">
                     Type can't be empty
                   </mat-error>
                 }
@@ -97,8 +97,8 @@
         [scrollable]="true"
         [selectionMode]="null"
       >
-        <ng-template let-col let-row="rowData" pTemplate="body">
-          <div class="ellipsis" [smTooltip]="row?.[col.id]" smShowTooltipIfEllipsis>{{ row?.[col.id] }}</div>
+        <ng-template let-col let-row="rowData" smTemplate="body">
+          <div class="ellipsis" data-id="metadataValue" [smTooltip]="row?.[col.id]" smShowTooltipIfEllipsis>{{ row?.[col.id] }}</div>
         </ng-template>
       </sm-table>
     }

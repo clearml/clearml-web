@@ -1,12 +1,13 @@
+import {SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {createActionGroup, emptyProps, props} from '@ngrx/store';
 import {Queue as BLQueue} from '~/business-logic/model/queues/queue';
-import {SortMeta} from 'primeng/api';
 import {Topic} from '@common/shared/components/charts/line-chart/line-chart.component';
 
 export interface Queue extends Omit<BLQueue, 'id'> {
   id: string;
   caption: string;
-  profile_connection: {profile: string; policy: string; user_group: string; policy_name?: string}
+  /** budget_exceeded: the queue's resource policy used up its time budget (admins and policy group members only) */
+  profile_connection: {profile: string; policy: string; user_group: string; policy_name?: string; budget_exceeded?: boolean}
 }
 
 export const queueActions = createActionGroup({
@@ -16,6 +17,7 @@ export const queueActions = createActionGroup({
     'set queues': props<{ queues: Queue[] }>(),
     'queues table sort changed': props<{ colId: string; isShift: boolean }>(),
     'queues table set sort': props<{ orders: SortMeta[] }>(),
+    'set column width': props<{ columnId: string; widthPx: number }>(),
     'clear queue': props<{ queue?: Queue }>(),
     'fetch queue': props<{id: string, autoRefresh?: boolean}>(),
     'fetch queue success': props<{ queue?: Queue }>(),

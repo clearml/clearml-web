@@ -1,7 +1,7 @@
 <sm-dialog-template header="ABORT CHILD TASKS" [iconClass]="'al-ico-abort-all'">
   @if (shouldBeAbortedTasks!==null) {
     <div>
-      <div class="message" [ngPlural]="shouldBeAbortedTasks?.length">
+      <div class="message" data-id="abortChildrenMessage" [ngPlural]="shouldBeAbortedTasks?.length">
         <ng-template ngPluralCase="=0">Couldn't find any child running tasks</ng-template>
         <ng-template ngPluralCase="=1">this will abort one running child task</ng-template>
         <ng-template ngPluralCase="other">This will abort all {{shouldBeAbortedTasks?.length}} running child tasks</ng-template>

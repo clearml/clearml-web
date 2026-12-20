@@ -4,7 +4,7 @@ import {Pipe, PipeTransform} from '@angular/core';
   name: 'groupHasErrors',
   })
 export class GroupHasErrorsPipe implements PipeTransform {
-  transform(formValueChanged, invalid): string {
+  transform(formValueChanged: unknown, invalid: unknown): string {
     return invalid? 'Group configuration is invalid': '';
   }
 }

@@ -13,7 +13,7 @@ import {
   ViewChild
 } from '@angular/core';
 import {
-  Colors, ExtLayout,
+  ExtLayout,
   PlotlyGraphBaseComponent
 } from '@common/shared/single-graph/plotly-graph-base';
 import {SlicePipe} from '@angular/common';
@@ -21,7 +21,7 @@ import {debounceTime, filter, take} from 'rxjs/operators';
 import {from} from 'rxjs';
 import {cloneDeep, get, isEqual, max, min, uniq} from 'lodash-es';
 import domtoimage from 'dom-to-image';
-import {Axis, Color, ColorBar, ColorScale} from 'plotly.js';
+import {Axis, Color, ColorBar, ColorScale, Margin, PlotlyHTMLElement} from 'plotly.js';
 import {select} from 'd3-selection';
 import {ColorHashService} from '@common/shared/services/color-hash/color-hash.service';
 import {Task} from '~/business-logic/model/tasks/task';
@@ -38,7 +38,9 @@ import {MatIcon} from '@angular/material/icon';
 import {ChooseColorDirective} from '@common/shared/ui-components/directives/choose-color/choose-color.directive';
 
 
-declare let Plotly;
+declare let Plotly: {
+  react: (root: HTMLElement, data: unknown[], layout?: unknown, config?: unknown) => Promise<PlotlyHTMLElement>;
+};
 
 export interface ExtraTask extends Task {
   duplicateName?: boolean;
@@ -48,7 +50,7 @@ export interface ExtraTask extends Task {
 interface Dimension extends Partial<Axis> {
   label: string;
   values: number[];
-  constraintrange;
+  constraintrange?: number[];
 }
 
 interface ParaPlotData {
@@ -89,8 +91,8 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
   private metricVariantToNamePipe = new MetricVariantToNamePipe();
   private data: ParaPlotData[];
   private _experiments: ExtraTask[];
-  public experimentsColors = {};
-  public filteredExperiments = [];
+  public experimentsColors: Record<string, string> = {};
+  public filteredExperiments: string[] = [];
   private timer: number;
   private _parameters: {section: string; name: string}[];
 
@@ -203,7 +205,7 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
       });
   }
 
-  toggleHideExperiment(experimentId): void {
+  toggleHideExperiment(experimentId: string): void {
     if (this.filteredExperiments.includes(experimentId)) {
       this.filteredExperiments = this.filteredExperiments.filter(id => id !== experimentId);
     } else {
@@ -221,12 +223,12 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
     return `rgb(${colorArr[0]},${colorArr[1]},${colorArr[2]})`;
   }
 
-  getExperimentNameForColor(experiment): string {
+  getExperimentNameForColor(experiment: ExtraTask): string {
     return `${experiment.name}-${experiment.id}`;
   }
 
-  getColorsArray(experiments): number[] {
-    return experiments.map((experiment, index) => index / (experiments.length - 1));
+  getColorsArray(experiments: ExtraTask[]): number[] {
+    return experiments.map((experiment: ExtraTask, index: number) => index / (experiments.length - 1));
   }
 
   private prepareGraph(): void {
@@ -244,13 +246,13 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
           if (allValuesIncludingNull.length > allValues.length) {
             ticktext = ['N/A'].concat(ticktext);
           }
-          const tickvals = ticktext.map((text, index) => {
+          const tickvals = ticktext.map((text: string, index: number) => {
             textVal[text] = index;
             return index;
           });
           let constraintrange;
           if (this.parallelGraph.nativeElement?.data?.[0]?.dimensions) {
-            const currDimention = this.parallelGraph.nativeElement.data[0].dimensions.find(d => d.label === parameter);
+            const currDimention = this.parallelGraph.nativeElement.data[0].dimensions.find((d: {label: unknown; constraintrange?: number[]}) => d.label === parameter);
             if (currDimention?.constraintrange) {
               constraintrange = currDimention.constraintrange;
             }
@@ -293,7 +295,7 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
           const tickvals = ticktext.map(text => text === 'N/A' ? naVal : text);
           let constraintrange;
           if (this.parallelGraph.nativeElement?.data?.[0]?.dimensions) {
-            const currDimention = this.parallelGraph.nativeElement.data[0].dimensions.find(d => d.label === this.metricVariantToNamePipe.transform(metric, true));
+            const currDimention = this.parallelGraph.nativeElement.data[0].dimensions.find((d: Dimension) => d.label === this.metricVariantToNamePipe.transform(metric, true));
             if (currDimention?.constraintrange) {
               constraintrange = currDimention.constraintrange;
             }
@@ -338,7 +340,7 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
     return valuesMax === valuesMin ? (valuesMin - 1) : valuesMin - ((valuesMax - valuesMin) / values.length);
   }
 
-  getLayout(setDimentiosn = true, margins?) {
+  getLayout(setDimentiosn = true, margins?: Partial<Margin>) {
     return {
       margin: margins ? margins : {l: 120, r: 120, b: this.container.nativeElement.clientHeight < 350 ? 40 : 60},
       ...(setDimentiosn && {
@@ -352,7 +354,7 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
       ...(this.isDarkTheme() && {
         paper_bgcolor: 'transparent',
         font: {
-          color: Colors.dark.tick
+          color: this.themeColors().tick
         }
       })
     } as ExtLayout;
@@ -364,7 +366,7 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
       displayModeBar: false,
       modeBarButtonsToRemove: ['toggleHover']
     })
-      .then(res => {
+      .then((res: PlotlyHTMLElement) => {
         this.plotlyElement = res;
       });
     this.postRenderingGraphManipulation();
@@ -385,7 +387,7 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
       graph.selectAll('.axis .tick text').text((d: string) => this.wrap(d)).append('title').text((d: string) => d);
       graph.selectAll('.axis .tick text').style('pointer-events', 'auto');
       if (this.isDarkTheme()) {
-        graph.selectAll('.axis .domain').style('stroke', Colors.dark.lines).style('stroke-opacity', 1);
+        graph.selectAll('.axis .domain').style('stroke', this.themeColors().lines).style('stroke-opacity', 1);
       }
       graph.selectAll('.tick').on('mouseover', (event: MouseEvent) => {
         const tick = event.currentTarget as SVGGElement;
@@ -398,7 +400,7 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
     }
   }
 
-  wrap(key) {
+  wrap(key: string) {
     key = key.toString();
     if (key.length > 20) {
       return `${key.slice(0, 18)}...`;
@@ -406,7 +408,7 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
     return key;
   }
 
-  private naturalCompare(myArray) {
+  private naturalCompare(myArray: string[]) {
     const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
     const compare = (a: string, b: string) => {
       const aFloat = parseFloat(a);
@@ -424,7 +426,7 @@ export class ParallelCoordinatesGraphComponent extends PlotlyGraphBaseComponent 
   highlightExperiment(experiment: ExtraTask) {
     if (this.highlighted?.id != experiment?.id) {
       this.highlighted = experiment;
-      this.dimensionsOrder = this.parallelGraph.nativeElement.data?.[0].dimensions.map(d => d.label);
+      this.dimensionsOrder = this.parallelGraph.nativeElement.data?.[0].dimensions.map((d: Dimension) => d.label);
       this._experiments = this.experiments.map(exp => ({...exp, hidden: exp.id !== experiment.id}));
       this.prepareGraph();
     }

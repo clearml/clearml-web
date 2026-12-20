@@ -44,7 +44,9 @@ export interface ViewState {
   forcedTheme: 'light' | 'dark';
   themeColors: Record<string, string>;
   hideEnterpriseFeatures: boolean;
+  hideAutoRefresh: boolean;
   extraErrorInfo: Record<string, any>;
+  viewAsRole: string | null;
 }
 
 export const initViewState: ViewState = {
@@ -80,10 +82,12 @@ export const initViewState: ViewState = {
   forcedTheme: null,
   themeColors: null,
   hideEnterpriseFeatures: false,
+  hideAutoRefresh: false,
   extraErrorInfo: {},
+  viewAsRole: null,
 };
 
-export const views = state => state.views as ViewState;
+export const views = (state: any) => state.views as ViewState;
 export const selectLoading = createSelector(views, state => state.loading);
 export const selectIsLoading = createSelector(views, (state) => Object.values(state.loading).some((value) => value));
 
@@ -92,11 +96,12 @@ export const selectBackdropActive = createSelector(views, state => state.backdro
 export const selectNotification = createSelector(views, state => state.notification);
 
 export const selectAutoRefresh = createSelector(views, state => state?.autoRefresh);
+export const selectHideAutoRefresh = createSelector(views, state => state?.hideAutoRefresh);
 export const selectAppVisible = createSelector(views, state => state?.applicationVisible);
 export const selectUserTheme = createSelector(views, state => state?.theme ?? state?.defaultTheme ?? 'system');
 export const selectSystemTheme = createSelector(views, state => state?.systemTheme ?? 'dark');
 export const selectForcedTheme = createSelector(views, state => state?.forcedTheme);
-export const selectThemeColors = createSelector(views, state => state.themeColors);
+export const selectThemeColors = createSelector(views, state => state?.themeColors);
 export const selectThemeMode = createSelector(selectUserTheme, selectSystemTheme, selectForcedTheme,
   (user, system, forced) => forced ?? (user === 'system' ? system : user));
 export const selectDarkTheme = createSelector(selectThemeMode, mode => mode === 'dark');
@@ -130,6 +135,7 @@ export const selectWorkspaceNeutral = createSelector(views, state => state?.work
 export const selectProjectType = createSelector(selectRouterConfig, selectActiveFeature,
   (config, activeFeature) => (config && routeConfToProjectType(config)) ?? activeFeatureToProjectType(activeFeature));
 export const selectHideEnterpriseFeatures = createSelector(views, state => state.hideEnterpriseFeatures);
+export const selectViewAsRole = createSelector(views, state => state.viewAsRole);
 
 
 export const viewReducers = [
@@ -223,5 +229,9 @@ export const viewReducers = [
   })),
   on(setHideEnterpriseFeatures, (state, action): ViewState =>
     ({...state, hideEnterpriseFeatures: action.hide})),
+  on(layoutActions.setHideAutoRefresh, (state, action): ViewState =>
+    ({...state, hideAutoRefresh: action.hide})),
+  on(layoutActions.setViewAsRole, (state, action): ViewState =>
+    ({...state, viewAsRole: action.role})),
 ] as ReducerTypes<ViewState, ActionCreator[]>[];
 

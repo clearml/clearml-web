@@ -1,16 +1,15 @@
-import {ISelectedExperiment} from '../experiments/shared/experiment-info.model';
-import {ConfigurationItem} from '../../business-logic/model/tasks/configurationItem';
-import {ITask} from '../../business-logic/model/al-task';
+import {ConfigurationItem} from '~/business-logic/model/tasks/configurationItem';
+import {ITask} from '~/business-logic/model/al-task';
 
 export abstract class ExperimentDetailsReverterServiceBase {
   public experimentReverter;
 
-  constructor(experimentReverter) {
+  constructor(experimentReverter: any) {
     this.experimentReverter = experimentReverter;
   }
 
 
-  revertExperiments(experimentIds: Array<string>, experiments: ITask[]) {
+  revertExperiments(experimentIds: string[], experiments: ITask[]) {
     // map the experiment ids to keep the user order.
     return experimentIds.map(id => {
       const exp = experiments.find(ex => ex.id === id);
@@ -31,8 +30,8 @@ export abstract class ExperimentDetailsReverterServiceBase {
     });
   }
 
-  protected sortObjectByKey(obj) {
-    const orderedLabels = {};
+  protected sortObjectByKey(obj: any) {
+    const orderedLabels: Record<string, unknown> = {};
     Object.keys(obj).sort().forEach((key) => {
       orderedLabels[key] = typeof obj[key] === 'string' ? obj[key] : this.sortObjectByKey(obj[key]);
     });
@@ -40,23 +39,23 @@ export abstract class ExperimentDetailsReverterServiceBase {
     return orderedLabels;
   }
 
-  private revertconfiguration(configuration: {[p: string]: ConfigurationItem}) {
+  private revertconfiguration(configuration: Record<string, ConfigurationItem>) {
     if (!configuration) {
       return {};
     }
-    return Object.entries(configuration).reduce((acc, [key, value]) => {
+    return Object.entries(configuration).reduce((acc: Record<string, ConfigurationItem>, [key, value]) => {
       if (key === 'design' && value.type === 'legacy') {
         acc['General'] = value;
       } else {
         acc[key] = value;
       }
       return acc;
-    }, {});
+    }, {} as Record<string, ConfigurationItem>);
   }
 
-  abstract revertArtifacts(exp: ITask);
+  abstract revertArtifacts(exp: ITask): any;
 
-  abstract revertExecution(exp: ITask);
+  abstract revertExecution(exp: ITask): any;
 
-  abstract revertInfo(exp: ITask);
+  abstract revertInfo(exp: ITask): any;
 }

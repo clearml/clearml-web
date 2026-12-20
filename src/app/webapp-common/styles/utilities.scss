@@ -39,6 +39,15 @@
   }
 }
 
+.text-box-trim {
+  // Trim leading and trailing vertical space so text is visually centered within its box
+  text-box: trim-both cap alphabetic;
+}
+
+.font-weight-light-bold {
+  font-weight: 500;
+}
+
 .font-weight-bold {
   font-weight: 700;
 }

@@ -1,6 +1,7 @@
-import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core';
+import {Component, computed, input} from '@angular/core';
 import {EXPERIMENTS_STATUS_LABELS} from '~/features/experiments/shared/experiments.const';
 import {TASKS_STATUS} from '@common/tasks/tasks.constants';
+import {TaskStatusEnum} from '~/business-logic/model/tasks/taskStatusEnum';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {MatIcon} from '@angular/material/icon';
 import {TitleCasePipe} from '@angular/common';
@@ -9,7 +10,6 @@ import {TitleCasePipe} from '@angular/common';
     selector: 'sm-status-icon-label',
     templateUrl: './status-icon-label.component.html',
     styleUrls: ['./status-icon-label.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatProgressSpinnerModule,
     MatIcon,
@@ -31,7 +31,8 @@ export class StatusIconLabelComponent {
   protected showSpinner = computed(() => [
     TASKS_STATUS.IN_PROGRESS,
     TASKS_STATUS.FAILED,
-    TASKS_STATUS.STOPPED
+    TASKS_STATUS.STOPPED,
+    TaskStatusEnum.aborting
   ].includes(this.status()));
 
   statusIcon = computed(() => {
@@ -56,6 +57,8 @@ export class StatusIconLabelComponent {
         return 'al-ico-running';
       case 'failed':
         return 'al-ico-dialog-x';
+      case TaskStatusEnum.aborting:
+        return 'al-ico-abort';
       case 'queued':
       case 'pending':
         return 'al-ico-pending';

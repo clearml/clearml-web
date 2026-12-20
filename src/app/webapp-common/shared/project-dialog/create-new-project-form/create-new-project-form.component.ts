@@ -1,11 +1,10 @@
 import {
-  ChangeDetectionStrategy,
   Component, computed, effect, inject,
-  input, output
+  input, output, signal
 } from '@angular/core';
 import {ApiProjectsService} from '~/business-logic/api-services/projects.service';
 import {Project} from '~/business-logic/model/projects/project';
-import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
+import {AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators} from '@angular/forms';
 import {rootProjectsPageSize} from '@common/constants';
 import {MatInputModule} from '@angular/material/input';
 import {StringIncludedInArrayPipe} from '@common/shared/pipes/string-included-in-array.pipe';
@@ -15,10 +14,12 @@ import {
   PaginatedEntitySelectorComponent
 } from '@common/shared/components/paginated-entity-selector/paginated-entity-selector.component';
 import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
-import {OutputDestPattern} from '@common/shared/project-dialog/project-dialog.component';
+import {outputDestinationValidator} from '@common/shared/project-dialog/output-destination.validator';
 import {MatButton} from '@angular/material/button';
 import {MatError} from '@angular/material/form-field';
+import {MatCheckbox, MatCheckboxChange} from '@angular/material/checkbox';
 import {minLengthTrimmed} from '@common/shared/validators/minLengthTrimmed';
+import {isReservedTopLevelProjectName} from '@common/shared/utils/home-project';
 
 export interface NewProjectResults {
   name?: string;
@@ -32,7 +33,6 @@ export interface NewProjectResults {
   selector: 'sm-create-new-project-form',
   templateUrl: './create-new-project-form.component.html',
   styleUrls: ['./create-new-project-form.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatInputModule,
     StringIncludedInArrayPipe,
@@ -40,7 +40,8 @@ export interface NewProjectResults {
     PaginatedEntitySelectorComponent,
     ReactiveFormsModule,
     MatButton,
-    MatError
+    MatError,
+    MatCheckbox
   ]
 })
 export class CreateNewProjectFormComponent {
@@ -48,11 +49,13 @@ export class CreateNewProjectFormComponent {
   private readonly formBuilder = inject(FormBuilder);
 
   public readonly projectsRoot = 'Projects root';
+  // kept out of projectForm: the form value is sent to projects.create as is
+  protected readonly allowNonStandardBucket = signal(false);
 
   projectForm = this.formBuilder.group({
-    name: ['', [Validators.required, minLengthTrimmed(1)]],
+    name: ['', [Validators.required, minLengthTrimmed(1), (control: AbstractControl) => this.reservedNameValidator(control)]],
     description: [''],
-    default_output_destination: [null, [Validators.pattern(OutputDestPattern)]],
+    default_output_destination: [null as string, [outputDestinationValidator(this.allowNonStandardBucket)]],
     system_tags: [[]],
     parent: [null as string, [Validators.required]]
   }, {asyncValidators: [uniqueProjectValidator(this.projectsApi)], updateOn: 'change'});
@@ -91,7 +94,7 @@ export class CreateNewProjectFormComponent {
       this.noMoreOptions = projectsCount === this.previousLength || projectsCount < rootProjectsPageSize;
       this.previousLength = projectsCount;
 
-      if (projectsCount > 0 && this.projectForm.controls.parent.value === null && !this.initiated) {
+      if (this.projectForm.controls.parent.value === null && !this.initiated && (!this.baseProject() || projectsCount > 0)) {
         this.projectForm.controls.parent.patchValue(this.baseProject()?.name ?? this.projectsRoot);
         this.initiated = true;
       }
@@ -106,6 +109,23 @@ export class CreateNewProjectFormComponent {
           this.projectForm.controls.name.updateValueAndValidity()
         }
       });
+  }
+
+  /**
+   * 'Home' and 'Home (...)' are reserved for the users' Home projects at the top level (DAG-20977); the
+   * server refuses them there with project_name_reserved. Re-checked when the parent changes.
+   */
+  private reservedNameValidator(control: AbstractControl): ValidationErrors | null {
+    const parent = this.projectForm?.controls.parent.value;
+    const topLevel = !parent || parent === this.projectsRoot;
+    return topLevel && isReservedTopLevelProjectName(control.value) ? {reservedName: true} : null;
+  }
+
+  toggleNonStandardBucket(event: MatCheckboxChange) {
+    this.allowNonStandardBucket.set(event.checked);
+    // show the outcome at once, even if the field itself was never touched
+    this.projectForm.controls.default_output_destination.markAsTouched();
+    this.projectForm.controls.default_output_destination.updateValueAndValidity();
   }
 
   send() {

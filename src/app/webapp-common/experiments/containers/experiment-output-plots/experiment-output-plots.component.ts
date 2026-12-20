@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component, inject,
   Input,
@@ -18,7 +17,7 @@ import {ExtFrame} from '@common/shared/single-graph/plotly-graph-base';
 import {convertPlots, ExtMetricsPlotEvent, groupIterations} from '@common/tasks/tasks.utils';
 import {Store} from '@ngrx/store';
 import {combineLatest, Observable, Subscription} from 'rxjs';
-import {distinctUntilChanged, distinctUntilKeyChanged, filter, map, tap} from 'rxjs/operators';
+import {distinctUntilChanged, distinctUntilKeyChanged, filter, map, pairwise, tap} from 'rxjs/operators';
 import {MetricsPlotEvent} from '~/business-logic/model/events/metricsPlotEvent';
 import {selectSelectedExperiment} from '~/features/experiments/reducers';
 import {ReportCodeEmbedService} from '~/shared/services/report-code-embed.service';
@@ -52,7 +51,6 @@ import {MatIconModule} from '@angular/material/icon';
   selector: 'sm-experiment-output-plots',
   templateUrl: './experiment-output-plots.component.html',
   styleUrls: ['./experiment-output-plots.component.scss', '../experiment-output-scalars/shared-experiment-output.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SelectableGroupedFilterListComponent,
     MatIconModule,
@@ -130,11 +128,25 @@ export class ExperimentOutputPlotsComponent implements OnInit, OnDestroy, OnChan
     this.subs.add(this.store.select(selectExperimentInfoPlots)
       .pipe(
         distinctUntilChanged(),
-        filter(metrics => !!metrics),
-        map(plots => this.isDatasetVersionPreview ? plots.filter(plot => !plot.metric.startsWith('_')).filter(plot => !['Execution Flow', 'Execution Details'].includes(plot.variant)) : plots)
+        map(plots => this.isDatasetVersionPreview && plots ? plots.filter(plot => !plot.metric.startsWith('_')).filter(plot => !['Execution Flow', 'Execution Details'].includes(plot.variant)) : plots)
       )
       .subscribe(metricsPlots => {
         this.refreshDisabled = false;
+        if (!metricsPlots) {
+          // The store dropped this task's plots - resetOutput() on a task reset, or the
+          // "restarted" path in common-experiments-info.effects. This used to be filtered out,
+          // which left the already converted `graphs` of the wiped run on screen until the page
+          // was reloaded (DAG-20264). Back to exactly the mount state: `undefined`, not an empty
+          // list, is the "nothing to show yet" sentinel the template and sm-experiment-graphs
+          // are written against.
+          this.graphs = undefined;
+          this.plotsList = undefined;
+          this.plotsListLength = 0;
+          this.originalPlotList = [];
+          this.selectedMetrics = undefined;
+          this.changeDetection.markForCheck();
+          return;
+        }
         const groupedPlots = groupIterations(metricsPlots);
         this.plotsList = this.getPlotsList(groupedPlots);
         this.plotsListLength = metricsPlots.length;
@@ -169,6 +181,19 @@ export class ExperimentOutputPlotsComponent implements OnInit, OnDestroy, OnChan
         this.refresh();
         this.changeDetection.markForCheck();
       }));
+
+    this.subs.add(this.store.select(selectSelectedExperiment)
+      .pipe(
+        filter(experiment => !!experiment && !this.isDatasetVersionPreview),
+        distinctUntilChanged((prev, curr) => prev.id === curr.id && (prev.started ?? null) === (curr.started ?? null)),
+        pairwise(),
+        filter(([prev, curr]) => prev.id === curr.id)
+      )
+      // `started` is cleared by tasks.reset and replaced by a new run - either way the plots on
+      // screen are not this run's any more, so re-read them. What the backend answers is shown as
+      // is: a reset's events are deleted asynchronously, and the next refresh tick drops them once
+      // they are gone (DAG-20264).
+      .subscribe(() => this.refresh()));
 
     this.subs.add(this.refreshService.tick
       .pipe(filter(autoRefresh => autoRefresh !== null && !!this.experimentId))
@@ -207,9 +232,9 @@ export class ExperimentOutputPlotsComponent implements OnInit, OnDestroy, OnChan
       .sort((a, b) => a.localeCompare(b, undefined, {sensitivity: 'base'}))
       .reduce((acc, metric) => {
         acc[metric] = groupedPlots[metric].reduce((acc2, plot) => {
-          acc2[plot.variant] = {};
+          acc2[plot.variant] = {} as GroupedList[string][string];
           return acc2;
-        }, {});
+        }, {} as GroupedList[string]);
         return acc;
       }, {} as GroupedList);
   }

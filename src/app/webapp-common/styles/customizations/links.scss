@@ -1,4 +1,5 @@
-a:not(.mat-mdc-button, .mat-mdc-menu-item, .mat-mdc-list-item, .gh-btn) {
+// Anchors that are Material tab links, text buttons, menu items or list items keep their own color.
+a:not([mat-tab-link], [mat-button], [matButton=""], [matButton="text"], [mat-menu-item], [mat-list-item], .gh-btn) {
   color: var(--color-primary);
   text-decoration-thickness: 1px;
   text-underline-offset: .25em;

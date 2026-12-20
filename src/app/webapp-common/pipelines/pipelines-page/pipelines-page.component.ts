@@ -1,4 +1,5 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, computed, inject, OnDestroy, OnInit} from '@angular/core';
+import {ConfigurationService} from '@common/shared/services/configuration.service';
 import {pageSize} from '@common/projects/common-projects.consts';
 import {ProjectsPageComponent} from '@common/projects/containers/projects-page/projects-page.component';
 import {isExample} from '@common/shared/utils/shared-utils';
@@ -24,6 +25,7 @@ import {
   updateProject
 } from '@common/projects/common-projects.actions';
 import {ProjectsGetAllResponseSingle} from '~/business-logic/model/projects/projectsGetAllResponseSingle';
+import {ProjectsGetAllResponseSingleSubProjects} from '~/business-logic/model/projects/projectsGetAllResponseSingleSubProjects';
 import {selectShowPipelineExamples} from '@common/projects/common-projects.reducer';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {
@@ -62,7 +64,9 @@ import {FormsModule} from '@angular/forms';
   ]
 })
 export class PipelinesPageComponent extends ProjectsPageComponent implements OnInit, OnDestroy {
-  initPipelineCode = `from clearml import PipelineDecorator
+  private configService = inject(ConfigurationService);
+
+  initPipelineCode = computed(() => `from clearml import PipelineDecorator
 
 @PipelineDecorator.component(cache=True, execution_queue="default")
 def step(size: int):
@@ -81,11 +85,11 @@ def pipeline_logic(do_stuff: bool):
 if __name__ == '__main__':
     # run the pipeline on the current machine, for local debugging
     # for scale-out, comment-out the following line (Make sure a
-    # 'services' queue is available and serviced by a ClearML agent
+    # 'services' queue is available and serviced by a ${this.configService.configuration().brandName} agent
     # running either in services mode or through K8S/Autoscaler)
     PipelineDecorator.run_locally()
 
-    pipeline_logic(do_stuff=True)`;
+    pipeline_logic(do_stuff=True)`);
 
   pageSize = pageSize;
   protected entityType = ProjectTypeEnum.pipelines;
@@ -129,7 +133,7 @@ if __name__ == '__main__':
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected override getExtraProjects(selectedProjectId, selectedProject) {
+  protected override getExtraProjects(selectedProjectId: string, selectedProject: ProjectsGetAllResponseSingle): ProjectsGetAllResponseSingle[] {
     return [];
   }
 
@@ -147,9 +151,9 @@ if __name__ == '__main__':
   }
 
   createPipeline() {
-    this.dialog.open(PipelinesEmptyStateComponent, {
+    this.dialog.open<PipelinesEmptyStateComponent, {pipelineCode?: string}>(PipelinesEmptyStateComponent, {
       data: {
-        pipelineCode: this.initPipelineCode
+        pipelineCode: this.initPipelineCode()
       },
       width: '1248px'
     });
@@ -184,9 +188,9 @@ if __name__ == '__main__':
     this.runPipeline(project, true);
   }
 
-  override shouldReRoute(selectedProject, config) {
-    const relevantSubProjects = selectedProject?.sub_projects?.filter(proj => proj.name.includes('.pipelines'));
-    return config[2] === 'projects' && selectedProject.id !== '*' && (relevantSubProjects?.every(subProject => subProject.name.startsWith(selectedProject.name + '/.')));
+  override shouldReRoute(selectedProject: ProjectsGetAllResponseSingle, config: string[]) {
+    const relevantSubProjects = selectedProject?.sub_projects?.filter((proj: ProjectsGetAllResponseSingleSubProjects) => proj.name.includes('.pipelines'));
+    return config[2] === 'projects' && selectedProject.id !== '*' && (relevantSubProjects?.every((subProject: ProjectsGetAllResponseSingleSubProjects) => subProject.name.startsWith(selectedProject.name + '/.')));
   }
 
   override noProjectsReRoute() {

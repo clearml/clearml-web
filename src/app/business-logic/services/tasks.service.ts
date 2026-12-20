@@ -1,4 +1,5 @@
 import {Injectable} from '@angular/core';
+import {Queue} from '@common/workers-and-queues/actions/queues.actions';
 import {TASK_TYPES} from '~/app.constants';
 import {TAGS, TASKS_STATUS} from '@common/tasks/tasks.constants';
 import {Task} from '../model/tasks/task';
@@ -7,17 +8,17 @@ import {ISelectedExperiment} from '~/features/experiments/shared/experiment-info
 
 @Injectable({providedIn: 'root'})
 export class BlTasksService {
-  private previouslyUsedQueue;
+  private previouslyUsedQueue: Queue;
 
-  getDefaultQueue(queues) {
+  getDefaultQueue(queues: Queue[]) {
     return queues.find(queue => this.previouslyUsedQueue?.id === queue.id) || queues.find(queue => this.isDefaultQueue(queue));
   }
 
-  setPreviouslyUsedQueue(queue) {
+  setPreviouslyUsedQueue(queue: Queue) {
     this.previouslyUsedQueue = queue;
   }
 
-  isDefaultQueue(queue) {
+  isDefaultQueue(queue: Queue) {
     return queue.system_tags && queue.system_tags.includes(DEFAULT_QUEUE_TAG);
   }
 

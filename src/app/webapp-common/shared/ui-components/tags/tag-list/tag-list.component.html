@@ -21,7 +21,7 @@
   }
   @if ($any(remove).listeners) {
     @for (tag of tagsList(); track tag.caption) {
-      <sm-user-tag class="tag-item"
+      <sm-user-tag class="tag-item" data-id="tagName"
                    [style.--max-hover-width]="maxTagHover() + 'px'"
                    [colors]="tag.colorObservable | ngrxPush"
                    [caption]="tag.caption"

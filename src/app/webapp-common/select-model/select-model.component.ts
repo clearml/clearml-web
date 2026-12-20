@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   EventEmitter,
   inject,
@@ -53,7 +52,6 @@ export interface SelectModelData {
   selector: 'sm-select-model',
   templateUrl: './select-model.component.html',
   styleUrls: ['./select-model.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ModelsTableComponent,
     SelectModelHeaderComponent,

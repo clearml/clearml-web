@@ -22,12 +22,15 @@
 
 .title-color {
   display: inline-block;
-  width: 10px;
-  height: 10px;
-  flex: 0 0 10px;
-  margin-right: 6px;
-  cursor: pointer;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border-radius: 2px;
+  cursor: url(../../../webapp-common/assets/icons/pallete-cursor.svg) 6 0, pointer;
   pointer-events: all;
+  &:hover {
+    box-shadow: 0 0 0 1px var(--color-surface), 0 0 0 2px var(--color-outline-variant);
+  }
 }
 
 sm-tag-list {
@@ -96,6 +99,15 @@ sm-tag-list {
   }
 }
 
+// The unified hover label is a legend plotly draws inside the hover layer, and it exposes no
+// corner-radius option — round its background here, to the same 4px the scalar renderer's
+// tooltip uses. `crispEdges` (plotly's own attribute) would leave the corners ragged.
+::ng-deep .hoverlayer .legend .bg {
+  rx: 4px;
+  ry: 4px;
+  shape-rendering: auto;
+}
+
 // moving legend next to title without text
 ::ng-deep .legend.hide-text {
   .legendtext,
@@ -118,7 +130,7 @@ sm-tag-list {
     padding-left: 8px; /* instead of padding-right */
     padding-right: 0;
     margin-left: 8px;
-    border-left: 1px solid var(--color-surface-container-low);
+    border-left: 1px solid var(--color-outline-variant);
     background-color: transparent !important;
   }
 
@@ -141,7 +153,7 @@ sm-tag-list {
     .modebar-btn:last-child {
       margin-left: 12px;
       padding-left: 12px;
-      border-left: 1px solid var(--color-surface-container-low);
+      border-left: 1px solid var(--color-outline-variant);
 
       &:only-child {
         border-left: none;

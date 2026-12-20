@@ -1,1 +1,1 @@
-export const TENANT_HEADER = 'X-Clearml-Tenant';
+export const TENANT_HEADER = 'X-Allegro-Tenant';

@@ -6,15 +6,15 @@
           <ng-content select="[tagsList]"></ng-content>
           @for (subCounter of $any(counter()); track trackByLabel($index, subCounter)) {
             <div>
-              <div class="sub-counter"
+              <div class="sub-counter" data-id="cardStatValue"
               [class.no-value]="subCounter.value === NA">{{subCounter.value | filesize : fileSizeConfigCount}}</div>
-              <div class="sub-label">{{subCounter.label}}</div>
+              <div class="sub-label" data-id="cardStatSubLabel">{{subCounter.label}}</div>
             </div>
           }
         </div>
       }
       @case ('number') {
-        <div class="counter" [fittext]="true" [maxFontSize]="23" [modelToWatch]="counter()">
+        <div class="counter" data-id="cardStatValue" [fittext]="true" [maxFontSize]="23" [modelToWatch]="counter()">
         {{$any(counter()) | filesize: $any(counter()) < 100000 ? fileSizeConfigCount : fileSizeConfigShortCount}}</div>
       }
       @case ('tags') {
@@ -22,12 +22,12 @@
         </div>
       }
       @default {
-        <div class="counter">{{counter()}}</div>
+        <div class="counter" data-id="cardStatValue">{{counter()}}</div>
       }
     }
   </div>
-  <div class="counter-label">{{label()}}</div>
+  <div class="counter-label" data-id="cardStatLabel">{{label()}}</div>
   @if (underLabel()) {
-    <div class="counter-label leave-space">{{underLabel()}}</div>
+    <div class="counter-label leave-space" data-id="cardStatUnderLabel">{{underLabel()}}</div>
   }
 </div>

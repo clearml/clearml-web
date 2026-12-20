@@ -59,6 +59,10 @@ export const getEndpoints = createAction(
   SEARCH_PREFIX + 'GET_ENDPOINTS'
 );
 
+export const getGatewayEndpoints = createAction(
+  SEARCH_PREFIX + 'GET_GATEWAY_ENDPOINTS'
+);
+
 
 export const setReportsResults = createAction(
   `${SEARCH_PREFIX}Set Reports Results`,
@@ -73,6 +77,11 @@ export const setEndpointsResults = createAction(
 export const setLoadingEndpointsResults = createAction(
   `${SEARCH_PREFIX}Set Loading Endpoints Results`,
   props<{ instances: ContainerInfo[] }>()
+);
+
+export const setGatewayEndpointsResults = createAction(
+  `${SEARCH_PREFIX}Set Gateway Endpoints Results`,
+  props<{ endpoints: EndpointStats[] }>()
 );
 
 export const searchOpenDatasets = createAction(

@@ -1,0 +1,82 @@
+:host {
+  display: block;
+}
+
+.frontmatter-panel {
+  margin-bottom: 16px;
+}
+
+.frontmatter {
+  margin: 0;
+  font-family: SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.skill-md-empty {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.skill-md-body {
+  line-height: 1.7;
+  word-break: break-word;
+
+  // The document arrives through [innerHTML], so its elements carry no _ngcontent
+  // attribute and only ::ng-deep rules reach them. Scoped under .skill-md-body, they
+  // stay inside this component.
+  ::ng-deep {
+    > :first-child { margin-top: 0; }
+
+    h1, h2, h3, h4 {
+      margin: 24px 0 8px;
+      font-weight: 600;
+    }
+
+    h1 { font-size: 22px; }
+    h2 { font-size: 18px; }
+    h3 { font-size: 16px; }
+    h4 { font-size: 14px; }
+
+    p, ul, ol, blockquote, table { margin: 0 0 12px; }
+    ul, ol { padding-inline-start: 24px; }
+
+    code {
+      padding: 2px 4px;
+      border-radius: 3px;
+      font-family: SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+      font-size: 12px;
+    }
+
+    pre {
+      padding: 12px;
+      border-radius: 4px;
+      overflow-x: auto;
+
+      code { padding: 0; }
+    }
+
+    table {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      border-collapse: collapse;
+
+      th, td {
+        padding: 6px 10px;
+        border: 1px solid var(--color-outline-variant);
+        text-align: start;
+      }
+
+      th { font-weight: 600; }
+    }
+
+    blockquote {
+      padding-inline-start: 12px;
+      border-inline-start: 3px solid var(--color-outline-variant);
+      opacity: 0.85;
+    }
+  }
+}

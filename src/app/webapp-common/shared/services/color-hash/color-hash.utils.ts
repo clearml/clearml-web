@@ -15,7 +15,7 @@ export const RGB2HEX = (rgbArray: number[]) => {
 
 export const rgba2String = (rgba: number[]) => `rgba(${rgba.join(',')})`;
 
-export const normalizeColorToString = (color) => {
+export const normalizeColorToString = (color: string | number[]) => {
   if (typeof color === 'string') {
     return new TinyColor(color).toHexString();
   }
@@ -25,7 +25,7 @@ export const normalizeColorToString = (color) => {
   return color;
 };
 
-export const colorToString = (color) => {
+export const colorToString = (color: string | number[]) => {
   if (typeof color === 'string') {
     return new TinyColor(color).toHexString();
   }
@@ -39,14 +39,14 @@ export const colorToString = (color) => {
   return color;
 };
 
-export const hexToRgb = hex => {
+export const hexToRgb = (hex: string) => {
   const {r, g, b} = new TinyColor(hex).toRgb();
   return [r, g, b];
 };
 
 export const invertRgb = (rgb: [number, number, number]) => rgb.map(c => 255 - c);
 
-export function rgbToHsl(rgbArray): [number, number, number] {
+export function rgbToHsl(rgbArray: number[]): [number, number, number] {
   let [r, g, b] = [...rgbArray];
   r /= 255, g /= 255, b /= 255;
 
@@ -77,7 +77,7 @@ export function rgbToHsl(rgbArray): [number, number, number] {
   return [h, s, l];
 }
 
-export function hslToRgb(hslArray) {
+export function hslToRgb(hslArray: number[]) {
   // const [h, s, l, a] = [...hslArray]; Skip this line for performance
   let r, g, b;
 
@@ -95,7 +95,7 @@ export function hslToRgb(hslArray) {
   return [Math.floor(r * 255), Math.floor(g * 255), Math.floor(b * 255), hslArray[3] ? hslArray[3] : null];
 }
 
-export function hue2rgb(p, q, t) {
+export function hue2rgb(p: number, q: number, t: number) {
   if (t < 0) t += 1;
   if (t > 1) t -= 1;
   if (t < 1 / 6) return p + (q - p) * 6 * t;
@@ -104,7 +104,7 @@ export function hue2rgb(p, q, t) {
   return p;
 }
 
-export function getLuminanace(r, g, b) {
+export function getLuminanace(r: number, g: number, b: number) {
   const a = [r, g, b].map(function (v) {
     v /= 255;
     return v <= 0.03928
@@ -114,11 +114,11 @@ export function getLuminanace(r, g, b) {
   return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
 }
 
-export function getHslContrast(hsl1, hsl2): number {
-  return getContrast(hslToRgb(hsl1), hslToRgb(hsl2));
+export function getHslContrast(hsl1: number[], hsl2: number[]): number {
+  return getContrast(hslToRgb(hsl1) as number[], hslToRgb(hsl2) as number[]);
 }
 
-export function getContrast(rgb1, rgb2) {
+export function getContrast(rgb1: number[], rgb2: number[]) {
   const l1 = getLuminanace(rgb1[0], rgb1[1], rgb1[2]) + 0.05;
   const l2 = getLuminanace(rgb2[0], rgb2[1], rgb2[2]) + 0.05;
   return (Math.max(l1, l2) / Math.min(l1, l2));

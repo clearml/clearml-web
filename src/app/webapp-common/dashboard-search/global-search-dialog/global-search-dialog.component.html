@@ -17,7 +17,7 @@
         (validateValueChange)="validateValue($event)"
       >
         @if (regexError() || resultErrors()) {
-          <mat-icon class="error regexp" fontSet="al" fontIcon="al-ico-info-circle" inline [smTooltip]="regexError() || resultErrors()" [matTooltipPosition]="'below'"></mat-icon>
+          <mat-icon class="error regexp" fontSet="al" fontIcon="al-ico-info-circle" inline [smTooltip]="$any(regexError() || resultErrors())" [matTooltipPosition]="'below'"></mat-icon>
         }
         @if (!advanced()) {
           <button mat-icon-button
@@ -32,13 +32,13 @@
         } @else {
           <div class="json-info-icon" infoIcon>
             <sm-multi-line-tooltip iconClass="al-ico-help-outlined" class="color-primary" customClass="sm m-0">
-              <span [innerHTML]="advancedTooltip"></span>
+              <span [innerHTML]="advancedTooltip()"></span>
             </sm-multi-line-tooltip>
           </div>
         }
 
       </sm-search>
-      <button mat-icon-button (click)="enableAdvancedSearch()" [disabled]="activeLink()=== activeSearchLink.modelEndpoints"
+      <button mat-icon-button (click)="enableAdvancedSearch()" [disabled]="advancedSearchDisabled()"
               [class.active]="advanced()" smTooltip="Advanced search" data-id="advancedButton">
         <mat-icon fontSet="al" fontIcon="al-ico-code"></mat-icon>
       </button>

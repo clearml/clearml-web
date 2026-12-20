@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, TemplateRef, input, Output, EventEmitter} from '@angular/core';
+import {Component, TemplateRef, input, Output, EventEmitter} from '@angular/core';
 import {
   EventsGetTaskSingleValueMetricsResponseValues
 } from '~/business-logic/model/events/eventsGetTaskSingleValueMetricsResponseValues';
@@ -18,7 +18,6 @@ import {
     selector: 'sm-single-value-summary-table',
     templateUrl: './single-value-summary-table.component.html',
     styleUrls: ['./single-value-summary-table.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SortPipe,
     MatIcon,

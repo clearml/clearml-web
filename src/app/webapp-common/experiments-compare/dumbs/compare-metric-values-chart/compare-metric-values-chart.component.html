@@ -1,0 +1,12 @@
+@if (hasData()) {
+  <div class="chart-scroll">
+    <div class="chart-canvas" [style.width.px]="chartWidth()">
+      <canvas
+        baseChart
+        [type]="barChartType"
+        [data]="chartData()"
+        [options]="chartOptions()"
+      ></canvas>
+    </div>
+  </div>
+}

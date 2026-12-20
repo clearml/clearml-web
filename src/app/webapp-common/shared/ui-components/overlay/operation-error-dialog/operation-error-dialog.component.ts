@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogActions, MatDialogClose} from '@angular/material/dialog';
 import {openMoreInfoPopup} from '@common/core/actions/projects.actions';
 import {htmlTextShort} from '../../../utils/shared-utils';
@@ -10,7 +10,6 @@ import {MatButton} from '@angular/material/button';
   selector: 'sm-operation-error-dialog',
   templateUrl: './operation-error-dialog.component.html',
   styleUrls: ['./operation-error-dialog.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogTemplateComponent,
     MatDialogActions,

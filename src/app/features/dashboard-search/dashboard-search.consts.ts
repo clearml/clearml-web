@@ -1,12 +1,13 @@
 import {TaskStatusEnum} from '~/business-logic/model/tasks/taskStatusEnum';
 import {TaskTypeEnum} from '~/business-logic/model/tasks/taskTypeEnum';
+import {FeaturesEnum} from '~/business-logic/model/users/featuresEnum';
 import {EXPERIMENTS_TYPE_LABELS} from '~/shared/constants/non-common-consts';
 import {DATASETS_STATUS_LABEL} from '~/features/experiments/shared/experiments.const';
 import {Params} from '@angular/router';
 import {convertFiltersToRecord, decodeFilter, encodeFilters} from '@common/shared/utils/tableParamEncode';
 
 
-export type ActiveSearchLink = 'projects' | 'experiments' | 'models' | 'pipelines' | 'datasets' | 'modelEndpoints';
+export type ActiveSearchLink = 'projects' | 'experiments' | 'models' | 'pipelines' | 'datasets' | 'modelEndpoints' | 'endpoints' | 'gatewayEndpoints';
 
 export const activeSearchLink = {
   projects: 'projects' as ActiveSearchLink,
@@ -19,6 +20,8 @@ export const activeSearchLink = {
   reports: 'reports' as ActiveSearchLink,
   modelEndpoints: 'modelEndpoints' as ActiveSearchLink,
   loadingEndpoints: 'loadingEndpoints' as ActiveSearchLink,
+  endpoints: 'endpoints' as ActiveSearchLink,
+  gatewayEndpoints: 'gatewayEndpoints' as ActiveSearchLink,
 };
 
 export const SearchTabsWithTable = [activeSearchLink.models, activeSearchLink.experiments];
@@ -99,14 +102,14 @@ export const activeLinksList = [
   {
     label: 'ENDPOINTS',
     showUserFilter: true,
-    name: activeSearchLink.modelEndpoints,
+    name: activeSearchLink.endpoints,
     statusOptions: [],
     relevantSearchItems: {
       [activeSearchLink.modelEndpoints]:{name: activeSearchLink.modelEndpoints, viewAllResults: true, viewAllResultsLink: 'endpoints/active', title: 'Active endpoints'},
-      [activeSearchLink.loadingEndpoints]:{name: activeSearchLink.loadingEndpoints, viewAllResults: true, viewAllResultsLink: 'endpoints/loading', title: 'Loading endpoints'},
+      [activeSearchLink.loadingEndpoints]:{name: activeSearchLink.loadingEndpoints, viewAllResults: true, viewAllResultsLink: 'endpoints/active', title: 'Loading endpoints'},
     }
   },
-] as {label: string; name: string; showUserFilter?: boolean, typeOptions: string[],statusOptions?: string[], statusOptionsLabels?:  Record<string,string> , relevantSearchItems: Record<string, SearchPageConfig>}[];
+] as {label: string; name: string; feature?: FeaturesEnum, showUserFilter?: boolean, showTagsFilter?: boolean, showCategoryFilter?: boolean, typeOptions: string[],statusOptions?: string[], statusOptionsLabels?:  Record<string,string> , relevantSearchItems: Record<string, SearchPageConfig>}[];
 
 export const convertToViewAllFilter = (qParams: Params, activeLink: ActiveSearchLink, userId: string): Params => {
   let filters = decodeFilter(qParams.gsfilter || '');
@@ -114,7 +117,7 @@ export const convertToViewAllFilter = (qParams: Params, activeLink: ActiveSearch
     filters = filters.map(filter =>
       filter.col === 'status' ? {
           col: 'ready',
-          value: filter.value.map(status => String(status !== 'created')),
+          value: filter.value.map((status: string) => String(status !== 'created')),
         }
         : filter
     );

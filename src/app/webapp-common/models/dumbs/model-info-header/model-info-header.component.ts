@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, output, viewChild} from '@angular/core';
+import {Component, computed, inject, input, output, viewChild} from '@angular/core';
 import {TagsMenuComponent} from '@common/shared/ui-components/tags/tags-menu/tags-menu.component';
 import {Store} from '@ngrx/store';
 import {
@@ -38,7 +38,6 @@ import { getCompanyTags } from '@common/core/actions/projects.actions';
   selector: 'sm-model-info-header',
   templateUrl: './model-info-header.component.html',
   styleUrls: ['./model-info-header.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TagsMenuComponent,
     ModelMenuExtendedComponent,
@@ -85,7 +84,7 @@ export class ModelInfoHeaderComponent {
   }));
   protected allProjects = computed(() => this.selectedProjectId() === '*');
 
-  public onNameChanged(name) {
+  public onNameChanged(name: string) {
     this.modelNameChanged.emit(name);
   }
 

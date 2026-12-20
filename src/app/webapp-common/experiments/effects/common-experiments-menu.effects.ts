@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {concatLatestFrom} from '@ngrx/operators';
 import {Action, Store} from '@ngrx/store';
@@ -14,7 +14,7 @@ import {
 } from '../../core/actions/layout.actions';
 import * as menuActions from '../actions/common-experiments-menu.actions';
 import {stopClicked} from '../actions/common-experiments-menu.actions';
-import {Observable, of} from 'rxjs';
+import {from, Observable, of} from 'rxjs';
 import {requestFailed} from '../../core/actions/http.actions';
 import * as exSelectors from '../reducers';
 import {selectExperimentsList, selectTableMode} from '../reducers';
@@ -44,7 +44,7 @@ import {
 import {TaskTypeEnum} from '~/business-logic/model/tasks/taskTypeEnum';
 import {TaskStatusEnum} from '~/business-logic/model/tasks/taskStatusEnum';
 import {TasksCloneRequest} from '~/business-logic/model/tasks/tasksCloneRequest';
-import {WelcomeMessageComponent, WelcomeMessageData} from '@common/layout/welcome-message/welcome-message.component';
+import type {WelcomeMessageComponent, WelcomeMessageData} from '@common/layout/welcome-message/welcome-message.component';
 import {selectNeverShowPopups} from '@common/core/reducers/view.reducer';
 import {MESSAGES_SEVERITY} from '@common/constants';
 import {TasksCloneResponse} from '~/business-logic/model/tasks/tasksCloneResponse';
@@ -57,14 +57,16 @@ import * as projectsActions from '@common/core/actions/projects.actions';
 import {PipelinesStartPipelineResponse} from '~/business-logic/model/pipelines/pipelinesStartPipelineResponse';
 import {selectSelectedProjectId} from '@common/core/reducers/projects.reducer';
 import {TasksGetByIdExResponse} from '~/business-logic/model/tasks/tasksGetByIdExResponse';
+import {TasksStopManyResponse} from '~/business-logic/model/tasks/tasksStopManyResponse';
+import {convertStopToCompleteForResponse} from '@common/experiments/shared/common-experiments.utils';
 
-export const getChildrenExperiments = (tasksApi, parents, filters?: Record<string, any>): Observable<Task[]> =>
+export const getChildrenExperiments = (tasksApi: ApiTasksService, parents: { id?: string }[], filters?: Record<string, any>): Observable<Task[]> =>
   tasksApi.tasksGetAllEx({
 
     page_size: 2000,
     only_fields: ['name', 'status'],
     status: [TaskStatusEnum.Queued, TaskStatusEnum.InProgress],
-    parent: parents.map(p => p.id), ...(filters && filters)
+    parent: parents.map(p => p.id) as unknown as string, ...(filters && filters)
 
   })
     .pipe(
@@ -74,14 +76,13 @@ export const getChildrenExperiments = (tasksApi, parents, filters?: Record<strin
 
 @Injectable()
 export class CommonExperimentsMenuEffects {
+  private actions$ = inject(Actions);
+  private store = inject(Store);
+  private apiTasks = inject(ApiTasksService);
+  private pipelineApi = inject(ApiPipelinesService);
+  private router = inject(Router);
+  private dialog = inject(MatDialog);
 
-  constructor(private actions$: Actions,
-              private store: Store,
-              private apiTasks: ApiTasksService,
-              private pipelineApi: ApiPipelinesService,
-              private router: Router,
-              private dialog: MatDialog
-  ) {}
 
   activeLoader = createEffect(() => this.actions$.pipe(
     ofType(
@@ -106,7 +107,7 @@ export class CommonExperimentsMenuEffects {
           ids,
           queue: action.queue.id, ...((!action.queue.id) && {queue_name: action.queue.name}),
           validate_tasks: true,
-          ...( action.verifyWatchers && {verify_watched_queue: true})
+          ...(action.verifyWatchers && {verify_watched_queue: true})
 
         })
           .pipe(
@@ -124,13 +125,16 @@ export class CommonExperimentsMenuEffects {
     ofType(menuActions.openEmptyQueueMessage),
     concatLatestFrom(() => this.store.select(selectNeverShowPopups)),
     switchMap(([action, neverShowAgainPopups]) => !neverShowAgainPopups.includes('orphanedQueue') ?
-        this.dialog.open<WelcomeMessageComponent, WelcomeMessageData, boolean>(WelcomeMessageComponent, {
+      // Loaded on demand - this effect is registered at the root and the dialog embeds the YouTube player
+      from(import('@common/layout/welcome-message/welcome-message.component')).pipe(
+        switchMap(m => this.dialog.open<WelcomeMessageComponent, WelcomeMessageData, boolean>(m.WelcomeMessageComponent, {
           data: {
             queue: action.queue,
             entityName: action.entityName,
             step: 2
           }
-        }).afterClosed() : of(null)
+        }).afterClosed())
+      ) : of(null)
     ),
     map(doNotShowAgain => doNotShowAgain ? neverShowPopupAgain({popupId: 'orphanedQueue'}) : emptyAction())
   ));
@@ -146,7 +150,7 @@ export class CommonExperimentsMenuEffects {
         verify_watched_queue: true,
         ...(action.createNewPipeline && action.new_project_name && {new_project_name: action.new_project_name}),
         ...(action.createNewPipeline && action.new_pipeline_name && {new_pipeline_name: action.new_pipeline_name}),
-        ...(action.createNewPipeline && action.new_pipeline_version != null && {new_pipeline_version: action.new_pipeline_version}),
+        ...(action.createNewPipeline && action.new_pipeline_version != null && {new_pipeline_version: action.new_pipeline_version})
       }).pipe(
         mergeMap((res: PipelinesStartPipelineResponse) => {
           const navigateProjectId = action.createNewPipeline && !action.existingPipeline && res.new_project?.id;
@@ -190,7 +194,7 @@ export class CommonExperimentsMenuEffects {
         ]),
         catchError(error => [
             requestFailed(error),
-            deactivateLoader(action.type),
+            deactivateLoader(action.type)
           ]
         )
       )
@@ -217,32 +221,34 @@ export class CommonExperimentsMenuEffects {
     ofType(menuActions.cloneExperiment),
     concatLatestFrom(() => this.store.select(selectSelectedExperiment)),
     switchMap(([action, selectedExperiment]) => {
-      if (action.cloneData['forceOriginalPackages'] && action.originExperiment.id !== selectedExperiment?.id) {
+      if ((action.cloneData as Record<string, any>)['forceOriginalPackages'] && action.originExperiment.id !== selectedExperiment?.id) {
         return this.apiTasks.tasksGetAllEx({
           id: [action.originExperiment.id],
           only_fields: ['script.requirements.*']
-        }).pipe(map((res: TasksGetAllExResponse) => [action, res.tasks[0]]))
+        }).pipe(map((res: TasksGetAllExResponse) => [action, res.tasks[0]]));
       }
       return of([action, selectedExperiment ?? action.originExperiment]);
     }),
     switchMap(([action, experiment]: [ReturnType<typeof menuActions.cloneExperiment>, Task]) => {
-      return this.apiTasks.tasksClone({
+        return this.apiTasks.tasksClone({
           task: action.originExperiment.id,
           ...(action.cloneData?.project?.value && {new_task_project: action.cloneData.project.value}),
           new_task_comment: action.cloneData.comment,
           new_task_name: action.cloneData.name,
           new_project_name: action.cloneData.newProjectName,
           ...(action.cloneData.forceParent && {new_task_parent: action.originExperiment.id}),
-          ...(action.cloneData['forceOriginalPackages'] && {script_overrides: {
+          ...((action.cloneData as Record<string, any>)['forceOriginalPackages'] && {
+            script_overrides: {
               requirements: {
                 ...((experiment.script.requirements?.pip && experiment.script.requirements.org_pip) &&
                   {pip: experiment.script.requirements.org_pip}
                 ),
                 ...((experiment.script.requirements?.conda && experiment.script.requirements.org_conda) &&
                   {conda: experiment.script.requirements.org_conda}
-                ),
+                )
               }
-            }}),
+            }
+          }),
           ...cloneExtraActions(action.cloneData as unknown)
         } as TasksCloneRequest)
           .pipe(
@@ -250,7 +256,7 @@ export class CommonExperimentsMenuEffects {
               return [
                 menuActions.cloneExperimentSuccess({project: action.cloneData.project?.value || res.new_project?.id || '*', task: res.id}),
                 deactivateLoader(action.type),
-                ...action.cloneData.newProjectName ? [projectsActions.setDeep({deep: false})] : [],
+                ...action.cloneData.newProjectName ? [projectsActions.setDeep({deep: false})] : []
               ];
             }),
             catchError(error => [
@@ -258,7 +264,7 @@ export class CommonExperimentsMenuEffects {
               setServerError(error, null, 'Clone Task failed'),
               requestFailed(error)
             ])
-          )
+          );
       }
     )
   ));
@@ -293,15 +299,15 @@ export class CommonExperimentsMenuEffects {
       .pipe(
         tap(() => this.store.dispatch(deactivateLoader(action.type))),
         mergeMap(shouldBeAbortedTasks => (isPipeline ?
-          this.dialog.open(AbortControllerDialogComponent, {data: {tasks: action.experiments, shouldBeAbortedTasks}, panelClass: 'dialog-md'}) :
-          this.dialog.open(AbortAllChildrenDialogComponent, {data: {tasks: action.experiments, shouldBeAbortedTasks}, panelClass: 'dialog-md'})
+            this.dialog.open(AbortControllerDialogComponent, {data: {tasks: action.experiments, shouldBeAbortedTasks}, panelClass: 'dialog-md'}) :
+            this.dialog.open(AbortAllChildrenDialogComponent, {data: {tasks: action.experiments, shouldBeAbortedTasks}, panelClass: 'dialog-md'})
         ).afterClosed()),
         mergeMap(confirmed => [
-          confirmed ? stopClicked({selectedEntities: action.experiments, includePipelineSteps: isPipeline }) : emptyAction(),
+          confirmed ? stopClicked({selectedEntities: action.experiments, includePipelineSteps: isPipeline}) : emptyAction(),
           deactivateLoader(action.type)
         ]),
         catchError(error => [deactivateLoader(action.type), requestFailed(error), addMessage(MESSAGES_SEVERITY.ERROR, 'Failed to fetch tasks running children')])
-      )),
+      ))
   ));
 
 
@@ -312,6 +318,10 @@ export class CommonExperimentsMenuEffects {
         const ids = action.selectedEntities.map(exp => exp.id);
         return this.apiTasks.tasksStopMany({ids, include_pipeline_steps: action.includePipelineSteps})
           .pipe(
+            map((res: TasksStopManyResponse) => ({
+              ...res,
+              success: convertStopToCompleteForResponse(res.succeeded as ITableExperiment[])
+            })),
             mergeMap(res => this.updateExperimentsSuccess(action, MenuItems.abort, ids, selectedEntity, res)),
             catchError(error => this.updateExperimentFailed(action.type, error))
           );
@@ -345,7 +355,7 @@ export class CommonExperimentsMenuEffects {
     )
   ));
 
-  private updateExperimentsSuccess(action, operationName: MenuItems, ids: string[], selectedEntity, res: TasksEnqueueManyResponse): Action[] {
+  private updateExperimentsSuccess(action: Action, operationName: MenuItems, ids: string[], selectedEntity: { id?: string }, res: TasksEnqueueManyResponse): Action[] {
     const actions = [
       // new RefreshExperiments({autoRefresh: false, hideLoader: true}),
       viewActions.updateManyExperiment({changeList: res.succeeded}),
@@ -357,7 +367,7 @@ export class CommonExperimentsMenuEffects {
     return actions;
   }
 
-  updateExperimentFailed(actionType, error) {
+  updateExperimentFailed(actionType: string, error: any) {
     return [
       requestFailed(error),
       deactivateLoader(actionType),
@@ -365,7 +375,7 @@ export class CommonExperimentsMenuEffects {
     ];
   }
 
-  setExperimentIfSelected(selectedExperiment, experimentId, payload) {
+  setExperimentIfSelected(selectedExperiment: any, experimentId: string, payload: Record<string, any>) {
     if (selectedExperiment?.id === experimentId) {
       return infoActions.setExperiment({experiment: {...selectedExperiment, ...payload}});
     }
@@ -389,10 +399,12 @@ export class CommonExperimentsMenuEffects {
             if (res.updated === ids.length) {
               const updatedExperiments = experiments?.filter(exp => ids.includes(exp.id)) ?? action.experiments;
               return [
-                viewActions.updateManyExperiment({changeList: updatedExperiments.map(exp => ({
+                viewActions.updateManyExperiment({
+                  changeList: updatedExperiments.map(exp => ({
                     id: exp.id,
-                    fields: {tags: Array.from(new Set((exp?.tags || []).concat([action.tag]))).sort()},
-                  }))}),
+                    fields: {tags: Array.from(new Set((exp?.tags || []).concat([action.tag]))).sort()}
+                  }))
+                }),
                 ...(ids.includes(selectedExperimentInfo?.id) ?
                   [commonInfoActions.updateExperimentInfoData({
                     id: selectedExperimentInfo.id,
@@ -400,22 +412,22 @@ export class CommonExperimentsMenuEffects {
                   })] :
                   []),
                 addProjectsTag({tag: action.tag}),
-                projectsActions.addCompanyTag({tag: action.tag}),
+                projectsActions.addCompanyTag({tag: action.tag})
               ];
             } else {
-              return [addMessage(MESSAGES_SEVERITY.ERROR, 'Not all tags were applied')]
+              return [addMessage(MESSAGES_SEVERITY.ERROR, 'Not all tags were applied')];
             }
           }),
           catchError(() => [addMessage(MESSAGES_SEVERITY.ERROR, 'Failed to apply tags')])
         );
-    }),
+    })
   ));
 
 
   removeTag$ = createEffect(() => this.actions$.pipe(
     ofType(menuActions.removeTag),
     switchMap(action => this.apiTasks.tasksUpdateTags({
-      ids: action.experiments.map(e=> e.id),
+      ids: action.experiments.map(e => e.id),
       remove_tags: [action.tag]
     }).pipe(
       switchMap(() => [
@@ -435,8 +447,8 @@ export class CommonExperimentsMenuEffects {
       ]),
       catchError(err => {
         return of(requestFailed(err));
-      }),
-    )),
+      })
+    ))
   ));
 
 
@@ -446,58 +458,59 @@ export class CommonExperimentsMenuEffects {
       this.store.select(selectRouterParams),
       this.store.select(exSelectors.selectSelectedTableExperiment),
       this.store.select(selectTableMode),
-      this.store.select(selectIsPipelines),
+      this.store.select(selectIsPipelines)
     ]),
     switchMap(([action, routerParams, selectedExperiment, tableMode, isPipelines]) =>
       this.apiTasks.tasksArchiveMany({ids: action.selectedEntities.map(exp => exp.id), include_pipeline_steps: isPipelines})
-      .pipe(
-        concatLatestFrom(() => this.store.select(selectRouterConfig)),
-        mergeMap(([res, routerConfig]: [TasksArchiveManyResponse, RouterState['config']]) => {
-          const experiments = action.selectedEntities;
-          const allFailed = res.failed.length === experiments.length;
-          const undoAction = [
-            {
-              name: 'Undo', actions: [
-                viewActions.setSelectedExperiments({experiments}),
-                menuActions.restoreSelectedExperiments({
-                  selectedEntities: experiments,
-                  skipUndo: true,
-                  entityType: action.entityType
-                })
-              ]
+        .pipe(
+          concatLatestFrom(() => this.store.select(selectRouterConfig)),
+          mergeMap(([res, routerConfig]: [TasksArchiveManyResponse, RouterState['config']]) => {
+            const experiments = action.selectedEntities;
+            const failed = res.failed ?? [];
+            const allFailed = failed.length === experiments.length;
+            const undoAction = [
+              {
+                name: 'Undo', actions: [
+                  viewActions.setSelectedExperiments({experiments}),
+                  menuActions.restoreSelectedExperiments({
+                    selectedEntities: experiments,
+                    skipUndo: true,
+                    entityType: action.entityType
+                  })
+                ]
+              }
+            ];
+            let actions: Action[] = [
+              deactivateLoader(action.type),
+              viewActions.setSelectedExperiments({experiments: []}),
+              getNotificationAction(res, action, MenuItems.archive, action.entityType || EntityTypeEnum.experiment, (action.skipUndo || allFailed) ? [] : undoAction)
+            ];
+            if (routerConfig.includes('tasks')) {
+              const failedIds = failed.map(fail => fail.id);
+              const successExperiments = experiments.map(exp => exp.id).filter(id => !failedIds.includes(id));
+              actions = actions.concat([
+                viewActions.removeExperiments({experiments: successExperiments}),
+                viewActions.getExperiments()
+              ]);
             }
-          ];
-          let actions: Action[] = [
-            deactivateLoader(action.type),
-            viewActions.setSelectedExperiments({experiments: []}),
-            getNotificationAction(res, action, MenuItems.archive, action.entityType || EntityTypeEnum.experiment, (action.skipUndo || allFailed) ? [] : undoAction)
-          ];
-          if (routerConfig.includes('tasks')) {
-            const failedIds = res.failed.map(fail => fail.id);
-            const successExperiments = experiments.map(exp => exp.id).filter(id => !failedIds.includes(id));
-            actions = actions.concat([
-              viewActions.removeExperiments({experiments: successExperiments}),
-              viewActions.getExperiments()
-            ]);
-          }
-          if (routerConfig.includes('output') && routerParams?.experimentId === experiments[0].id) {
-            actions.push(experimentDetailsUpdated({
-              id: experiments[0].id,
+            if (routerConfig.includes('output') && routerParams?.experimentId === experiments[0].id) {
+              actions.push(experimentDetailsUpdated({
+                id: experiments[0].id,
 
-              changes: {system_tags: [...(experiments[0]?.system_tags.filter(t => t !== 'shared') ?? []), 'archived'].sort()}
-            }));
-          }
-          if (this.isSelectedExpInCheckedExps(action.selectedEntities, selectedExperiment) || tableMode === 'compare') {
-            actions.push(viewActions.selectNextExperiment());
-          }
-          return actions;
-        }),
-        catchError(error => [
-          requestFailed(error),
-          deactivateLoader(action.type),
-          setServerError(error, null, `Failed To Archive ${action.entityType || 'Task'}s`)
-        ])
-      )
+                changes: {system_tags: [...(experiments[0]?.system_tags.filter(t => t !== 'shared') ?? []), 'archived'].sort()}
+              }));
+            }
+            if (this.isSelectedExpInCheckedExps(action.selectedEntities, selectedExperiment) || tableMode === 'compare') {
+              actions.push(viewActions.selectNextExperiment());
+            }
+            return actions;
+          }),
+          catchError(error => [
+            requestFailed(error),
+            deactivateLoader(action.type),
+            setServerError(error, null, `Failed To Archive ${action.entityType || 'Task'}s`)
+          ])
+        )
     )
   ));
 
@@ -507,7 +520,7 @@ export class CommonExperimentsMenuEffects {
     concatLatestFrom(() => [
       this.store.select(selectRouterParams),
       this.store.select(exSelectors.selectSelectedTableExperiment),
-      this.store.select(selectTableMode),
+      this.store.select(selectTableMode)
 
     ]),
     switchMap(([action, routerParams, selectedExperiment, tableMode]) => this.apiTasks.tasksUnarchiveMany({ids: action.selectedEntities.map(exp => exp.id)})
@@ -515,7 +528,8 @@ export class CommonExperimentsMenuEffects {
         concatLatestFrom(() => this.store.select(selectRouterConfig)),
         mergeMap(([res, routerConfig]: [TasksArchiveManyResponse, RouterState['config']]) => {
           const experiments = action.selectedEntities;
-          const allFailed = res.failed.length === experiments.length;
+          const failed = res.failed ?? [];
+          const allFailed = failed.length === experiments.length;
           const undoAction = [
             {
               name: 'Undo', actions: [
@@ -534,11 +548,11 @@ export class CommonExperimentsMenuEffects {
             getNotificationAction(res, action, MoreMenuItems.restore, action.entityType || EntityTypeEnum.experiment, (action.skipUndo || allFailed) ? [] : undoAction)
           ];
           if (routerConfig.includes('tasks')) {
-            const failedIds = res.failed.map(fail => fail.id);
+            const failedIds = failed.map(fail => fail.id);
             const successExperiments = experiments.map(exp => exp.id).filter(id => !failedIds.includes(id));
             actions = actions.concat([
               viewActions.removeExperiments({experiments: successExperiments}),
-              viewActions.getExperiments(),
+              viewActions.getExperiments()
             ]);
           }
           if (routerConfig.includes('output') && routerParams?.experimentId === experiments[0].id) {
@@ -603,7 +617,7 @@ export class CommonExperimentsMenuEffects {
 
         this.router.navigate(['workers-and-queues', 'workers'], {queryParams: {id: worker}});
       })
-    )
+    );
   }, {dispatch: false});
 
 

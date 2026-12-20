@@ -1,7 +1,7 @@
 :host {
   .status-icon-container {
     display: grid;
-    grid-template-columns: 14px 70px;
+    grid-template-columns: 14px 62px;
     align-items: center;
     grid-column-gap: 6px;
 
@@ -52,6 +52,10 @@
       color: var(--color-running);
     }
 
+    &.aborting {
+      color: var(--color-aborting);
+    }
+
     &.published {
       color: var(--color-published);
     }
@@ -71,6 +75,10 @@
     &.with-spinner {
       min-width: 50px;
     }
+  }
+
+  &.auto-label .status-icon-container {
+    grid-template-columns: 14px auto;
   }
 }
 

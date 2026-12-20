@@ -1,1 +1,1 @@
-export const extCoreConfig = [];
+export const extCoreConfig: any[] = [];

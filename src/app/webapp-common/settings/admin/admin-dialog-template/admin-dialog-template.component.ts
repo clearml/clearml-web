@@ -1,5 +1,5 @@
 import {DatePipe, LocationStrategy} from '@angular/common';
-import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject, Input, Output, signal} from '@angular/core';
+import {Component, computed, EventEmitter, inject, Input, Output, signal} from '@angular/core';
 import {CredentialKeyExt} from '@common/core/reducers/common-auth-reducer';
 import {ConfigurationService} from '@common/shared/services/configuration.service';
 import {CopyClipboardComponent} from '@common/shared/ui-components/indicators/copy-clipboard/copy-clipboard.component';
@@ -17,7 +17,6 @@ import {TIME_FORMAT_STRING} from '@common/constants';
     selector: 'sm-admin-dialog-template',
     templateUrl: './admin-dialog-template.component.html',
     styleUrls: ['./admin-dialog-template.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         CopyClipboardComponent,
         MatFormFieldModule,

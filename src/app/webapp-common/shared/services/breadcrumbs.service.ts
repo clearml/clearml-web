@@ -1,10 +1,11 @@
-import {computed, inject, Injectable, signal} from '@angular/core';
+import {computed, inject, Injectable, InjectionToken, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {combineLatest} from 'rxjs';
-import {selectBreadcrumbOptions, selectProjectAncestors} from '@common/core/reducers/projects.reducer';
+import {selectBreadcrumbOptions, selectProjectAncestors, selectSelectedProject} from '@common/core/reducers/projects.reducer';
 import {debounceTime, distinctUntilChanged, filter, startWith} from 'rxjs/operators';
 import {setBreadcrumbs, setWorkspaceNeutral} from '@common/core/actions/router.actions';
 import {isExample} from '@common/shared/utils/shared-utils';
+import {isHomeProject} from '@common/shared/utils/home-project';
 import {CrumbTypeEnum, IBreadcrumbsLink} from '@common/layout/breadcrumbs/breadcrumbs.component';
 import {setBreadcrumbsOptions} from '@common/core/actions/projects.actions';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
@@ -13,6 +14,12 @@ import {selectFeatureParam, selectHasProjectId} from '@common/layout/layout.sele
 import {selectBreadcrumbs} from '@common/core/reducers/view.reducer';
 import {Title} from '@angular/platform-browser';
 import {ConfigurationService} from '@common/shared/services/configuration.service';
+
+/** The sidebar crumbs (section, groups, page) of a path; the app that has a sidebar provides them. */
+export const NAV_CRUMBS = new InjectionToken<(path: string) => IBreadcrumbsLink[]>('NAV_CRUMBS', {
+  providedIn: 'root',
+  factory: () => () => []
+});
 
 @Injectable({
   providedIn: 'root'
@@ -23,8 +30,10 @@ export class BreadcrumbsService {
   public route = inject(ActivatedRoute);
   private titleService = inject(Title);
   private config = inject(ConfigurationService);
+  private navCrumbs = inject(NAV_CRUMBS);
+  private selectedProject = this.store.selectSignal(selectSelectedProject);
   protected staticBreadcrumb = signal(null)
-  private title = computed(() => this.config.configuration().branding?.faviconUrl ? '' : 'ClearML');
+  private title = computed(() => this.config.configuration().branding?.faviconUrl ? '' : this.config.configuration().brandName);
   private titlePrefix = computed(() => this.title() ? this.title() + ' - ' : '')
 
   constructor() {
@@ -59,12 +68,6 @@ export class BreadcrumbsService {
       );
 
     combineLatest([
-
-
-
-
-
-
       this.store.select(selectProjectAncestors),
       this.store.select(selectBreadcrumbOptions)
     ])
@@ -76,10 +79,14 @@ export class BreadcrumbsService {
       .subscribe(([projectAncestors, breadcrumbOptions]) => {
         const crumbAfterProject = breadcrumbOptions.subFeatureBreadcrumb &&
           (!breadcrumbOptions.subFeatureBreadcrumb.onlyWithProject || projectAncestors?.length > 0);
-        const projectCrumb = breadcrumbOptions.projectsOptions?.selectedProjectBreadcrumb;
+        // The selected project's crumb is built by each page from its name; a Home (DAG-20977) - always
+        // top-level, so never an ancestor - gets its icon here, in one place. Read when the options
+        // land: a page builds them from the selected project, so it is already in the store.
+        const selectedCrumb = breadcrumbOptions.projectsOptions?.selectedProjectBreadcrumb;
+        const projectCrumb = selectedCrumb && {...selectedCrumb, home: selectedCrumb.home ?? isHomeProject(this.selectedProject())};
         this.store.dispatch(setBreadcrumbs({
           breadcrumbs: [
-            [breadcrumbOptions.featureBreadcrumb],
+            this.withNavTrail(breadcrumbOptions.featureBreadcrumb),
             ...([projectAncestors
               ?.filter(ancestor =>
                 !breadcrumbOptions.projectsOptions.filterBaseNameWith ||
@@ -91,6 +98,7 @@ export class BreadcrumbsService {
                 url: `${breadcrumbOptions.projectsOptions.basePath}/${ancestor.id}/projects`,
                 type: CrumbTypeEnum.Project,
                 hidden: ancestor.hidden,
+                home: isHomeProject(ancestor),
                 collapsable: true,
                 queryParamsHandling: breadcrumbOptions.projectsOptions.queryParamsHandling
               } as IBreadcrumbsLink))
@@ -99,7 +107,7 @@ export class BreadcrumbsService {
               )
             ]),
             ...(projectCrumb && !(projectCrumb.url && projectAncestors && crumbAfterProject) ?
-                [[{...breadcrumbOptions.projectsOptions.selectedProjectBreadcrumb, queryParamsHandling: breadcrumbOptions.projectsOptions.queryParamsHandling}]] : []
+                [[{...projectCrumb, queryParamsHandling: breadcrumbOptions.projectsOptions.queryParamsHandling}]] : []
             ),
             ...(breadcrumbOptions.subFeatureBreadcrumb && (!breadcrumbOptions.subFeatureBreadcrumb.onlyWithProject || projectAncestors?.length > 0) ?
                 [[breadcrumbOptions.subFeatureBreadcrumb]] : []
@@ -120,9 +128,26 @@ export class BreadcrumbsService {
     }
     const staticBreadcrumb = route?.data?.staticBreadcrumb;
     if (!hasProjectId && staticBreadcrumb) {
-      this.store.dispatch(setBreadcrumbs({breadcrumbs: staticBreadcrumb, workspaceNeutral: neutral}));
+      this.store.dispatch(setBreadcrumbs({
+        breadcrumbs: staticBreadcrumb[0]?.length === 1 && staticBreadcrumb[0][0].type === CrumbTypeEnum.Feature ?
+          [this.withNavTrail(staticBreadcrumb[0][0]), ...staticBreadcrumb.slice(1)] :
+          staticBreadcrumb,
+        workspaceNeutral: neutral
+      }));
     } else {
       this.store.dispatch(setWorkspaceNeutral({neutral}));
     }
+  }
+
+  /**
+   * A page's feature crumb named like its sidebar item (PIPELINES ↔ Pipelines) gets the sidebar's trail in front of it
+   * and the sidebar's name, as the pages built with the sidebar have. The crumb keeps its own link.
+   */
+  private withNavTrail(crumb: IBreadcrumbsLink): IBreadcrumbsLink[] {
+    const trail = crumb?.name ? this.navCrumbs(this.router.url) : [];
+    const page = trail.at(-1);
+    return page && page.name?.toLowerCase() === crumb.name.toLowerCase() ?
+      [...trail.slice(0, -1), {...crumb, name: page.name}] :
+      [crumb];
   }
 }

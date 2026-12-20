@@ -58,7 +58,7 @@
       <div class="log-name">
         <i class="al-icon al-ico-console me-2"></i>
         @if ((selected$ | ngrxPush); as selected) {
-          <span>
+          <span data-id="logPanelName">
             {{selected?.name}}@if (selected?.runtime?.version) {
             v{{selected.runtime.version}}
           }

@@ -1,18 +1,27 @@
-@for (kpi of kpis; track kpi.label) {
+@for (kpi of kpis(); track kpi.label) {
   <div>
     <sm-labeled-row label="{{kpi.label}}:">
       @if (!kpi.href) {
         <div [class.preserve-spaces]="kpi.downloadable">
-          <span class="value">{{kpi.value}}</span>
+          <span class="value" data-id="kpiValue">{{kpi.value}}</span>
           @if (kpi.downloadable) {
             <span>
-              @if (isLocalFile) {
+              @if (isLocalFile()) {
                 <sm-copy-clipboard [clipboardText]="kpi.value" label=""></sm-copy-clipboard>
               }
-              @if (model?.uri && !isLocalFile) {
-                <button mat-icon-button (click)="downloadModelClicked()" data-id="downloadIcon" class="ms-2">
-                  <mat-icon fontSet="al" fontIcon="al-ico-download"></mat-icon>
-                </button>
+              @if (model()?.uri && !isLocalFile()) {
+                <span
+                  class="d-inline-block ms-2"
+                  smTooltip="This URL is not valid"
+                  tooltipType="error"
+                  [matTooltipDisabled]="isValidModelUrl()"
+                >
+                  <button mat-icon-button
+                    [disabled]="!isValidModelUrl()"
+                    (click)="downloadModelClicked()" data-id="downloadIcon">
+                    <mat-icon fontSet="al" fontIcon="al-ico-download"></mat-icon>
+                  </button>
+                </span>
               }
             </span>
           }
@@ -20,14 +29,14 @@
       }
       @if (kpi.href && kpi.value) {
         <div>
-          <a [routerLink]="kpi.href">
+          <a data-id="kpiLink" [routerLink]="kpi.href">
             {{kpi.value}}
           </a>
           <sm-copy-clipboard  [clipboardText]="kpi.task" label=""></sm-copy-clipboard>
         </div>
       }
       @if (kpi.href && (!kpi.value) ) {
-        <div>N/A</div>
+        <div data-id="kpiNotAvailable">N/A</div>
       }
     </sm-labeled-row>
   </div>
@@ -35,13 +44,13 @@
 
 <sm-labeled-row label="DESCRIPTION:" labelClass="align-self-start">
   <sm-inline-edit
-    [originalText]="model?.comment"
-    [editable]="model?.company?.id"
+    [originalText]="model()?.comment"
+    [editable]="model()?.company?.id"
     [multiline]="true"
     (textChanged)="commentValueChanged($event)"
     (inlineActiveStateChanged)="editExperimentComment($event)"
     (cancelEdit)="cancelEdit()"
     >
-    <span class="preserve-spaces value me-3">{{!model? '-': (model?.comment | NA)}}</span>
+    <span class="preserve-spaces value me-3" data-id="modelComment">{{!model()? '-': (model()?.comment | NA)}}</span>
   </sm-inline-edit>
 </sm-labeled-row>

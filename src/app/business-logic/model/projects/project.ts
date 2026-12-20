@@ -68,4 +68,11 @@ export interface Project {
     own_tasks?: number;
     own_models?: number;
     hidden?: boolean;
+    /**
+     * Whether this is a Home project: the private top-level project of each user, shown to its owner as
+     * 'Home' (another user's as 'Home (<owner name>)'). It can't be deleted, renamed, moved, merged or
+     * archived, and nothing can be created under it (DAG-20977). Answered at 999.0 whatever only_fields
+     * asks for - and it can't be named in only_fields.
+     */
+    home?: boolean;
 }

@@ -4,7 +4,9 @@
   [dismissedVersion]="serverUpdatesService.lastDismissedVersion"
   (versionDismissed)="versionDismissed($event)"
 ></sm-update-notifier>
-<sm-color-picker-wrapper id="color-picker-outlet"></sm-color-picker-wrapper>
+@defer (when colorPickerProps()) {
+  <sm-color-picker-wrapper id="color-picker-outlet"></sm-color-picker-wrapper>
+}
 <sm-server-notification-dialog-container></sm-server-notification-dialog-container>
 <sm-spinner></sm-spinner>
 <div class="root-container">

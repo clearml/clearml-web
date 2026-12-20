@@ -21,26 +21,17 @@ export class NotifierQueueService {
   /**
    * Stream of actions, subscribable from outside
    */
-  public readonly actionStream: Subject<NotifierAction>;
+  public readonly actionStream = new Subject<NotifierAction>();
 
   /**
    * Queue of actions
    */
-  private actionQueue: Array<NotifierAction>;
+  private actionQueue: NotifierAction[] = [];
 
   /**
    * Flag, true if some action is currently in progress
    */
-  private isActionInProgress: boolean;
-
-  /**
-   * Constructor
-   */
-  public constructor() {
-    this.actionStream = new Subject<NotifierAction>();
-    this.actionQueue = [];
-    this.isActionInProgress = false;
-  }
+  private isActionInProgress = false;
 
   /**
    * Push a new action to the queue, and try to run it

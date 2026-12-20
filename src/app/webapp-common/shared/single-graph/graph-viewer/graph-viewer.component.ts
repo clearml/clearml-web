@@ -1,6 +1,5 @@
 import {
   AfterViewInit,
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component, computed,
   effect,
@@ -45,6 +44,9 @@ import {selectSignedUrl} from '@common/core/reducers/common-auth-reducer';
 import {Color, LayoutAxis} from 'plotly.js';
 import {smoothTypeEnum} from '@common/shared/single-graph/single-graph.utils';
 import {SingleGraphComponent} from '@common/shared/single-graph/single-graph.component';
+import {ScalarGraphComponent} from '@common/shared/single-graph/scalar-graph/scalar-graph.component';
+import {GraphBaseComponent} from '@common/shared/single-graph/graph-base';
+import {USE_CHARTJS_FOR_SCALARS, isScalarFrameType} from '@common/shared/single-graph/scalar-renderer.flag';
 import {GraphViewerData} from '@common/shared/single-graph/graph-viewer/graph-viewer.consts';
 import {MatSlideToggle} from '@angular/material/slide-toggle';
 import {MatSlider, MatSliderThumb} from '@angular/material/slider';
@@ -63,13 +65,13 @@ import {ChooseColorDirective} from '@common/shared/ui-components/directives/choo
   selector: 'sm-graph-viewer',
   templateUrl: './graph-viewer.component.html',
   styleUrls: ['./graph-viewer.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(window:resize)': 'onResize()',
     '(document:keydown)': 'onKeyDown($event)',
   },
   imports: [
     SingleGraphComponent,
+    ScalarGraphComponent,
     MatSlideToggle,
     MatSlider,
     FormsModule,
@@ -93,8 +95,11 @@ export class GraphViewerComponent implements AfterViewInit, OnInit, OnDestroy {
   protected dialogRef = inject(MatDialogRef<GraphViewerComponent>);
   private store = inject(Store);
   private cdr = inject(ChangeDetectorRef);
-  protected singleGraph = viewChild(SingleGraphComponent);
+  protected singleGraph = viewChild(GraphBaseComponent);
   private modalContainer = viewChild<ElementRef<HTMLDivElement>>('modalContainer');
+
+  protected useScalarRenderer = computed(() =>
+    USE_CHARTJS_FOR_SCALARS && isScalarFrameType(this.chart()?.layout?.type));
 
   protected readonly checkIfLegendToTitle = checkIfLegendToTitle;
   protected readonly smoothTypeEnum = smoothTypeEnum;
@@ -125,7 +130,14 @@ export class GraphViewerComponent implements AfterViewInit, OnInit, OnDestroy {
   protected readonly id = this.data.id;
   protected readonly embedFunction = this.data.embedFunction;
   protected readonly disableNavigation = this.data.hideNavigation;
-  protected readonly hideLegend = !this.data.chart.layout.showlegend;
+  private readonly isScalarChart =
+    USE_CHARTJS_FOR_SCALARS && isScalarFrameType(this.data.chart.layout?.type);
+  // Scalar frames omit `layout.showlegend`; treat absent as "show" (grid parity, where hideLegend
+  // defaults to false). The Chart.js renderer is purely input-driven, unlike the Plotly one which
+  // used to mutate `showlegend` internally. Plots keep the original behavior.
+  protected readonly hideLegend = this.isScalarChart
+    ? this.data.chart.layout.showlegend === false
+    : !this.data.chart.layout.showlegend;
 
   protected showOrigin = signal(this.data.showOrigin);
   protected smoothWeight = signal(this.data.chart.layout.type === 'singleValues' ? 0 : this.data.smoothWeight ?? 0);
@@ -150,12 +162,17 @@ export class GraphViewerComponent implements AfterViewInit, OnInit, OnDestroy {
     height: this.modalContainer().nativeElement.clientHeight - 80
   }));
 
+  /** Vertical space taken by the .graph-controls bar (0 when it isn't shown). */
+  protected readonly controlsOffset = computed(() => (this.showSmooth || this.smoothWeight()) ? 48 : 0);
+
+  protected scalarHeight = computed(() => this.dimensions().height - this.controlsOffset());
+
   canGoNext = computed(() => !this.endOfTime() && this.plotLoaded());
   canGoBack = computed(() => !this.beginningOfTime() && this.plotLoaded());
 
   shouldShowDot = computed(() =>
     this.singleGraph() && this.chart() && checkIfLegendToTitle(this.chart()) &&
-    (!Array.isArray(this.singleGraph().chart?.data[0]?.line?.color) && !Array.isArray(this.singleGraph().chart?.data[0]?.marker?.color))
+    !this.singleGraph().isPrimaryColorArray()
     && (!this.chart().layout.showlegend || (this.chart().data.length === 1 && !this.chart().data[0].showlegend))
   );
 
@@ -203,9 +220,7 @@ export class GraphViewerComponent implements AfterViewInit, OnInit, OnDestroy {
   }
 
   onResize() {
-    if (this.singleGraph()) {
-      this.singleGraph().shouldRefresh = true;
-    }
+    this.singleGraph()?.markForRefresh();
     this.dimensions.set({
       width: this.modalContainer().nativeElement.clientWidth,
       height: this.modalContainer().nativeElement.clientHeight - 80
@@ -354,9 +369,7 @@ export class GraphViewerComponent implements AfterViewInit, OnInit, OnDestroy {
       .pipe(filter(plot => !!plot))
       .subscribe(chart => {
         this.plotLoaded.set(true);
-        if (this.singleGraph()) {
-          this.singleGraph().shouldRefresh = true;
-        }
+        this.singleGraph()?.markForRefresh();
         this.chart.set({...chart, layout: {
             ...chart.layout,
             yaxis: {...chart.layout.yaxis, autorange: true},
@@ -483,7 +496,7 @@ export class GraphViewerComponent implements AfterViewInit, OnInit, OnDestroy {
   }
 
   setFreezeColor() {
-    this.freezeColor.update(color => this.singleGraph().chart?.data[1]?.line?.color ?? this.singleGraph().chart?.data[0]?.line?.color ?? color);
+    this.freezeColor.update(color => (this.singleGraph()?.getPrimaryTraceColor() as Color) ?? color);
   }
 
   updateTracesVisibility(hiddenIndices: number[]) {

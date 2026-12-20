@@ -20,7 +20,7 @@
         <mat-icon fontSet="al" fontIcon="al-ico-eye-outline"></mat-icon>
       </button>
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="time-selector">
-        <mat-select [ngModel]="currentTimeFrame()" (ngModelChange)="timeFrameChange($event)" name="time-frame">
+        <mat-select [ngModel]="currentTimeFrame()" (ngModelChange)="timeFrameChange($event)" name="time-frame" data-id="timeFrameSelector">
           @for (timeFrame of timeFrameOptions; track timeFrame.label) {
             <mat-option [value]="timeFrame.value">
               {{ timeFrame.label }}

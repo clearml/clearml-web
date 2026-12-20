@@ -10,9 +10,10 @@ import {selectFirstLogin, selectNeverShowAppChanges} from '../../core/reducers/v
 import {selectCurrentUser, selectIsAdmin} from '../../core/reducers/users-reducer';
 import {neverShowChangesAgain} from '../../core/actions/layout.actions';
 import {selectFeatures} from '~/core/reducers/users.reducer';
-import {DeviceDetectorService} from 'ngx-device-detector';
+import {isMobileDevice} from '@common/shared/utils/is-mobile';
 import {default as semverGte} from 'semver/functions/gte';
 import {default as semverGt} from 'semver/functions/gt';
+import {default as semverRcompare} from 'semver/functions/rcompare';
 import {FeaturesEnum} from '~/business-logic/model/users/featuresEnum';
 import {ChangesModalData, VersionChangesModalComponent} from '@common/layout/version-changes-modal/version-changes-modal.component';
 
@@ -35,7 +36,6 @@ export class ChangesService {
   private httpClient = inject(HttpClient);
   private store = inject(Store);
   private matDialog = inject(MatDialog);
-  private deviceService = inject(DeviceDetectorService);
 
   private currentUser = this.store.selectSignal(selectCurrentUser);
 
@@ -43,8 +43,14 @@ export class ChangesService {
   private nextTimeToShowChanges: Date;
   private neverShowAgainForVersion: boolean;
   private firstTime = true;
-  private mobile = this.deviceService.isMobile();
+  private mobile = isMobileDevice();
   public hasChanges = computed(() => this.changesConfig()?.length > 0);
+  // The list can hold several changes, spanning versions, in no particular order - so the version
+  // this modal is "about" is the newest one in it. Reading changesConfig()[0] instead would pin
+  // every check to whichever entry happens to be first, and a newer change added below it would
+  // never re-trigger the modal.
+  private latestVersion = computed(() => this.changesConfig()
+    .reduce((latest, change) => semverGt(change.version ?? '0.0.0', latest) ? change.version : latest, '0.0.0'));
 
   constructor() {
     combineLatest([
@@ -81,9 +87,14 @@ export class ChangesService {
         withLatestFrom(this.store.select(selectNeverShowAppChanges))
       )
       .subscribe(([changes, lastApprovedVersion]: [{ changes: Change[] }, string]) => {
-        this.changesConfig.set(changes.changes);
-        this.neverShowAgainForVersion = semverGte(lastApprovedVersion || '0.0.0', this.changesConfig()?.[0]?.version ?? '0.0.0') ||
-          semverGte(this.currentUser().created_in_version || '0.0.0', this.changesConfig()?.[0]?.version ?? '0.0.0');
+        // The modal renders changes[0] only, so drop what the user already dismissed and put the
+        // newest change first - otherwise an older, already-seen change (e.g. 3.23) is shown under
+        // the newest version's title.
+        this.changesConfig.set(changes.changes
+          .filter(change => semverGt(change.version ?? '0.0.0', lastApprovedVersion || '0.0.0'))
+          .sort((a, b) => semverRcompare(a.version ?? '0.0.0', b.version ?? '0.0.0')));
+        this.neverShowAgainForVersion = semverGte(lastApprovedVersion || '0.0.0', this.latestVersion()) ||
+          semverGte(this.currentUser().created_in_version || '0.0.0', this.latestVersion());
 
         if (!this.firstTime) {
           if (!this.neverShowAgainForVersion) {
@@ -100,13 +111,13 @@ export class ChangesService {
       data: {
         changes: this.changesConfig(),
         visitedIndex: 0,
-        mainTitle: `IMPORTANT CHANGES IN v${this.changesConfig()[0].version}`
+        mainTitle: `IMPORTANT CHANGES IN v${this.latestVersion()}`
       },
-      maxWidth: '540px'
+      panelClass: 'dialog-md'
     }).afterClosed()
       .subscribe((neveShowAgain) => {
         if (neveShowAgain) {
-          this.store.dispatch(neverShowChangesAgain({version: this.changesConfig()[0].version}));
+          this.store.dispatch(neverShowChangesAgain({version: this.latestVersion()}));
         }
         this.nextTimeToShowChanges = new Date(new Date().getTime() + changesCooldownTime);
         window.localStorage.setItem(localStorageKey, this.nextTimeToShowChanges.toISOString());

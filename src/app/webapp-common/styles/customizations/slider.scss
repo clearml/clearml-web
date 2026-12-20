@@ -1,33 +1,42 @@
+@use '@angular/material' as mat;
+
+$size: 36px;
 
 :root {
-
-  .mdc-slider {
-    $size: 36px;
+  mat-slider {
+    @include mat.slider-overrides((
+      inactive-track-color: var(--color-outline),
+      active-track-color: var(--color-outline),
+      handle-width: #{$size * 0.5 - 2},
+      handle-height: #{$size * 0.5 - 2},
+    ));
 
     height: $size;
     margin: 0 4px;
 
-    --mat-slider-inactive-track-color: var(--color-outline);
-    --mat-slider-active-track-color: var(--color-outline);
-
     &.indicator-position-bottom {
-      --mat-slider-value-indicator-border-radius: 50% 0 50% 50%;
-      --mat-slider-value-indicator-width: 36px;
-      --mat-slider-value-indicator-height: 36px;
-      .mdc-slider__value-indicator-container {
-        bottom: auto;
-        top: 40px;
-      }
+      @include mat.slider-overrides((
+        value-indicator-border-radius: 50% 0 50% 50%,
+        value-indicator-width: 36px,
+        value-indicator-height: 36px,
+      ));
+    }
+  }
+
+  // --- Class overrides: no Material token exists for these properties. ---
+
+  .mdc-slider {
+    // No token for the value indicator's position.
+    &.indicator-position-bottom .mdc-slider__value-indicator-container {
+      bottom: auto;
+      top: 40px;
     }
 
+    // No tokens for the thumb's or input's hit area.
     &__thumb {
       left: #{$size * -0.5 - 2};
       height: $size;
       width: $size;
-    }
-    &__thumb-knob {
-      --mat-slider-handle-width: #{$size * 0.5 - 2};
-      --mat-slider-handle-height: #{$size * 0.5 - 2};
     }
     &__input {
       height: $size;
@@ -35,9 +44,8 @@
     }
   }
 
+  // No token for the thumb ripple's shape.
   .mat-mdc-slider-visual-thumb .mat-ripple {
     border-radius: var(--mat-slider-handle-shape);
   }
 }
-
-

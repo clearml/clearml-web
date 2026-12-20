@@ -14,17 +14,17 @@ export class UniqueInListSync2ValidatorDirective implements Validator {
   }
 }
 
-export function uniqueNameValidator(existingNames): ValidatorFn {
+export function uniqueNameValidator(existingNames: unknown[]): ValidatorFn {
   return (control: AbstractControl): { [key: string]: any } | null => {
     const forbidden = hasDuplicates(existingNames);
     return forbidden ? {'uniqueName2': duplicatesMap(existingNames)} : null;
   };
 }
 
-export function hasDuplicates(array) {
+export function hasDuplicates(array: unknown[]) {
   return (new Set(array)).size !== array.length;
 }
 
-export function duplicatesMap(existingNames) {
-  return existingNames.map(name => (name || name === 0) && existingNames.filter(value => value === name).length > 1);
+export function duplicatesMap(existingNames: unknown[]) {
+  return existingNames.map((name: unknown) => (name || name === 0) && existingNames.filter((value: unknown) => value === name).length > 1);
 }

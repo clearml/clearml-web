@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   OnDestroy,
@@ -27,7 +26,7 @@ import {ScatterPlotComponent} from '@common/shared/components/charts/scatter-plo
 import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
 import {createMetricColumn, MetricColumn} from '@common/shared/utils/tableParamEncode';
 import {concatLatestFrom} from '@ngrx/operators';
-import {presetColors} from '@common/shared/ui-components/inputs/color-picker/color-picker-wrapper.component';
+import {presetColors} from '@common/shared/ui-components/inputs/color-picker/color-picker.consts';
 import {selectMetricVariants} from '@common/experiments/reducers';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {MatIcon} from '@angular/material/icon';
@@ -37,7 +36,6 @@ import {MatButton} from '@angular/material/button';
   selector: 'sm-project-stats',
   templateUrl: './project-stats.component.html',
   styleUrls: ['./project-stats.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ScatterPlotComponent,
     TooltipDirective,
@@ -53,10 +51,10 @@ export class ProjectStatsComponent implements OnDestroy {
 
   public selectedVariants: ISmCol[];
   public colors: string[];
-  public metricVariantSelection = [];
+  public metricVariantSelection: ISmCol[] = [];
   public graphData = null as ScatterPlotSeries[];
   public loading = true;
-  public gotOptions;
+  public gotOptions: boolean | undefined;
   public variantDisplay = 'Select Metric & Variant';
   private sub = new Subscription();
   states = [
@@ -104,7 +102,7 @@ export class ProjectStatsComponent implements OnDestroy {
       .subscribe(values => {
         let grouped: Record<string, ScatterPlotPoint[]>;
         if (this.selectedVariants.length > 1) {
-          grouped = values.reduce((acc, point) => {
+          grouped = values.reduce<Record<string, ScatterPlotPoint[]>>((acc, point) => {
             this.selectedVariants.find(v => v.id === point.variant);
             if(acc[point.variant]) {
               acc[point.variant].push(point);
@@ -114,7 +112,7 @@ export class ProjectStatsComponent implements OnDestroy {
             return acc;
           }, {});
         } else {
-          grouped = values.reduce((acc, point) => {
+          grouped = values.reduce<Record<string, ScatterPlotPoint[]>>((acc, point) => {
             const status = [TaskStatusEnum.Stopped, TaskStatusEnum.Completed].includes(point.status as TaskStatusEnum) ? 'Completed or Stopped' : point.status;
             if(acc[status]) {
               acc[status].push(point);

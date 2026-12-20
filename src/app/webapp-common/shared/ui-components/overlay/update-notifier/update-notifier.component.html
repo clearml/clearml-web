@@ -4,9 +4,9 @@
   <div class="header-container" [class.show]="active()">
     <div class="notifier-container" [class.show]="active()">
       <div></div>
-      <div class="update-container">A newer version of ClearML server ( {{ newVersionName() }}) is available. <a
-      [href]="newVersionUrl()" class="link" target="_blank"> See details.</a></div>
-      <button mat-icon-button (click)="dismiss()">
+      <div class="update-container" data-id="updateNotifierMessage">A newer version of {{ config.configuration().brandName }} server ( {{ newVersionName() }}) is available. <a
+      [href]="newVersionUrl()" class="link" target="_blank" data-id="updateNotifierLink"> See details.</a></div>
+      <button mat-icon-button data-id="dismissUpdateButton" (click)="dismiss()">
         <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
       </button>
     </div>
@@ -14,7 +14,7 @@
 </div>
 <div class="circle-container" [class.show]="!active()">
   @if (areAvailableUpdates()) {
-    <button mat-icon-button (click)="show()">
+    <button mat-icon-button data-id="showUpdateButton" (click)="show()">
       <mat-icon fontSet="al" fontIcon="al-ico-alert-purple" class="notification-bell"></mat-icon>
   </button>
 }

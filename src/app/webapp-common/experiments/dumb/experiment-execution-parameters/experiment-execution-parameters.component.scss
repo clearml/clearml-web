@@ -77,12 +77,22 @@
   }
 
   ::ng-deep .table-container {
-    --p-datatable-body-cell-border-color: var(--color-surface-container-high);
+    // This table opts out of the collapsed border model, and the separate model ignores borders
+    // declared on <tr> — so the row separator has to live on the cells. That is what the PrimeNG
+    // body-cell-border token used to do here.
+    //
+    // `.mat-mdc-cell` is in the selector to out-specify Material's
+    // `.mdc-data-table__row:last-child > .mat-mdc-cell { border-bottom: none }`, which would
+    // otherwise drop the separator under the final row.
+    tr > td.mat-mdc-cell {
+      border-bottom: 1px solid var(--color-surface-container-high);
+    }
     td:first-child {
       padding-left: 8px !important;
     }
-    .p-datatable-table {
+    .sm-table-table {
       border-collapse: separate;
+      border-spacing: 0;
     }
   }
 

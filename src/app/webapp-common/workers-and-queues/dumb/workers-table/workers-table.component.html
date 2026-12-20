@@ -2,42 +2,62 @@
   <sm-table #table
     [tableData]="workers()"
     [selection]="selectedWorker()"
+    [deselectOnReselect]="true"
     [reorderableColumns]="false"
-    [resizableColumns]="false"
+    [resizableColumns]="true"
     [scrollable]="true"
-    [columns]="cols"
+    [columns]="cols()"
     [rowsNumber]="100"
     [rowHeight]="40"
     (rowSelectionChanged)="onRowClicked($event)"
+    (columnResized)="columnResized.emit($event)"
     >
-    <ng-template let-col let-worker="rowData" pTemplate="body">
+    <ng-template let-col let-worker="rowData" smTemplate="body">
       @switch (col.id) {
         @case (WORKERS_TABLE_COL_FIELDS.TASK_RUNNING_TIME) {
-          <span class="ellipsis">{{worker?.task?.running_time | durationFormater:'ms':'ddhhmmss'}}</span>
+          <span class="ellipsis" data-id="workerRunningTimeValue">{{worker?.task?.running_time | durationFormater:'ms':'ddhhmmss'}}</span>
           @if (!worker?.task?.running_time) {
-            <span>&mdash;</span>
+            <span data-id="workerRunningTimeEmpty">&mdash;</span>
           }
         }
         @case (WORKERS_TABLE_COL_FIELDS.ID) {
-          <span class="first-content ellipsis" [smTooltip]="worker.name" smShowTooltipIfEllipsis>
+          <span class="first-content ellipsis" [smTooltip]="worker.name" smShowTooltipIfEllipsis data-id="workerNameValue">
             {{worker.name}}
           </span>
         }
+        @case (WORKERS_TABLE_COL_FIELDS.TASK) {
+          <div class="task-cell">
+            <span class="ellipsis" [smTooltip]="worker?.task?.name" smShowTooltipIfEllipsis data-id="workerColumnValue">{{worker?.task?.name}}</span>
+            @if (!worker?.task?.name) {
+              <span data-id="workerColumnEmpty">&mdash;</span>
+            }
+            @if (badges().get(worker?.task?.id); as badge) {
+              <sm-replica-badge
+                [attribution]="badge.attribution"
+                [taskId]="worker.task.id"
+                [groupSize]="badge.groupSize"
+                [color]="badge.color"
+                [mainName]="badge.mainName"
+              ></sm-replica-badge>
+            }
+          </div>
+        }
         @default {
-          <span  class="ellipsis" [smTooltip]="getBodyData(worker, col)" smShowTooltipIfEllipsis>{{getBodyData(worker, col)}}</span>
+          <span  class="ellipsis" [smTooltip]="getBodyData(worker, col)" smShowTooltipIfEllipsis data-id="workerColumnValue">{{getBodyData(worker, col)}}</span>
           @if ((getBodyData(worker, col)!==0) && !getBodyData(worker, col)) {
-            <span>&mdash;</span>
+            <span data-id="workerColumnEmpty">&mdash;</span>
           }
         }
       }
     </ng-template>
 
-    <ng-template let-col pTemplate="sort-filter">
+    <ng-template let-col smTemplate="sort-filter">
       <sm-table-filter-sort
         [class.first]="col.id === WORKERS_TABLE_COL_FIELDS.ID"
         [column]="col"
         [sortOrder]="tableSortFieldsObject()[col.id]"
-        (sortOrderChanged)="onSortChanged($event, col.id)">
+        (sortOrderChanged)="onSortChanged($event, col.id)"
+        [attr.data-id]="col.id + 'SortFilter'">
       </sm-table-filter-sort>
     </ng-template>
   </sm-table>

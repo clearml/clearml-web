@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
@@ -18,6 +17,7 @@ import {IsVideoPipe} from '../../pipes/is-video.pipe';
 import {addMessage} from '@common/core/actions/layout.actions';
 import {MESSAGES_SEVERITY} from '@common/constants';
 import {isTextFileURL} from '@common/shared/utils/is-text-file';
+import {openUrlSafely, UNSAFE_URL_MESSAGE} from '@common/shared/utils/safe-url';
 import {getSignedUrlOrOrigin$} from '@common/core/reducers/common-auth-reducer';
 import {selectBlockUserScript} from '@common/core/reducers/projects.reducer';
 import {isHtmlOrText} from '@common/shared/utils/shared-utils';
@@ -38,7 +38,6 @@ import {
   selector: 'sm-debug-image-snippet',
   templateUrl: './debug-image-snippet.component.html',
   styleUrls: ['./debug-image-snippet.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SnippetErrorComponent,
     ClipboardModule,
@@ -94,7 +93,9 @@ export class DebugImageSnippetComponent implements OnDestroy{
     })
   }
   openInNewTab(source: string) {
-    window.open(source, '_blank');
+    if (!openUrlSafely(source)) {
+      this.store.dispatch(addMessage(MESSAGES_SEVERITY.WARN, UNSAFE_URL_MESSAGE));
+    }
   }
 
   loadedMedia() {
@@ -112,8 +113,8 @@ export class DebugImageSnippetComponent implements OnDestroy{
     ));
   }
 
-  iframeLoaded(event) {
-    if (event.target.src) {
+  iframeLoaded(event: Event) {
+    if ((event.target as HTMLIFrameElement).src) {
       this.loading.set(false);
     }
   }

@@ -6,7 +6,15 @@ import { ApiEventsService } from '~/business-logic/api-services/events.service';
 import { ApiProjectsService } from '~/business-logic/api-services/projects.service';
 import { ActivatedRoute} from '@angular/router';
 import { ApiTasksService } from '~/business-logic/api-services/tasks.service';
-import { of } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
+import { CommonExperimentsInfoEffects } from '@common/experiments/effects/common-experiments-info.effects';
+import { initUsers } from '@common/core/reducers/users-reducer';
+import { initViewState } from '@common/core/reducers/view.reducer';
+import { initRootProjects } from '@common/core/reducers/projects.reducer';
+import { searchInitState } from '@common/common-search/common-search.reducer';
+import { ColorHashService } from '@common/shared/services/color-hash/color-hash.service';
+import { experimentsViewInitialState } from '@common/experiments/reducers/experiments-view.reducer';
+import { experimentOutputInitState } from '@common/experiments/reducers/experiment-output.reducer';
 
 import { OpenDatasetVersionsComponent } from './open-dataset-versions.component';
 
@@ -24,14 +32,13 @@ describe('SimpleDatasetVersionsComponent', () => {
       providers: [
         provideMockStore({
           initialState: {
-            rootProjects: { selectedProject: null },
-            projects: { selectedProject: null },
-            view: { projectType: 'datasets' },
+            rootProjects: initRootProjects,
+            commonSearch: searchInitState,
+            users: initUsers,
+            views: initViewState,
             experiments: {
-              view: {
-                tableCols: [],
-                hiddenTableCols: {}
-              }
+              view: experimentsViewInitialState,
+              output: experimentOutputInitState
             }
           }
         }),
@@ -51,7 +58,9 @@ describe('SimpleDatasetVersionsComponent', () => {
         },
         { provide: ApiEventsService, useValue: {} },
         { provide: ApiProjectsService, useValue: {} },
-        { provide: ApiTasksService, useValue: { tasksGetAllEx: () => of({ tasks: [] }) } }
+        { provide: ApiTasksService, useValue: { tasksGetAllEx: () => of({ tasks: [] }) } },
+        { provide: CommonExperimentsInfoEffects, useValue: { getExperimentInfo$: EMPTY } },
+        ColorHashService
       ]
     })
     .compileComponents();

@@ -62,7 +62,6 @@
       [minimized]="minimized"
       [breakPoint]="900"
       [splitSize]="splitSize$ | ngrxPush"
-      [defaultHoverMode]="'x'"
       (resetGraphs)="resetMetrics()"
       (createEmbedCode)="createEmbedCode($event)"
       (chartSettingsChanged)="changeChartSettings($event)"
@@ -73,6 +72,7 @@
 
 @if (minimized) {
   <div class="menu-trigger"
+       data-id="graphSettingsMenuTrigger"
        smClickStopPropagation
        [matMenuTriggerFor]="graphSettingsMenu">
   </div>

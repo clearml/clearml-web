@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input, output, viewChild } from '@angular/core';
+import {Component, computed, input, output, viewChild } from '@angular/core';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 
 import {CopyClipboardComponent} from '@common/shared/ui-components/indicators/copy-clipboard/copy-clipboard.component';
@@ -9,7 +9,6 @@ import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
     selector: 'sm-scroll-textarea',
     templateUrl: './scroll-textarea.component.html',
     styleUrls: ['./scroll-textarea.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         CopyClipboardComponent,
         SearchComponent,

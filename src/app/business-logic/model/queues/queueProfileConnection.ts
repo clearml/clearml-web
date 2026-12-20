@@ -32,4 +32,8 @@ export interface QueueProfileConnection {
      * Policy group
      */
     user_group?: string;
+    /**
+     * Whether the policy used up its time budget for the period. Returned only for admins or members of the corresponding policy group
+     */
+    budget_exceeded?: boolean;
 }

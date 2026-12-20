@@ -1,4 +1,5 @@
-import {ChangeDetectionStrategy, Component, effect, viewChild} from '@angular/core';
+import {Component, effect, viewChild} from '@angular/core';
+import {environment} from '../../../environments/environment';
 import {ExperimentsComponent} from '@common/experiments/experiments.component';
 import {INITIAL_CONTROLLER_TABLE_COLS} from '@common/pipelines-controller/controllers.consts';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
@@ -26,7 +27,9 @@ import {setBreadcrumbsOptions} from '@common/core/actions/projects.actions';
 import {ExperimentMenuComponent} from '@common/experiments/shared/components/experiment-menu/experiment-menu.component';
 import {EXPERIMENTS_TABLE_COL_FIELDS} from '~/features/experiments/shared/experiments.const';
 import {SplitAreaComponent, SplitComponent} from 'angular-split';
-import {RouterOutlet} from '@angular/router';
+import {RouterOutlet, Params} from '@angular/router';
+import {ItemFooterModel} from '@common/shared/entity-page/footer-items/footer-items.models';
+import {ITableExperiment} from '@common/experiments/shared/common-experiment-model.model';
 import {EntityFooterComponent} from '@common/shared/entity-page/entity-footer/entity-footer.component';
 import {ExperimentsTableComponent} from '@common/experiments/dumb/experiments-table/experiments-table.component';
 import {ExperimentHeaderComponent} from '@common/experiments/dumb/experiment-header/experiment-header.component';
@@ -41,7 +44,6 @@ import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu';
   selector: 'sm-controllers',
   templateUrl: './controllers.component.html',
   styleUrls: ['./controllers.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SplitAreaComponent,
     SplitComponent,
@@ -95,7 +97,7 @@ export class ControllersComponent extends ExperimentsComponent {
     ];
   }
 
-  override onFooterHandler({emitValue, item}, entityType?) {
+  override onFooterHandler({emitValue, item}: {emitValue: boolean; item: ItemFooterModel}, entityType?: EntityTypeEnum) {
     this.singleRowContext = false;
 
     window.setTimeout(() => {
@@ -112,7 +114,7 @@ export class ControllersComponent extends ExperimentsComponent {
     });
   }
 
-  protected override getParamId(params) {
+  protected override getParamId(params: Params) {
     return params?.controllerId;
   }
 
@@ -128,7 +130,7 @@ export class ControllersComponent extends ExperimentsComponent {
     this.store.dispatch(removeTag({experiments: [experiment], tag}));
   }
 
-  override getSingleSelectedDisableAvailable(experiment) {
+  override getSingleSelectedDisableAvailable(experiment: ITableExperiment) {
     return {
       ...(super.getSingleSelectedDisableAvailable(experiment)),
       [MenuItems.continue]: selectionDisabledContinue([experiment]),
@@ -137,7 +139,7 @@ export class ControllersComponent extends ExperimentsComponent {
   }
 
   override downloadTableAsCSV() {
-    this.table().table().downloadTableAsCSV(`ClearML ${this.selectedProject().id === '*'? 'All': this.selectedProject()?.basename?.substring(0,60)} Pipelines`);
+    this.table().table().downloadTableAsCSV(`${environment.brandName} ${this.selectedProject().id === '*'? 'All': this.selectedProject()?.basename?.substring(0,60)} Pipelines`);
   }
   override setupBreadcrumbsOptions() {
     effect(() => {

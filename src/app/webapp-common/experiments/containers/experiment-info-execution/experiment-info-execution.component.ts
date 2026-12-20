@@ -1,6 +1,6 @@
-import {Component, ElementRef, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, computed, ElementRef, inject, linkedSignal, ViewChild} from '@angular/core';
 import {Store} from '@ngrx/store';
-import {Observable, Subscription} from 'rxjs';
+import {Observable} from 'rxjs';
 import {IExecutionForm, sourceTypesEnum} from '~/features/experiments/shared/experiment-execution.model';
 import {selectIsExperimentEditable, selectShowExtraDataSpinner} from '~/features/experiments/reducers';
 import * as commonInfoActions from '../../actions/common-experiments-info.actions';
@@ -34,7 +34,7 @@ import {SectionHeaderComponent} from '@common/shared/components/section-header/s
 import {LabeledRowComponent} from '@common/shared/ui-components/data/labeled-row/labeled-row.component';
 import {OverlayComponent} from '@common/shared/ui-components/overlay/overlay/overlay.component';
 import {ScrollTextareaComponent} from '@common/shared/components/scroll-textarea/scroll-textarea.component';
-import {MatFormField} from '@angular/material/form-field';
+import {MatFormField, MatSuffix} from '@angular/material/form-field';
 import {MatOption, MatSelect} from '@angular/material/select';
 import {MatSidenav, MatSidenavContainer, MatSidenavContent} from '@angular/material/sidenav';
 import {PushPipe} from '@ngrx/component';
@@ -45,6 +45,9 @@ import {MatListModule} from '@angular/material/list';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {MatButton} from '@angular/material/button';
 import {MatInput} from '@angular/material/input';
+import {MatIcon} from '@angular/material/icon';
+import {AdminService} from '~/shared/services/admin.service';
+import {NavListArrowKeyNavDirective} from '@common/shared/ui-components/directives/nav-list-arrow-key-nav.directive';
 
 @Component({
   selector: 'sm-experiment-info-execution',
@@ -69,51 +72,73 @@ import {MatInput} from '@angular/material/input';
     MatListModule,
     ExperimentExecutionSourceCodeComponent,
     NgTemplateOutlet,
-    NgTemplateOutlet,
     TooltipDirective,
     MatButton,
-    MatButton,
-    MatButton,
-    MatButton,
-    MatButton,
-    MatButton,
     MatInput,
-    MatInput,
-    MatInput,
-    MatInput
+    MatIcon,
+    MatSuffix,
+    NavListArrowKeyNavDirective
   ]
 })
-export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
+export class ExperimentInfoExecutionComponent {
 
   private store = inject(Store);
   private dialog = inject(MatDialog);
   private route = inject(ActivatedRoute);
   private element = inject(ElementRef);
   private converter = inject(CommonExperimentConverterService);
-  private formDataSubscription: Subscription;
+  private adminService = inject(AdminService);
   public minimized = this.route.snapshot.routeConfig?.data?.minimized ?? false;
-  public executionInfo$ = this.store.select(selectExperimentExecutionInfoData);
+  public formData = this.store.selectSignal(selectExperimentExecutionInfoData);
   public showExtraDataSpinner = this.store.selectSignal(selectShowExtraDataSpinner);
   public editable = this.store.selectSignal(selectIsExperimentEditable);
   public isInDev = this.store.selectSignal(selectIsSelectedExperimentInDev);
   public saving = this.store.selectSignal(selectIsExperimentSaving);
   public backdropActive = this.store.selectSignal(selectBackdropActive);
   public redactedArguments$ = this.store.select(selectHideRedactedArguments);
-  public formData: IExecutionForm;
   links = ['details', 'uncommitted changes', 'python packages', 'container'];
   currentLink = 'details';
-  public selectedRequirement = 'pip';
-  public editableRequirements = false;
   private requirementLabels: IExecutionForm['requirements'] = {
     pip: 'PIP',
     orgPip: 'Original PIP',
     conda: 'Conda',
     orgConda: 'Original Conda'
   };
-  public requirementsOptions: IOption[];
+  public requirementsOptions = computed<IOption[]>(() => {
+    const formData = this.formData();
+    if (!formData) {
+      return [];
+    }
+    return Object.keys(this.requirementLabels)
+      .filter(key => Object.hasOwn(formData?.requirements ?? {}, key))
+      .map(key => ({
+        value: key,
+        label: this.requirementLabels[key as keyof typeof this.requirementLabels]
+      } as IOption));
+  });
+  // writable, but resets to 'pip' whenever the loaded form no longer exposes the current requirement
+  public selectedRequirement = linkedSignal<IExecutionForm, string>({
+    source: this.formData,
+    computation: (formData, previous) => {
+      const prev = previous?.value ?? 'pip';
+      return formData && !Object.hasOwn(formData.requirements ?? {}, prev) ? 'pip' : prev;
+    }
+  });
+  public editableRequirements = computed(() => this.selectedRequirement() === 'pip');
+  public resetRequirementToolTip = computed(() => {
+    const formData = this.formData();
+    if (!formData) {
+      return '';
+    }
+    return `Set packages to originally recorded values (${formData.requirements?.orgPip ? 'original-pip' : ''}${formData.requirements?.orgPip && formData.requirements?.orgConda ? ' / ' : ''}${formData.requirements?.orgConda ? 'original-conda' : ''})`;
+  });
+
+  // Mirrors the destination input live so the warning updates as the user types; resets to the
+  // saved value whenever the loaded form data changes (e.g. on entering edit mode, after save).
+  protected outputDestinationDraft = linkedSignal(() => this.formData()?.output?.destination);
+  protected isOutputDestinationValid = computed(() => this.adminService.isValidUri(this.outputDestinationDraft()));
 
   @ViewChild('outputDestination') outputDestination: ElementRef;
-  @ViewChild('orchestration') orchestration: ElementRef;
   @ViewChild('sourceCode') sourceCode: ExperimentExecutionSourceCodeComponent;
 
   @ViewChild('diffSection') diffSection: EditableSectionComponent;
@@ -121,31 +146,9 @@ export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
 
   @ViewChild('containerImage') containerImage: ElementRef;
   @ViewChild('containerArguments') containerArguments: ElementRef;
-  resetRequirementToolTip: string;
 
-  ngOnInit() {
+  constructor() {
     this.store.dispatch(commonInfoActions.setExperimentFormErrors({errors: null}));
-
-    this.formDataSubscription = this.executionInfo$.subscribe(formData => {
-      this.formData = formData;
-      if (formData) {
-        this.requirementsOptions = Object.keys(this.requirementLabels)
-          .filter(key => Object.hasOwn(formData?.requirements ?? {}, key))
-          .map(key => ({
-            value: key,
-            label: this.requirementLabels[key]
-          } as IOption));
-        if (!Object.hasOwn(formData?.requirements ?? {}, this.selectedRequirement)) {
-          this.selectedRequirement = 'pip';
-        }
-        this.editableRequirements = this.selectedRequirement === 'pip';
-        this.resetRequirementToolTip = `Set packages to originally recorded values (${formData.requirements?.orgPip ? 'original-pip' : ''}${formData.requirements?.orgPip && formData.requirements?.orgConda ? ' / ' : ''}${formData.requirements?.orgConda ? 'original-conda' : ''})`;
-      }
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.formDataSubscription.unsubscribe();
   }
 
   saveSourceData() {
@@ -163,7 +166,11 @@ export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
   }
 
   saveContainerData(container: Container) {
-    this.store.dispatch(commonInfoActions.saveExperimentSection({container: {...this.formData.container, ...container}}));
+    this.store.dispatch(commonInfoActions.saveExperimentSection({container: {...this.formData().container, ...container}}));
+  }
+
+  outputDestinationChanged(value: string) {
+    this.outputDestinationDraft.set(value);
   }
 
   saveOutputData() {
@@ -215,18 +222,18 @@ export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
 
   editContainerSetupShellScript(smEditableSection?: EditableSectionComponent) {
     this.openEditJsonDialog({
-      textData: this.formData.container?.setup_shell_script,
+      textData: this.formData().container?.setup_shell_script,
       title: 'EDIT SETUP SHELL SCRIPT'
     }, smEditableSection)
       .afterClosed()
       .pipe(filter(bool => !isUndefined(bool)))
       .subscribe(setupShellScript => {
-        if (this.formData.container.setup_shell_script !== setupShellScript) {
+        if (this.formData().container.setup_shell_script !== setupShellScript) {
           smEditableSection.saveSection();
 
           this.store.dispatch(commonInfoActions.saveExperimentSection({
             container: {
-              ...this.formData.container,
+              ...this.formData().container,
 
               setup_shell_script: setupShellScript
             }
@@ -240,7 +247,7 @@ export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
   editInstallPackages() {
     const editInstallPackagesDialog = this.dialog.open(EditJsonComponent, {
       data: {
-        textData: this.formData?.requirements?.pip,
+        textData: this.formData()?.requirements?.pip,
         readOnly: false,
         title: 'EDIT PYTHON PACKAGES',
       } as EditJsonData
@@ -254,7 +261,7 @@ export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
         this.store.dispatch(commonInfoActions.saveExperimentSection({
           script: {
             requirements: {
-              ...this.converter.convertRequirements(this.formData.requirements),
+              ...this.converter.convertRequirements(this.formData().requirements),
               pip: data
             }
           }
@@ -265,7 +272,7 @@ export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
 
   editDiff() {
     this.openEditJsonDialog({
-      textData: this.formData?.diff,
+      textData: this.formData()?.diff,
       readOnly: false,
       title: 'EDIT UNCOMMITTED CHANGES',
     }, this.diffSection)
@@ -281,22 +288,23 @@ export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
 
   clearInstalledPackages() {
     this.dialog.open(ClearInstalledPackagesDialogComponent,
-      {data: {showReset: (this.editableRequirements && (this.formData.requirements?.orgPip || this.formData.requirements?.orgConda))}})
+      {data: {showReset: (this.editableRequirements() && (this.formData().requirements?.orgPip || this.formData().requirements?.orgConda))}})
       .afterClosed().pipe(take(1)).subscribe((confirmed) => {
       if (confirmed) {
         this.activateEditChanged('requirements');
         if (confirmed.selectedOption === 'reset') {
+          const requirements = this.formData().requirements;
           this.store.dispatch(commonInfoActions.saveExperimentSection({
             script: {
               requirements: {
-                ...this.formData.requirements,
-                ...((this.formData.requirements?.pip && this.formData.requirements.orgPip) && {pip: this.formData.requirements.orgPip}),
-                ...((this.formData.requirements?.conda && this.formData.requirements.orgConda) && {pip: this.formData.requirements.orgConda}),
+                ...requirements,
+                ...((requirements?.pip && requirements.orgPip) && {pip: requirements.orgPip}),
+                ...((requirements?.conda && requirements.orgConda) && {pip: requirements.orgConda}),
               }
             }
           }));
         } else {
-          this.store.dispatch(commonInfoActions.saveExperimentSection({script: {requirements: confirmed?.selectedOption === 'dontInstall' ? {[this.selectedRequirement]: ''} : {}}}));
+          this.store.dispatch(commonInfoActions.saveExperimentSection({script: {requirements: confirmed?.selectedOption === 'dontInstall' ? {[this.selectedRequirement()]: ''} : {}}}));
         }
       }
     });
@@ -314,12 +322,13 @@ export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
     }).afterClosed().pipe(take(1)).subscribe((confirmed) => {
       if (confirmed) {
         this.activateEditChanged('requirements');
+        const requirements = this.formData().requirements;
         this.store.dispatch(commonInfoActions.saveExperimentSection({
           script: {
             requirements: {
-              ...this.formData.requirements,
-              ...((this.formData.requirements?.pip && this.formData.requirements.orgPip) && {pip: this.formData.requirements.orgPip}),
-              ...((this.formData.requirements?.conda && this.formData.requirements.orgConda) && {pip: this.formData.requirements.orgConda}),
+              ...requirements,
+              ...((requirements?.pip && requirements.orgPip) && {pip: requirements.orgPip}),
+              ...((requirements?.conda && requirements.orgConda) && {pip: requirements.orgConda}),
             }
           }
         }));
@@ -334,7 +343,7 @@ export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
 
         this.store.dispatch(commonInfoActions.saveExperimentSection({
           container: {
-            ...this.formData.container,
+            ...this.formData().container,
 
             setup_shell_script: null
           }
@@ -399,7 +408,6 @@ export class ExperimentInfoExecutionComponent implements OnInit, OnDestroy {
   }
 
   requirementChanged(type: string) {
-    this.selectedRequirement = type;
-    this.editableRequirements = this.selectedRequirement === 'pip';
+    this.selectedRequirement.set(type);
   }
 }

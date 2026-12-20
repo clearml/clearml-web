@@ -1,0 +1,93 @@
+<input class="hidden-input" #fileInput type="file"
+       [attr.data-id]="dataIds().fileInput"
+       [accept]="accept()"
+       [multiple]="multiple()"
+       (change)="picked($event)">
+
+<!-- `webkitdirectory` is what turns the picker into a folder picker; every file
+     inside arrives with its path relative to the folder.
+
+     Rendered unconditionally, and only its BUTTON is conditional: a template
+     reference declared inside an @if is not in scope in a sibling one, and the
+     button sits in a different block. The input is display:none either way. -->
+<input class="hidden-input" #folderInput type="file" webkitdirectory
+       [attr.data-id]="allowFolder() ? dataIds().folderInput : null"
+       (change)="picked($event)">
+
+<div class="drop-zone"
+     [attr.data-id]="dataIds().zone"
+     [class.dragging]="dragging()"
+     (dragover)="dragOver($event)"
+     (dragleave)="dragLeave($event)"
+     (drop)="dropped($event)">
+
+  @if (info()) {
+    <mat-icon class="info-icon"
+              fontSet="al"
+              fontIcon="al-ico-info-circle-outline"
+              tabindex="0"
+              [attr.data-id]="dataIds().info"
+              [attr.aria-label]="info()"
+              [smTooltip]="info()"
+              customClass="break-line"
+              [matTooltipShowDelay]="200"></mat-icon>
+  }
+
+  @if (hasFiles()) {
+    <div class="picked-head">
+      <span [attr.data-id]="dataIds().count">
+        {{ files().length }} file{{ files().length > 1 ? 's' : '' }} · {{ totalSize() | filesize }}
+      </span>
+      @if (!disabled()) {
+        <button mat-icon-button class="sm"
+                [attr.data-id]="dataIds().clear"
+                aria-label="Clear selection"
+                (click)="cleared.emit()">
+          <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
+        </button>
+      }
+    </div>
+    <ul class="picked-list" [attr.data-id]="dataIds().list">
+      @for (row of rows(); track row.name + row.file.size + row.index) {
+        @let rowErrors = fileErrors().get(row.file);
+        <li [class.invalid]="!!rowErrors?.length">
+          <div class="picked-row">
+            <mat-icon fontSet="al" fontIcon="al-ico-file"></mat-icon>
+            <span class="picked-name ellipsis" [attr.data-id]="dataIds().name">{{ row.name }}</span>
+            <span class="picked-size" [attr.data-id]="dataIds().size">{{ row.file.size | filesize }}</span>
+            @if (!disabled()) {
+              <button mat-icon-button class="sm"
+                      [attr.data-id]="dataIds().remove"
+                      aria-label="Remove file"
+                      (click)="fileRemoved.emit(row.index)">
+                <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
+              </button>
+            }
+          </div>
+          @for (message of rowErrors; track $index) {
+            <div class="picked-error" [attr.data-id]="dataIds().error">{{ message }}</div>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <mat-icon class="drop-icon" fontSet="al" fontIcon="al-ico-upload"></mat-icon>
+    <div class="drop-label" [attr.data-id]="dataIds().label">{{ label() }}</div>
+    @if (!disabled()) {
+      <div class="drop-buttons">
+        <button mat-stroked-button [attr.data-id]="dataIds().browseFile" (click)="fileInput.click()">
+          {{ browseFileLabel() }}
+        </button>
+        @if (allowFolder()) {
+          <button mat-stroked-button [attr.data-id]="dataIds().browseFolder" (click)="folderInput.click()">
+            {{ browseFolderLabel() }}
+          </button>
+        }
+      </div>
+    }
+  }
+
+  @if (hint()) {
+    <div class="drop-hint" [attr.data-id]="dataIds().hint">{{ hint() }}</div>
+  }
+</div>

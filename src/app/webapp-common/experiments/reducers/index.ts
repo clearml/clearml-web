@@ -1,5 +1,5 @@
-import {createSelector} from '@ngrx/store';
-import {ISmCol} from '../../shared/ui-components/data/table/table.consts';
+import {createSelector, MemoizedSelector} from '@ngrx/store';
+import {ISmCol, FilterMetadata, SortMeta} from '../../shared/ui-components/data/table/table.consts';
 import {experimentInfo, experimentOutput, experimentsView, selectExperimentInfoData, selectOutputSettings, selectSelectedExperiment, selectSelectedModelSettings} from '~/features/experiments/reducers';
 import {IExperimentInfo} from '~/features/experiments/shared/experiment-info.model';
 import {EXPERIMENTS_TABLE_COL_FIELDS} from '~/features/experiments/shared/experiments.const';
@@ -12,8 +12,6 @@ import {ParamsItem} from '~/business-logic/model/tasks/paramsItem';
 import {selectRouterConfig, selectRouterParams} from '../../core/reducers/router-reducer';
 import {experimentsViewInitialState} from '@common/experiments/reducers/experiments-view.reducer';
 import {selectIsModels} from '../../experiments-compare/reducers';
-import {FilterMetadata} from 'primeng/api';
-import {SortMeta} from 'primeng/api';
 import {EventsGetTaskSingleValueMetricsResponseValues} from '~/business-logic/model/events/eventsGetTaskSingleValueMetricsResponseValues';
 import {selectModelExperimentsTableFilters} from '@common/models/reducers';
 import {smoothTypeEnum, SmoothTypeEnum} from '@common/shared/single-graph/single-graph.utils';
@@ -22,6 +20,7 @@ import {isReadOnly} from '@common/shared/utils/is-read-only';
 import {createMetricColumn} from '@common/shared/utils/tableParamEncode';
 import {selectIsDeepMode, selectRouterProjectId, selectSelectedProjectId} from '@common/core/reducers/projects.reducer';
 import {Task} from '~/business-logic/model/tasks/task';
+import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
 import {INITIAL_EXPERIMENT_COLS_ORDER} from '@common/experiments/experiment.consts';
 
 export const selectExperimentsList = createSelector(experimentsView, state => state.experiments);
@@ -47,11 +46,11 @@ export const selectCompareSelectedMetrics = (viewMode: 'scalars' | 'plots') => c
   (metricVariantsScalars, metricVariantsPlots, selectedMetricsScalars, selectedMetricsPlots): ISmCol[] => {
     const selectedMetricsState = viewMode === 'scalars' ? selectedMetricsScalars : selectedMetricsPlots;
     const metricVariants = viewMode === 'scalars' ? metricVariantsScalars : metricVariantsPlots;
-    const selectedMetrics = selectedMetricsState?.metrics.map(selectedMetric => {
-      const metricVariant = metricVariants?.find(metric => selectedMetric.id === `last_metrics.${metric.metric_hash}.${metric.variant_hash}.value`);
+    const selectedMetrics = selectedMetricsState?.metrics.map((selectedMetric: Partial<ISmCol>) => {
+      const metricVariant = metricVariants?.find((metric: MetricVariantResult) => selectedMetric.id === `last_metrics.${metric.metric_hash}.${metric.variant_hash}.value`);
       return metricVariant ? {...metricVariant, ...selectedMetric} : null;
-    }).filter(a => !!a);
-    return selectedMetrics?.map(selectedMetric => ({
+    }).filter((a: (MetricVariantResult & Partial<ISmCol>) | null) => !!a);
+    return selectedMetrics?.map((selectedMetric: MetricVariantResult & Partial<ISmCol>) => ({
       ...createMetricColumn({
         metric: selectedMetric.metric,
         variant: selectedMetric.variant,
@@ -66,8 +65,8 @@ export const selectExperimentsTableCols = createSelector(selectRawExperimentsTab
   (cols, hidden, colWidth) =>
     cols?.map(col => ({
       ...col,
-      hidden: !!hidden[col.id],
-      style: {...col.style, ...(col.id !== EXPERIMENTS_TABLE_COL_FIELDS.SELECTED && colWidth[col.id] && {width: `${colWidth[col.id]}px`})}
+      hidden: !!(hidden as Record<string, boolean>)[col.id],
+      style: {...col.style, ...(col.id !== EXPERIMENTS_TABLE_COL_FIELDS.SELECTED && (colWidth as Record<string, number>)[col.id] && {width: `${(colWidth as Record<string, number>)[col.id]}px`})}
     } as ISmCol)));
 export const selectExperimentsTags = createSelector(experimentsView, (state) => state.projectTags);
 export const selectExperimentsParents = createSelector(experimentsView, (state) => state.parents);
@@ -81,22 +80,22 @@ export const selectExperimentsMetricsColsForProject = createSelector(experiments
   state.metricsCols[params?.projectId]
     ?.map(col => ({
       ...col,
-      hidden: !!hidden[col.id],
-      style: {...col.style, ...(colWidth[col.id] && {width: `${colWidth[col.id]}px`})}
+      hidden: !!(hidden as Record<string, boolean>)[col.id],
+      style: {...col.style, ...((colWidth as Record<string, number>)[col.id] && {width: `${(colWidth as Record<string, number>)[col.id]}px`})}
     } as ISmCol)) ?? []
 );
 export const selectCustomColumns = createSelector(selectSelectedProjectId, selectExperimentsMetricsCols, selectExperimentsHiddenTableCols, selectExperimentsTableColsWidth,
   (projectId, custom, hidden, colWidth) => custom[projectId]
     ?.map(col => ({
       ...col,
-      hidden: !!hidden[col.id],
-      style: {...col.style, ...(colWidth[col.id] && {width: `${colWidth[col.id]}px`})}
+      hidden: !!(hidden as Record<string, boolean>)[col.id],
+      style: {...col.style, ...((colWidth as Record<string, number>)[col.id] && {width: `${(colWidth as Record<string, number>)[col.id]}px`})}
     } as ISmCol)) ?? []
 );
 
 export const selectFilteredTableCols = createSelector(selectExperimentsTableCols, selectCustomColumns, selectSelectedProjectId, selectIsDeepMode, (tableCols, metaCols, projectId, deep) =>
   (deep || projectId === '*' ? tableCols : tableCols.filter(col => (col.id !== EXPERIMENTS_TABLE_COL_FIELDS.PROJECT)))
-    .concat(metaCols.map(col => ({...col, meta: true})))
+    .concat(metaCols.map((col: ISmCol) => ({...col, meta: true})))
 );
 export const selectHyperParamsFiltersPage = createSelector(experimentsView, state => state.hyperParamsFiltersPage);
 export const selectCurrentScrollId = createSelector(experimentsView, (state): string => state.scrollId);
@@ -125,7 +124,7 @@ export const selectTableMode = createSelector(experimentsView, state => state.ta
 export const selectTableCompareUrlParts = createSelector(
   selectTableCompareView, selectSelectedExperiments, selectExperimentsList, selectRouterConfig,
   (view, selected, experiments, routeConfig) => ({
-    view, selected: (selected.map(e => e.id)), experiments: experiments.map(e => e.id), routeConfig
+    view, selected: (selected.map(e => e.id)), experiments: experiments?.map(e => e.id) ?? [], routeConfig
   }));
 export const selectShowCompareScalarSettings = createSelector(experimentsView, state => state.showCompareScalarSettings);
 export const selectCloneDefaultOptions = createSelector(experimentsView, state => state.cloneDefaultOptions);
@@ -184,8 +183,8 @@ export const selectSelectedExperimentSettings = (cardProjectId?: string) => crea
 export const selectSettingsEqualsProjectSettings = createSelector(selectOutputSettings, selectSelectedExperiment, selectSelectedProjectId,
   (settingsList, currentExperiment, projectId): boolean => {
     if (currentExperiment) {
-      const cleanProjectSettings = {...settingsList?.[projectId ?? currentExperiment?.project?.id], id: null, projectLevel: null, lastModified: null};
-      const cleanTaskSettings = {...settingsList?.[currentExperiment.id], id: null, projectLevel: null, lastModified: null};
+      const cleanProjectSettings = {...settingsList?.[projectId ?? currentExperiment?.project?.id], id: null as string | null, projectLevel: null as boolean | null, lastModified: null as number | null};
+      const cleanTaskSettings = {...settingsList?.[currentExperiment.id], id: null as string | null, projectLevel: null as boolean | null, lastModified: null as number | null};
       return isEqual(cleanTaskSettings, cleanProjectSettings);
     }
     return false;
@@ -263,15 +262,15 @@ export const selectLastMetricsValues = createSelector(experimentOutput, (state):
 
 const selectMetricHistogram = createSelector(experimentOutput, state => state.metricsHistogramCharts);
 
-const selectHistogram = (selectAxisType) =>
+const selectHistogram = (selectAxisType: MemoizedSelector<object, ScalarKeyEnum>) =>
   createSelector(
     selectAxisType,
     selectMetricHistogram,
     (axisType, chart) => {
       if (axisType === ScalarKeyEnum.IsoTime && chart) {
-        return Object.keys(chart).reduce((groupAcc, groupName) => {
+        return Object.keys(chart).reduce<Record<string, Record<string, any>>>((groupAcc, groupName) => {
           const group = chart[groupName];
-          groupAcc[groupName] = Object.keys(group).reduce((graphAcc, graphName) => {
+          groupAcc[groupName] = Object.keys(group).reduce<Record<string, any>>((graphAcc, graphName) => {
             const graph = group[graphName];
             graphAcc[graphName] = {...graph, x: graph.x.map(ts => new Date(ts))};
             return graphAcc;
@@ -317,8 +316,8 @@ export const selectSelectedModelSettingsIsProjectLevel = createSelector(selectSe
 export const selectModelSettingsEqualsProjectSettings = createSelector(selectOutputSettings, selectSelectedModelSettings, selectSelectedProjectId,
   (settingsList, modelSettings, projectId): boolean => {
     if (modelSettings) {
-      const cleanProjectSettings = {...settingsList?.[projectId], id: null, projectLevel: null, lastModified: null};
-      const cleanTaskSettings = {...modelSettings, id: null, projectLevel: null, lastModified: null};
+      const cleanProjectSettings = {...settingsList?.[projectId], id: null as string | null, projectLevel: null as boolean | null, lastModified: null as number | null};
+      const cleanTaskSettings = {...modelSettings, id: null as string | null, projectLevel: null as boolean | null, lastModified: null as number | null};
       return isEqual(cleanTaskSettings, cleanProjectSettings);
     }
     return false;

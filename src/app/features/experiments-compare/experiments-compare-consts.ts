@@ -1,6 +1,6 @@
-import {COMPARE_DETAILS_ONLY_FIELDS_BASE} from '../../webapp-common/experiments-compare/experiments-compare.constants';
+import {COMPARE_DETAILS_ONLY_FIELDS_BASE} from '@common/experiments-compare/experiments-compare.constants';
 
-export const getCompareDetailsOnlyFields = param => COMPARE_DETAILS_ONLY_FIELDS_BASE;
+export const getCompareDetailsOnlyFields = (param: boolean) => COMPARE_DETAILS_ONLY_FIELDS_BASE;
 
 export const COMPARE_PARAMS_ONLY_FIELDS = [
   'id',

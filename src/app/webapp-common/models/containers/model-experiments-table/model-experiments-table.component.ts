@@ -10,11 +10,10 @@ import {
   selectSplitSize,
 } from '@common/experiments/reducers';
 import {uniq} from 'lodash-es';
-import {ColHeaderTypeEnum, ISmCol} from '@common/shared/ui-components/data/table/table.consts';
+import {ColHeaderTypeEnum, ISmCol, SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {IExperimentInfo} from '~/features/experiments/shared/experiment-info.model';
 import * as experimentsActions from '../../../experiments/actions/common-experiments-view.actions';
 import {resetExperiments, resetGlobalFilter} from '@common/experiments/actions/common-experiments-view.actions';
-import {SortMeta} from 'primeng/api';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {ExperimentsTableComponent} from '@common/experiments/dumb/experiments-table/experiments-table.component';
 import {
@@ -30,6 +29,7 @@ import {FormsModule} from '@angular/forms';
 import {ClickStopPropagationDirective} from '@common/shared/ui-components/directives/click-stop-propagation.directive';
 import {PushPipe} from '@ngrx/component';
 import {selectModelId} from '@common/models/reducers';
+import {ITableExperiment} from '@common/experiments/shared/common-experiment-model.model';
 
 export const INITIAL_MODEL_EXPERIMENTS_TABLE_COLS: ISmCol[] = [
   {
@@ -151,10 +151,10 @@ export class ModelExperimentsTableComponent implements OnDestroy {
   }
 
 
-  experimentSelectionChanged(event) {
+  experimentSelectionChanged(event: {experiment: ITableExperiment; openInfo?: boolean; origin: 'table' | 'row'}) {
     const experiment = event?.experiment;
     if (event.origin === 'row' && experiment) {
-      const projectId = experiment?.project?.id ? experiment?.project?.id : '*';
+      const projectId = (experiment as ITableExperiment & {project?: {id?: string}})?.project?.id ? (experiment as ITableExperiment & {project?: {id?: string}})?.project?.id : '*';
       const a = document.createElement('a');
       a.href = `projects/${projectId}/tasks/${experiment?.id}`;
       a.target = '_blank';
@@ -166,7 +166,7 @@ export class ModelExperimentsTableComponent implements OnDestroy {
     this.store.dispatch(experimentsActions.getNextExperiments(true));
   }
 
-  filterChanged({col, value, andFilter}: { col: ISmCol; value; andFilter?: boolean }) {
+  filterChanged({col, value, andFilter}: { col: ISmCol; value: string | string[]; andFilter?: boolean }) {
     this.store.dispatch(modelExperimentsTableFilterChanged({
       filter: {
         col: col.id,
@@ -178,6 +178,7 @@ export class ModelExperimentsTableComponent implements OnDestroy {
 
   clearTableFilters() {
     this.store.dispatch(modelsExperimentsTableClearAllFilters());
+    this.searchTermChanged('');
     this.filterChanged({col: {id: 'models.input.model'}, value: this.modelId, andFilter: false});
   }
 

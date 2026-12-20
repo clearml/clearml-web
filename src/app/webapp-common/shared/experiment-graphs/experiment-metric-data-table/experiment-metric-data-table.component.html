@@ -22,29 +22,32 @@
     @if (dataTable()?.length === 0) {
       <div class="no-output">
         <mat-icon fontSet="al" fontIcon="al-ico-no-data-table" class="xxl"></mat-icon>
-        <h4>NO METRICS</h4>
+        <h4 data-id="noMetricsMessage">NO METRICS</h4>
       </div>
     }
 
     @if (dataTable()?.length > 0 && dataTableFiltered()?.length === 0) {
-      <div class="no-output all-filtered-message">
-        All metrics hidden. <a class="link" (click)="clear()">Clear filters</a>
+      <div class="no-output all-filtered-message" data-id="allMetricsHiddenMessage">
+        All metrics hidden. <a class="link" data-id="clearMetricFiltersLink" (click)="clear()">Clear filters</a>
       </div>
     }
 
-    <p-table
-      [value]="dataTableFiltered()"
-      [scrollable]="true"
-      [virtualScroll]="true"
-      [virtualScrollItemSize]="50"
-      [rowTrackBy]="trackByFunction"
-      styleClass="p-mt-3"
-      scrollHeight="flex"
-      [class.empty-state]="dataTableFiltered()?.length < 1"
-      [class.no-rows]="dataTableFiltered()?.length < 1">
-      <ng-template pTemplate="header">
-        <tr>
-          <th class="filter-header-cell" [class.freeze-divider]="scrolled" pFrozenColumn [colSpan]="2">
+    <!-- The <table> sits directly inside the viewport: CdkTable injects
+         CDK_VIRTUAL_SCROLL_VIEWPORT with `{host: true}`, so the viewport has to be an element in
+         this same template for virtualization to engage. -->
+    <cdk-virtual-scroll-viewport class="metric-values-viewport" [itemSize]="50">
+      <table
+        mat-table
+        class="metric-values-table"
+        [dataSource]="dataTableFiltered()"
+        [trackBy]="trackRow"
+        [class.empty-state]="dataTableFiltered()?.length < 1"
+        [class.no-rows]="dataTableFiltered()?.length < 1"
+      >
+        <!-- Filter + search, spanning the two frozen columns. The header row carries its own
+             column list, so the colspan here keeps cell counts aligned with the body rows. -->
+        <ng-container matColumnDef="filterHeader" sticky>
+          <th mat-header-cell *matHeaderCellDef class="filter-header-cell" [class.freeze-divider]="scrolled" [attr.colspan]="2">
             <div class="filter-header">
               <button mat-icon-button data-id="metricValuesFilterButton"
                       [class.is-filtered]="dataTable()?.length > dataTableFiltered()?.length"
@@ -63,12 +66,14 @@
                 <input
                   #filterRef
                   name="filter"
+                  data-id="metricSearchInput"
                   [formControl]="variantFilter"
                   placeholder="Search metric"
                   matInput
                   autocomplete="off">
                 @if (variantFilter.value) {
                   <button mat-icon-button matSuffix class="search-icon sm-md me-2"
+                          data-id="clearMetricSearchButton"
                           (click)="variantFilter.value && clearSearch(); filterRef.focus()"
                           smClickStopPropagation
                   >
@@ -80,25 +85,18 @@
               </mat-form-field>
             </div>
           </th>
-          @for (col of colKeys; track trackByFunction($index, col)) {
-            <th class="experiment-header">
-              <span class="experiment-name"
-              >{{ col | uppercase }}</span>
-            </th>
-          }
+        </ng-container>
 
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-metricVariant>
-        <tr [class.first-row]="metricVariant.firstMetricRow"
-            [class.last-row]="metricVariant.lastInGroup"
-        >
-          <td class="metrics-column" pFrozenColumn>
-            <span class="ellipsis" [smTooltip]="metricVariant.firstMetricRow ? metricVariant.metric : ''" smShowTooltipIfEllipsis>{{ metricVariant.firstMetricRow ? metricVariant.metric : '' }}</span>
+        <ng-container matColumnDef="metric" sticky>
+          <td mat-cell *matCellDef="let metricVariant" class="metrics-column">
+            <span class="ellipsis" data-id="metricNameValue" [smTooltip]="metricVariant.firstMetricRow ? metricVariant.metric : ''" smShowTooltipIfEllipsis>{{ metricVariant.firstMetricRow ? metricVariant.metric : '' }}</span>
           </td>
-          <td class="variants-column" [class.freeze-divider]="scrolled" pFrozenColumn>
+        </ng-container>
+
+        <ng-container matColumnDef="variant" sticky>
+          <td mat-cell *matCellDef="let metricVariant" class="variants-column" [class.freeze-divider]="scrolled">
             <div class="variant-cell">
-              <span class="ellipsis variant-name" [smTooltip]="metricVariant.variant" smShowTooltipIfEllipsis>{{ metricVariant.variant }}</span>
+              <span class="ellipsis variant-name" data-id="metricVariantValue" [smTooltip]="metricVariant.variant" smShowTooltipIfEllipsis>{{ metricVariant.variant }}</span>
               @if (metricVariant.min === metricVariant.max) {
                 <i
                   class="al-icon al-ico-equal-outline sm row-info-icon"
@@ -106,17 +104,30 @@
               }
             </div>
           </td>
-          @for (col of colKeys; track $index) {
-            <td>
-              <div class="value">
-                <span class="value-text" smShowTooltipIfEllipsis [smTooltip]="metricVariant[col]">{{ metricVariant[col] }}</span>
-              </div>
+        </ng-container>
 
+        @for (col of colKeys; track col) {
+          <ng-container [matColumnDef]="col">
+            <th mat-header-cell *matHeaderCellDef class="experiment-header">
+              <span class="experiment-name" data-id="metricColumnHeader">{{ col | uppercase }}</span>
+            </th>
+            <td mat-cell *matCellDef="let metricVariant">
+              <div class="value">
+                <span class="value-text" data-id="metricCellValue" smShowTooltipIfEllipsis [smTooltip]="metricVariant[col]">{{ metricVariant[col] }}</span>
+              </div>
             </td>
-          }
-        </tr>
-      </ng-template>
-    </p-table>
+          </ng-container>
+        }
+
+        <tr mat-header-row *matHeaderRowDef="headerColumns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let metricVariant; columns: bodyColumns"
+          [class.first-row]="metricVariant.firstMetricRow"
+          [class.last-row]="metricVariant.lastInGroup"
+        ></tr>
+      </table>
+    </cdk-virtual-scroll-viewport>
 
   </mat-drawer-content>
 </mat-drawer-container>

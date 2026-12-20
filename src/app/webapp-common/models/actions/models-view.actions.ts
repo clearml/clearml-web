@@ -1,8 +1,7 @@
 import {createAction, props} from '@ngrx/store';
-import {ISmCol} from '../../shared/ui-components/data/table/table.consts';
+import {ISmCol, SortMeta} from '../../shared/ui-components/data/table/table.consts';
 import {SelectedModel, TableModel} from '../shared/models.model';
 import {TableFilter} from '../../shared/utils/tableParamEncode';
-import {SortMeta} from 'primeng/api';
 import {CountAvailableAndIsDisableSelectedFiltered} from '@common/shared/entity-page/items.utils';
 import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
 import {

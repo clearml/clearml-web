@@ -35,6 +35,7 @@ import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
 import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
 import {ReportsApiMultiplotsResponse} from '@common/constants';
 import {PushPipe} from '@ngrx/component';
+import {SplitAreaComponent, SplitComponent} from 'angular-split';
 import {HIDDEN_PLOTS_BY_DEFAULT} from '@common/experiments-compare/experiments-compare.constants';
 import {buildMetricsListFlat, SelectableGroupedFilterListComponent} from '@common/shared/ui-components/data/selectable-grouped-filter-list/selectable-grouped-filter-list.component';
 import {GroupedList} from '@common/tasks/tasks.model';
@@ -52,7 +53,9 @@ import {selectRouterProjectId} from '@common/core/reducers/projects.reducer';
   imports: [
     PushPipe,
     SelectableGroupedFilterListComponent,
-    ExperimentGraphsComponent
+    ExperimentGraphsComponent,
+    SplitComponent,
+    SplitAreaComponent
   ]
 })
 export class ExperimentComparePlotsComponent implements OnInit, OnDestroy {
@@ -86,6 +89,8 @@ export class ExperimentComparePlotsComponent implements OnInit, OnDestroy {
   private originalSettings: string[];
   private selectedVariants: MetricVariants[];
   public minimized = false;
+  // Draggable via the as-split gutter so long plot names can be read without hovering for the tooltip.
+  protected listWidth = 360;
   private previousSelectedMetrics: ISmCol[];
   public splitSize$: Observable<number>;
   private originMetrics: MetricVariantResult[];
@@ -143,7 +148,7 @@ export class ExperimentComparePlotsComponent implements OnInit, OnDestroy {
         if (!this.taskIds || this.taskIds.join(',') !== params.ids) {
           const previousTaskIds = this.taskIds;
           this.graphs = undefined;
-          this.taskIds = params.ids.split(',').sort().filter(id => !!id);
+          this.taskIds = params.ids.split(',').sort().filter((id: string) => !!id);
           this.store.dispatch(setSelectedExperiments({selectedExperiments: this.taskIds}));
           if (metrics === null || metrics.length === 0 || (metrics.length > 0 && previousTaskIds !== undefined) || !isEqual(selectedExperiments, this.taskIds)) {
             this.store.dispatch(getCustomMetricsPerType({ids: this.taskIds, metricsType: EventTypeEnum.Plot, isModel: this.entityType === EntityTypeEnum.model}));
@@ -255,11 +260,11 @@ export class ExperimentComparePlotsComponent implements OnInit, OnDestroy {
     this.resetMetrics();
   }
 
-  metricSelected(id) {
+  metricSelected(id: string) {
     this.graphsComponent?.scrollToGraph(id, true);
   }
 
-  selectedListChanged(selectedList) {
+  selectedListChanged(selectedList: string[]) {
     this.settings = {...this.settings, selectedMetricsPlot: selectedList ?? []};
     if (!this.minimized) {
       const selectedMetricsCols = this.originMetrics.filter(metric => this.settings.selectedMetricsPlot.includes(`${metric.metric} - ${metric.variant}`));

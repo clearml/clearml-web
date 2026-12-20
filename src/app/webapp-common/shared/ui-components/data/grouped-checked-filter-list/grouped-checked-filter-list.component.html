@@ -1,4 +1,4 @@
-<div class="title">{{ titleText() }}</div>
+<div class="title" data-id="listTitle">{{ titleText() }}</div>
 <sm-search [value]="searchText()"
            [minimumChars]="0"
            [debounceTime]="0"
@@ -14,17 +14,17 @@
 
 </div>
 @if (itemsList() && Object.keys(itemsList())?.length === 0) {
-  <div class="empty-state">No data to show</div>
+  <div class="empty-state" data-id="emptyStateMessage">No data to show</div>
 }
 <div class="list">
   @for (category of (itemsObjectListFiltered() | keyvalue: compareByKey); track category.key) {
     <mat-expansion-panel [expanded]="expanded()[category.key]">
       <mat-expansion-panel-header expandedHeight="36px" collapsedHeight="36px" data-id="expansionPanelHeader" (click)="toggleExpand(category.key)">
-        <div class="ellipsis item-key" [smTooltip]="renameMap[category.key] || category.key" [matTooltipShowDelay]="500" smShowTooltipIfEllipsis>
-          {{ renameMap[category.key] || category.key }}
+        <div class="ellipsis item-key" [smTooltip]="$any(renameMap)[category.key] || category.key" [matTooltipShowDelay]="500" smShowTooltipIfEllipsis>
+          {{ $any(renameMap)[category.key] || category.key }}
         </div>
         @if ((category.value | filterOut: 'checked': false).length > 0) {
-          <span class="has-selected"></span>
+          <span class="has-selected" data-id="categoryHasSelectedIndicator"></span>
         }
       </mat-expansion-panel-header>
       <ng-template matExpansionPanelContent>

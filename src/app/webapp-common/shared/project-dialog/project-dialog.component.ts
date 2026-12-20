@@ -1,12 +1,11 @@
 import * as createNewProjectActions from './project-dialog.actions';
-import {ChangeDetectionStrategy, Component, DestroyRef, inject} from '@angular/core';
+import {Component, computed, DestroyRef, inject} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {Store} from '@ngrx/store';
 import {ProjectsCreateRequest} from '~/business-logic/model/projects/projectsCreateRequest';
 import {selectTablesFilterProjectsOptions} from '@common/core/reducers/projects.reducer';
 import {getTablesFilterProjectsOptions} from '@common/core/actions/projects.actions';
 import {Project} from '~/business-logic/model/projects/project';
-import {URI_REGEX} from '~/app.constants';
 import {DialogTemplateComponent} from '@common/shared/ui-components/overlay/dialog-template/dialog-template.component';
 import {
   CreateNewProjectFormComponent
@@ -14,20 +13,18 @@ import {
 import {
   ProjectMoveToFormComponent
 } from '@common/shared/project-dialog/project-move-to-form/project-move-to-form.component';
+import {isHomeProject} from '@common/shared/utils/home-project';
 
 export interface ProjectDialogConfig {
   project: Project;
   mode: string;
 }
 
-export const OutputDestPattern = `${URI_REGEX.S3_WITH_BUCKET}$|${URI_REGEX.S3_WITH_BUCKET_AND_HOST}$|${URI_REGEX.FILE}$|${URI_REGEX.NON_AWS_S3}$|${URI_REGEX.GS_WITH_BUCKET}$|${URI_REGEX.GS_WITH_BUCKET_AND_HOST}|${URI_REGEX.AZURE_WITH_BUCKET}`;
-
 
 @Component({
   selector: 'sm-project-create-dialog',
   templateUrl: './project-dialog.component.html',
   styleUrls: ['./project-dialog.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogTemplateComponent,
     CreateNewProjectFormComponent,
@@ -57,7 +54,13 @@ export class ProjectDialogComponent {
   };
   protected readonly baseProject: Project = this.data.project;
   protected readonly mode = this.data.mode;
-  protected projects = this.store.selectSignal(selectTablesFilterProjectsOptions);
+  private readonly projectOptions = this.store.selectSignal(selectTablesFilterProjectsOptions);
+  /**
+   * Where a project can be created or moved to. Nothing can be created under a Home (DAG-20977), so a
+   * Home is listed disabled - not dropped, which would make a full page read as the last one.
+   */
+  protected projects = computed(() => this.projectOptions()?.map(project =>
+    isHomeProject(project) ? {...project, disabled: true} as typeof project : project));
 
   constructor() {
     this.store.dispatch(getTablesFilterProjectsOptions({searchString: '', loadMore: false}));
@@ -67,7 +70,7 @@ export class ProjectDialogComponent {
     });
   }
 
-  public createProject(projectForm) {
+  public createProject(projectForm: any) {
     const project = this.convertFormToProject(projectForm);
     this.store.dispatch(createNewProjectActions.createNewProject({req: project, dialogId: this.matDialogRef.id}));
   }

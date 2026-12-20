@@ -1,4 +1,5 @@
 <sm-card class="project-card"
+  data-id="projectCard"
   (click)="projectClicked()"
   [isExample]="!['All Tasks'].includes(project.name) && !isRootProject && (!project.company || ! project.company.id)"
   [showFolder]="false"
@@ -10,6 +11,7 @@
       <a
         *cdkVirtualFor="let subProject of project?.sub_projects; trackBy: trackById"
         class="d-flex align-items-center"
+        data-id="subProjectLink"
         smClickStopPropagation
         (click)="subProjectClicked(subProject.id)"
         [smTooltip]="subProject?.name"
@@ -32,6 +34,7 @@
         >
         <span class="d-flex align-items-center">
           <span class="project-name"
+            data-id="projectName"
             [smTooltip]="project.name | cleanProjectPath"
             smShowTooltipIfEllipsis
           >{{project.name | shortProjectName}} </span>@if (!hideProjectPathIcon() && (project.name | cleanProjectPath:
@@ -58,11 +61,12 @@
     @if (project.stats?.active?.last_task_run) {
       <span
         class="last-run"
+        data-id="lastRunLabel"
         [smTooltip]="project.stats?.active?.last_task_run | date: timeFormatString"
         matTooltipPosition="after"
       >Last run {{project.stats?.active?.last_task_run | timeAgo}}</span>
     } @else {
-      <div class="last-run">No pipeline runs yet</div>
+      <div class="last-run" data-id="lastRunLabel">No pipeline runs yet</div>
     }
   </div>
   <div class="d-flex justify-content-around w-100">

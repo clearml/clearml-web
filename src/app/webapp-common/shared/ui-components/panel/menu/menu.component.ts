@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   ElementRef,
   HostListener,
@@ -20,7 +19,6 @@ import {MatButton, MatIconButton} from '@angular/material/button';
     selector: 'sm-menu',
     templateUrl: './menu.component.html',
     styleUrls: ['./menu.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatMenuModule,
     TooltipDirective,
@@ -87,7 +85,7 @@ export class MenuComponent {
     this.trigger().openMenu();
   }
 
-  movePosition(position) {
+  movePosition(position: { x: number; y: number } | undefined) {
     if (!this.elRef.nativeElement || !position) {
       return;
     }

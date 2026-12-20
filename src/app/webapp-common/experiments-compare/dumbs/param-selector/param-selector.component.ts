@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 import {MenuComponent} from '@common/shared/ui-components/panel/menu/menu.component';
 import {ClickStopPropagationDirective} from '@common/shared/ui-components/directives/click-stop-propagation.directive';
 import {
@@ -14,7 +14,6 @@ import {
   selector: 'sm-param-selector',
   templateUrl: './param-selector.component.html',
   styleUrl: './param-selector.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MenuComponent,
     ClickStopPropagationDirective,
@@ -31,7 +30,7 @@ export class ParamSelectorComponent {
   itemsList = input<Record<string, any>>();
   single = input<boolean>();
   selectFilteredItems = input<boolean>();
-  selectedItemsListMapper = input<(data) => string>();
+  selectedItemsListMapper = input<(data: any) => string>();
   selectedItems = output<{ param: string }>();
   clearSelection = output();
 

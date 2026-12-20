@@ -23,72 +23,75 @@
         }
       </div>
       @if (editMode) {
-        <button mat-button class="preview-toggle" (click)="togglePreview()">
+        <button mat-button class="preview-toggle" data-id="previewToggleButton" (click)="togglePreview()">
           {{ editorVisible() ? 'EDIT' : 'PREVIEW' }}
         </button>
       }
       @if (editMode && !editorVisible()) {
         <span class="preview-header">PREVIEW</span>
       }
-      <md-editor #editorComponent
-        name="Content"
-        height="100%"
-        [class.scripts-blocked]="blockUserScripts() && editMode"
-        [(ngModel)]="getData"
-        [mode]="editMode ? 'editor' : 'preview'"
-        [options]="options"
-        [postRender]="postRender"
-        [upload]="handleUpload()"
-        (onEditorLoaded)="editorReady($event)"
-        (onPreviewDomChanged)="domFixes()"
-        (ngModelChange)="checkDirty()"
-        >
-        @if (handleUpload()) {
-          <div custom-btns class="extra-buttons">
-            <input #imgInput type="file" accept=".jpg,.jpeg,.png,.webm" multiple="multiple" style="display: none" (change)="uploadImg($event)" />
-            <mat-menu
-              #imageActions=matMenu
-              smClickStopPropagation
-              class="action-menu dark"
-              >
-              <button mat-menu-item class="action" data-id="uploadImageButton" (click)="imgInput.click()">
-                <mat-icon fontSet="al" fontIcon="al-ico-upload"></mat-icon>
-                Upload Image
-              </button>
-              <hr class="dark"/>
-              @if (resources()?.length > 0) {
-                @for (resource of resources(); track resource.url) {
-                  <button
-                    mat-menu-item class="action" (click)="insertImage(resource.url)"
-                  >
-                    <mat-icon fontSet="al" [fontIcon]="resource.unused ? 'al-ico-broken-file' : 'al-ico-image'"></mat-icon>
-                    <div class="d-flex align-items-center">
-                      <span class="ellipsis">{{resource.url | baseName}}</span>
-                      <button mat-icon-button (click)="$event.stopPropagation(); $event.preventDefault(); deleteResource.emit(resource.url)">
-                        <mat-icon fontSet="al" fontIcon="al-ico-trash"></mat-icon>
-                      </button>
-                    </div>
-                  </button>
+      @if (aceReady()) {
+        <md-editor #editorComponent
+          data-id="markdownEditorInput"
+          name="Content"
+          height="100%"
+          [class.scripts-blocked]="blockUserScripts() && editMode"
+          [(ngModel)]="getData"
+          [mode]="editMode ? 'editor' : 'preview'"
+          [options]="options"
+          [postRender]="postRender"
+          [upload]="handleUpload()"
+          (onEditorLoaded)="editorReady($event)"
+          (onPreviewDomChanged)="domFixes()"
+          (ngModelChange)="checkDirty()"
+          >
+          @if (handleUpload()) {
+            <div custom-btns class="extra-buttons">
+              <input #imgInput type="file" data-id="uploadImageInput" accept=".jpg,.jpeg,.png,.webm" multiple="multiple" style="display: none" (change)="uploadImg($event)" />
+              <mat-menu
+                #imageActions=matMenu
+                smClickStopPropagation
+                class="action-menu dark"
+                >
+                <button mat-menu-item class="action" data-id="uploadImageButton" (click)="imgInput.click()">
+                  <mat-icon fontSet="al" fontIcon="al-ico-upload"></mat-icon>
+                  Upload Image
+                </button>
+                <hr class="dark"/>
+                @if (resources()?.length > 0) {
+                  @for (resource of resources(); track resource.url) {
+                    <button
+                      mat-menu-item class="action" data-id="insertImageAction" (click)="insertImage(resource.url)"
+                    >
+                      <mat-icon fontSet="al" [fontIcon]="resource.unused ? 'al-ico-broken-file' : 'al-ico-image'"></mat-icon>
+                      <div class="d-flex align-items-center">
+                        <span class="ellipsis" data-id="imageResourceName">{{resource.url | baseName}}</span>
+                        <button mat-icon-button data-id="deleteImageResourceButton" (click)="$event.stopPropagation(); $event.preventDefault(); deleteResource.emit(resource.url)">
+                          <mat-icon fontSet="al" fontIcon="al-ico-trash"></mat-icon>
+                        </button>
+                      </div>
+                    </button>
+                  }
+                } @else {
+                  <div class="action src-empty" data-id="noImageResourcesMessage">No uploads yet</div>
                 }
-              } @else {
-                <div class="action src-empty">No uploads yet</div>
-              }
-            </mat-menu>
-            <button
-              mat-button
-              [matMenuTriggerFor]="imageActions"
-              (menuOpened)="imageMenuOpened.emit(getData())"
-              type="button"
-              smTooltip="Image resources"
-              class="btn-upload-image"
-              data-id="imageResourcesButton"
-            >
-              <mat-icon fontSet="al" fontIcon="al-ico-image"></mat-icon>
-              <mat-icon fontSet="al" fontIcon="al-ico-dropdown-arrow"></mat-icon>
-            </button>
-            </div>
-          }
-        </md-editor>
+              </mat-menu>
+              <button
+                mat-button
+                [matMenuTriggerFor]="imageActions"
+                (menuOpened)="imageMenuOpened.emit(getData())"
+                type="button"
+                smTooltip="Image resources"
+                class="btn-upload-image"
+                data-id="imageResourcesButton"
+              >
+                <mat-icon fontSet="al" fontIcon="al-ico-image"></mat-icon>
+                <mat-icon fontSet="al" fontIcon="al-ico-dropdown-arrow"></mat-icon>
+              </button>
+              </div>
+            }
+          </md-editor>
+        }
       </div>
       <div class="md-footer">
         <button mat-icon-button class="help" data-id="markdownCheatSheetButton" (click)="openMDCCheatSheet()" smTooltip="Markdown cheat sheet">
@@ -96,10 +99,10 @@
         </button>
         <div [class]="(editMode && isDirty() ? 'active' : '') + ' md-warning'">
           @if (duplicateNames()) {
-            <span>* You have duplicate names on different iframes</span>
+            <span data-id="duplicateNamesMessage">* You have duplicate names on different iframes</span>
           }
           @if (!duplicateNames()) {
-            <span>* You have unsaved changes</span>
+            <span data-id="unsavedChangesMessage">* You have unsaved changes</span>
           }
         </div>
         @if (editMode) {

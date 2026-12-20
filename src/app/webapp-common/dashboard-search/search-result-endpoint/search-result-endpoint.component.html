@@ -1,0 +1,19 @@
+<sm-result-line
+  class="pointer"
+  data-id="endpointSearchResultRow"
+  (click)="endpointSelected.emit(entity())"
+  fontIcon="al-ico-app-gateway"
+  [label]="label()"
+  [tags]="[]"
+  [statusOptionsLabels]="{}"
+>
+  <ng-container subtitle>
+        <span class="d-flex sub-title">
+          <span class="project ellipsis" data-id="searchResultSubLabel">{{ subLabel() }}</span>
+          <span class="dot">●</span>
+          <span title="Updated" class="sub-item" data-id="searchResultDate">{{ entity().last_update | timeAgo }}</span>
+          <span class="dot">●</span>
+          <span [title]="entity().url? 'URL':'PREPROCESS ARTIFACT'" class="sub-item" data-id="searchResultUrl">{{ entity().url || entity().preprocess_artifact }}</span>
+        </span>
+  </ng-container>
+</sm-result-line>
