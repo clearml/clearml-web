@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input, output, signal} from '@angular/core';
+import {Component, computed, input, output, signal} from '@angular/core';
 import {ISmCol} from '../../ui-components/data/table/table.consts';
 import {SearchComponent} from '@common/shared/ui-components/inputs/search/search.component';
 import {MenuItemComponent} from '@common/shared/ui-components/panel/menu-item/menu-item.component';
@@ -10,7 +10,6 @@ import {ClickStopPropagationDirective} from '@common/shared/ui-components/direct
     selector: 'sm-select-metadata-keys-custom-cols',
     templateUrl: './select-metadata-keys-custom-cols.component.html',
     styleUrls: ['./select-metadata-keys-custom-cols.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         SearchComponent,
         MenuItemComponent,

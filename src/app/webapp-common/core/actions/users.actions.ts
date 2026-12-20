@@ -36,6 +36,9 @@ export const setFilterByUser =  createAction(
 );
 
 export const setUserWorkspacesFromUser = createAction(USERS_PREFIX + ' set user workspaces from current user');
+// Triggered from the shared header; handled by an enterprise-only effect that opens the
+// enterprise-packages dialog. A no-op in editions without that effect.
+export const showEnterprisePackages = createAction(USERS_PREFIX + ' show enterprise packages');
 export const getApiVersion = createAction(`${USERS_PREFIX} get api version`  );
 export const setApiVersion = createAction(`${USERS_PREFIX} set api version`, props<{serverVersions: {server: string; api: string}}>());
 

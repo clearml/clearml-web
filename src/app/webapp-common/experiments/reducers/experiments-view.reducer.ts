@@ -1,15 +1,13 @@
 import {ITableExperiment} from '../shared/common-experiment-model.model';
-import {ISmCol} from '../../shared/ui-components/data/table/table.consts';
+import {ISmCol, SortMeta, FilterMetadata} from '../../shared/ui-components/data/table/table.consts';
 import * as actions from '../actions/common-experiments-view.actions';
 import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
 import {createCompareMetricColumn, decodeURIComponentSafe, TableFilter} from '../../shared/utils/tableParamEncode';
 import {ProjectsGetTaskParentsResponseParents} from '~/business-logic/model/projects/projectsGetTaskParentsResponseParents';
 import {SearchState} from '../../common-search/common-search.reducer';
-import {SortMeta} from 'primeng/api';
 import {CountAvailableAndIsDisableSelectedFiltered} from '../../shared/entity-page/items.utils';
 import {setSelectedProject} from '@common/core/actions/projects.actions';
 import {createReducer, on} from '@ngrx/store';
-import {FilterMetadata} from 'primeng/api';
 import {IExperimentInfo, ISelectedExperiment} from '~/features/experiments/shared/experiment-info.model';
 import {EventTypeEnum} from '~/business-logic/model/events/eventTypeEnum';
 import {cloneExperiment, removeTagSuccess} from '@common/experiments/actions/common-experiments-menu.actions';
@@ -122,6 +120,9 @@ export const experimentsViewReducer = createReducer<ExperimentsViewState>(
   on(actions.resetExperiments, (state, action): ExperimentsViewState => ({
     ...state,
     experiments: experimentsViewInitialState.experiments,
+    // a cleared list must not keep a live scroll cursor, or getNextExperiments would append the
+    // previous project's next page into the new project's list (DAG-20231)
+    scrollId: experimentsViewInitialState.scrollId,
     selectedExperiment: experimentsViewInitialState.selectedExperiment,
     metricVariants: experimentsViewInitialState.metricVariants,
     compareMetricVariants: experimentsViewInitialState.compareMetricVariants,
@@ -441,8 +442,8 @@ export const experimentsViewReducer = createReducer<ExperimentsViewState>(
   on(actions.toggleCompareScalarSettings, (state): ExperimentsViewState => ({...state, showCompareScalarSettings: !state.showCompareScalarSettings})),
   on(cloneExperiment, (state, action): ExperimentsViewState => ({...state,
     cloneDefaultOptions: ['forceParent', ...cloneExtraToggles().map(key => camelCase(key))]
-      .reduce((acc, key) => {
-        acc[key] = action.cloneData[key];
+      .reduce<Record<string, boolean>>((acc, key) => {
+        acc[key] = (action.cloneData as unknown as Record<string, boolean>)[key];
         return acc;
       }, {})
   })),

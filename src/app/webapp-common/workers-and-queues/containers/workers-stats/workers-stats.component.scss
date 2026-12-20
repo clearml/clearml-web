@@ -7,14 +7,15 @@
   padding: 20px 20px 0;
   background-color: var(--color-surface-container-lowest);
   border: 1px solid var(--color-outline-variant);
-  border-radius: 4px;
+  border-radius: 12px;
 
   .header {
-    padding: 0 30px;
+    padding: 0;
     margin-bottom: 12px;
 
     .title {
-      font-size: 15px;
+      font-size: 14px;
+      font-weight: 500;
       text-transform: uppercase;
       color: var(--color-on-secondary-container);
     }

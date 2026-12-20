@@ -5,11 +5,12 @@
 </div>
 
 @if (currentUser()) {
-  <div #container class="items-container" [class.on-scrolling]="scrolling()">
+  <div #container class="items-container" data-id="sideNav" [class.on-scrolling]="scrolling()">
     <a class="item al-ico-queues"
        routerLink="/workers-and-queues"
        routerLinkActive="active"
        smTooltip="WORKERS & QUEUES"
+       data-id="workersAndQueuesTabIcon"
     ></a>
     <a class="item al-ico-model-endpoints"
        [routerLink]="'/endpoints/active'"
@@ -21,24 +22,20 @@
        [routerLink]="defaultNestedModeForFeature()?.['datasets']? '/datasets/simple/*/projects' : '/datasets'"
        [class.active]="baseRouteConfig() ==='datasets'"
        smTooltip="DATASETS"
+       data-id="datasetsTabIcon"
     ></a>
     <a class="item al-ico-projects"
        smTooltip="PROJECTS"
        routerLink="/dashboard"
        [class.active]="['dashboard','reports', 'projects'].includes(baseRouteConfig())"
+       data-id="projectTabIcon"
     ></a>
     <a class="item al-ico-pipelines"
        [routerLink]="defaultNestedModeForFeature()?.['pipelines']? '/pipelines/*/projects' : '/pipelines'"
        [class.active]="baseRouteConfig() ==='pipelines'"
        smTooltip="PIPELINES"
+       data-id="pipelineTabIcon"
     ></a>
-    @if (!hideEnterpriseFeatures()) {
-      <a class="item al-ico-enterprise-rocket lm"
-         routerLink="enterprise"
-         routerLinkActive="active"
-         smTooltip="EXPLORE CLEARML ENTERPRISE"
-      ></a>
-    }
   </div>
 }
 @if (currentUser()) {

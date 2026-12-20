@@ -35,7 +35,7 @@
     (cardsCollapsedToggle)="cardsCollapsedChanged.emit()"
     >
     <!--HEADER TEMPLATE-->
-    <ng-template pTemplate="cardFilter">
+    <ng-template smTemplate="cardFilter">
       <sm-table-card-filter
         [options]="filtersOptions()"
         [filterMatch]="filtersMatch()"
@@ -54,7 +54,7 @@
     </ng-template>
 
     @if (enableMultiSelect()) {
-    <ng-template let-col pTemplate="checkbox">
+    <ng-template let-col smTemplate="checkbox">
       <div class="d-flex align-items-center">
         @if (col?.headerType === colHeaderTypeEnum.checkBox) {
           <mat-checkbox
@@ -83,7 +83,7 @@
     }
     <!--FILTER TEMPLATE-->
 
-    <ng-template let-col pTemplate="sort-filter">
+    <ng-template let-col smTemplate="sort-filter">
       <sm-table-filter-sort
         [column]="col"
         [value]="filtersValues()[col.id]"
@@ -104,11 +104,12 @@
 
     <!--BODY TEMPLATE-->
 
-    <ng-template let-col let-experiment="rowData" pTemplate="body">
+    <ng-template let-col let-experiment="rowData" smTemplate="body">
       @switch (col.id) {
         @case (experimentsTableColFields.ID) {
           <div class="ellipsis"
             smShowTooltipIfEllipsis
+            data-id="experimentIdValue"
             [smTooltip]="experiment.id">{{ experiment.id }}
           </div>
         }
@@ -121,11 +122,15 @@
               class="experiment-name"
               [class.italic]="isDevelopment(experiment)"
               smShowTooltipIfEllipsis
+              data-id="experimentNameValue"
               [smTooltip]="experiment.name">
               {{ experiment.name }}
             </div>
             @if (experiment?.system_tags?.includes('shared')) {
-              <i class="al-icon al-ico-link sm ms-2"></i>
+              <i class="al-icon al-ico-link sm ms-2" data-id="sharedBadge"></i>
+            }
+            @if (replicaBadges().get(experiment.id); as badge) {
+              <sm-replica-badge class="ms-2" [attribution]="badge.attribution" [taskId]="experiment.id" [color]="badge.color"></sm-replica-badge>
             }
           </div>
         }
@@ -138,29 +143,33 @@
         @case (experimentsTableColFields.USER) {
           <span class="ellipsis"
             smShowTooltipIfEllipsis
+            data-id="experimentUserValue"
           [smTooltip]="experiment.user?.name ? experiment.user?.name : 'Unknown User'">{{ experiment.user?.name ? experiment.user?.name : 'Unknown User' }}</span>
         }
         @case (experimentsTableColFields.PROJECT) {
           <span
             class="ellipsis"
             smShowTooltipIfEllipsis
+            data-id="experimentProjectValue"
             [smTooltip]="experiment.project?.name">
             {{ experiment.project?.name }}
           </span>
         }
         @case (experimentsTableColFields.STARTED) {
           <span class="ellipsis"
+          data-id="experimentStartedValue"
           [smTooltip]="experiment.started | date : timeFormatString">{{ experiment.started | timeAgo }}</span>
         }
         @case (experimentsTableColFields.LAST_UPDATE) {
           <span class="ellipsis"
+          data-id="experimentLastUpdateValue"
           [smTooltip]="experiment.last_update | date : timeFormatString">{{ experiment.last_update | timeAgo }}</span>
         }
         @case (experimentsTableColFields.ACTIVE_DURATION) {
-          <span class="ellipsis">{{ experiment.active_duration | duration }}</span>
+          <span class="ellipsis" data-id="experimentDurationValue">{{ experiment.active_duration | duration }}</span>
         }
         @case (experimentsTableColFields.COMMENT) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="experiment.comment">{{ experiment.comment }}</span>
+          <span class="ellipsis" data-id="experimentCommentValue" smShowTooltipIfEllipsis [smTooltip]="experiment.comment">{{ experiment.comment }}</span>
         }
         @case (experimentsTableColFields.SELECTED) {
           <mat-checkbox #cb
@@ -184,13 +193,14 @@
             <span
               class="parent-name"
               smShowTooltipIfEllipsis
+              data-id="experimentParentValue"
               [smTooltip]="experiment.parent.project?.name? experiment.parent.project.name + ' / ' + experiment.parent.name : experiment.parent.name"
             >{{ experiment.parent.name }}</span>
           }
         }
         <!--  Case for hyper params and custom metrics/variants  -->
         @default {
-          <sm-hyper-param-metric-column [roundedMetricValue]="roundedMetricValues[col.id]"
+          <sm-hyper-param-metric-column [roundedMetricValue]="roundedMetricValues()[col.id]"
             [col]="col"
             [experiment]="experiment"
             (expandClicked)="columnsWidthChanged($event)">
@@ -199,12 +209,12 @@
       }
     </ng-template>
 
-    <ng-template pTemplate="rowexpansion" let-experiment>
+    <ng-template smTemplate="rowexpansion" let-experiment>
       @for (exp of [experiment]; track exp) {
         <tr>
           <td></td>
           @for (col of tableCols(); track col) {
-            <td>
+            <td data-id="expandedRowCellValue">
               {{ exp[col.id] }}
             </td>
           }
@@ -212,7 +222,7 @@
       }
     </ng-template>
 
-    <ng-template let-experiment="rowData" let-selected="selected" pTemplate="card">
+    <ng-template let-experiment="rowData" let-selected="selected" smTemplate="card">
       <sm-table-card
         [showColor]="showColors()"
         [selected]="selected"
@@ -231,11 +241,15 @@
         >
         @if (experiment?.system_tags?.includes('shared')) {
           <div sm-name-icon><i
-          class="al-icon al-ico-link sm-md ms-2"></i></div>
+          class="al-icon al-ico-link sm-md ms-2" data-id="sharedBadge"></i></div>
+        }
+        @if (replicaBadges().get(experiment.id); as badge) {
+          <div sm-name-icon class="d-flex align-items-center ms-2"><sm-replica-badge [attribution]="badge.attribution" [taskId]="experiment.id" [color]="badge.color"></sm-replica-badge></div>
         }
         @if (experiment?.runtime?.version || experiment?.hyperparams?.properties?.version?.value) {
           <div sm-name-version
-            class="me-5">
+            class="me-5"
+            data-id="experimentVersionValue">
             <span class="dot">●</span>
             v {{ (entityType() === 'version' || entityType() === entityTypes.controller) ? experiment?.runtime?.version || experiment?.hyperparams?.properties?.version?.value : experiment?.hyperparams?.properties?.version?.value }}
           </div>
@@ -249,7 +263,7 @@
             <sm-mini-tags-list class="d-flex align-items-center" [tags]="experiment.tags?.slice(0,10)">
             </sm-mini-tags-list>
             @if (experiment?.tags?.length > 10) {
-              <span>+{{ experiment.tags?.length - 10 }}</span>
+              <span data-id="miniTagsOverflowCount">+{{ experiment.tags?.length - 10 }}</span>
             }
           </div>
         }
@@ -261,6 +275,7 @@
         ></sm-status-icon-label>
         <mat-checkbox #cb
                       smClickStopPropagation
+                      data-id="cardSelectCheckbox"
                       [checked]="checkedExperiments() | isRowSelected:experiment"
                       [disableRipple]="true"
                       (click)="rowSelectedChanged({value: cb.checked, event: $event}, experiment)">
@@ -283,11 +298,11 @@
         @if (!cardsCollapsed()) {
           <span animate.enter="enter" animate.leave="leaving">
             <div class="d-flex justify-content-between compact-columns-data" [class.selected]="selected">
-              <span class="ellipsis">Updated {{ experiment.last_update | timeAgo }}<span
+              <span class="ellipsis" data-id="cardUpdatedByValue">Updated {{ experiment.last_update | timeAgo }}<span
               class="dot">●</span>Created by {{ experiment.user?.name || 'Unknown User' }}
             </span>
             @if (experiment.last_iteration) {
-              <span>{{ experiment.last_iteration }} Iterations</span>
+              <span data-id="cardIterationsValue">{{ experiment.last_iteration }} Iterations</span>
             }
           </div>
         </span>
@@ -298,10 +313,10 @@
 <ng-template #noDataTemplate let-noDataTop="noDataTop" let-minimizedView="minimizedView">
   @if (hasActiveFilters()) {
     <div class="no-output" [class.centered]="minimizedView" [style.top.px]="noDataTop">
-      <span>No matching results. <a class="link" (click)="clearTableFiltersAndSearch.emit(tableFilters())" data-id="clearFiltersButton">Clear filters</a></span>
+      <span data-id="experimentsEmptyState">No matching results. <a class="link" (click)="clearTableFiltersAndSearch.emit(tableFilters())" data-id="clearFiltersButton">Clear filters</a></span>
     </div>
   } @else if (experimentsUpdated) {
-    <div class="no-output" [class.centered]="minimizedView" [style.top.px]="noDataTop"><span>No data to show</span></div>
+    <div class="no-output" [class.centered]="minimizedView" [style.top.px]="noDataTop"><span data-id="experimentsEmptyState">No data to show</span></div>
   }
 </ng-template>
 </div>

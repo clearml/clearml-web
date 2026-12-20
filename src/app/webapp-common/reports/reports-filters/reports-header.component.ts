@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
+import {Component, computed, input, output} from '@angular/core';
 import {TableSortOrderEnum} from '@common/shared/ui-components/data/table/table.consts';
 import {MenuItemComponent} from '@common/shared/ui-components/panel/menu-item/menu-item.component';
 import {
@@ -17,7 +17,6 @@ import {IOption} from '@common/constants';
   selector: 'sm-reports-header',
   templateUrl: './reports-header.component.html',
   styleUrls: ['./reports-header.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MenuItemComponent,
     MainPagesHeaderFilterComponent,

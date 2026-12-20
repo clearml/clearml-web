@@ -4,8 +4,8 @@
     <div class="wrapper"></div>
     @for (item of data() | sort:'variant'; track item.variant) {
       <div class="item">
-        <div class="variant ellipsis" [smTooltip]="item.variant" smShowTooltipIfEllipsis>{{ item.variant }}</div>
-        <div class="value ellipsis" [smTooltip]="item.value" smShowTooltipIfEllipsis>{{ item.value }}</div>
+        <div class="variant ellipsis" data-id="summaryTableVariant" [smTooltip]="item.variant" smShowTooltipIfEllipsis>{{ item.variant }}</div>
+        <div class="value ellipsis" data-id="summaryTableValue" [smTooltip]="item.value" smShowTooltipIfEllipsis>{{ item.value }}</div>
       </div>
     }
   </div>

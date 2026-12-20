@@ -1,9 +1,9 @@
-import {ChangeDetectionStrategy, Component, computed, effect, input, output, signal} from '@angular/core';
+import {Component, computed, effect, input, output, signal} from '@angular/core';
 import {TIME_FORMAT_STRING} from '@common/constants';
-import {FilterMetadata, PrimeTemplate} from 'primeng/api';
+import {SmTemplateDirective} from '@common/shared/ui-components/data/table/sm-template.directive';
 import {get, parseInt} from 'lodash-es';
 import {getRoundedNumber} from '@common/experiments/shared/common-experiments.utils';
-import {ColHeaderTypeEnum, ISmCol} from '@common/shared/ui-components/data/table/table.consts';
+import {ColHeaderTypeEnum, ISmCol, FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {createFiltersFromStore} from '@common/shared/utils/tableParamEncode';
 import {BaseTableView} from '@common/shared/ui-components/data/table/base-table-view';
 import {ServingActions, servingLoadingTableColFields, servingTableColFields} from '@common/serving/serving.actions';
@@ -38,7 +38,6 @@ import {DecimalPipe} from '@angular/common';
   selector: 'sm-serving-table',
   templateUrl: './serving-table.component.html',
   styleUrl: './serving-table.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ServingEmptyStateComponent,
     TableComponent,
@@ -46,7 +45,7 @@ import {DecimalPipe} from '@angular/common';
     TableFilterSortComponent,
     TableCardFilterComponent,
     TableCardComponent,
-    PrimeTemplate,
+    SmTemplateDirective,
     ShowTooltipIfEllipsisDirective,
     TooltipDirective,
     FileSizePipe,
@@ -75,6 +74,7 @@ export class ServingTableComponent extends BaseTableView {
   public filtersMatch: Record<string, string> = {};
   public singleRowContext: boolean;
   protected readonly servingTableColFields = servingTableColFields;
+  tabType = input<'inference' | 'service'>('inference');
   endpoints = input<EndpointStats[]>();
   reorderableColumns = input(true);
   tableCols = input<ISmCol[]>();
@@ -142,8 +142,21 @@ export class ServingTableComponent extends BaseTableView {
     })
   );
 
+  // With no custom order, or once STATUS is part of the saved order, respect the order as-is so the
+  // user can freely drag the STATUS column like any other (DAG-19834). Only when STATUS is absent
+  // from a non-empty (stale) order — e.g. a colsOrder saved before the column existed — fall back to
+  // its natural leading position instead of letting sortCol() push it off-screen to the end (DAG-19836).
+  protected effectiveColsOrder = computed(() => {
+    const order = this.colsOrder() ?? [];
+    const statusId = servingTableColFields.status;
+    if (order.length === 0 || order.includes(statusId)) {
+      return order;
+    }
+    return [statusId, ...order];
+  });
+
   protected roundedMetricValues = computed<Record<string, Record<string, boolean>> >(() => {
-    const roundedMetricValues = {};
+    const roundedMetricValues: Record<string, Record<string, boolean>> = {};
     this.tableCols()
       ?.filter(tableCol => tableCol.id.startsWith('last_metrics'))
       .forEach(col => this.endpoints()?.forEach(exp => {
@@ -171,7 +184,7 @@ export class ServingTableComponent extends BaseTableView {
       ...createFiltersFromStore(filters || {}, false)
     };
   });
-  protected sortByFilterValues = signal<Record<string, string[]>>(this.filtersValues());
+  protected sortByFilterValues = signal<Record<string, string[]>>(this.filtersValues() as unknown as Record<string, string[]>);
 
   protected filtersOptions = computed(() => ({
     [servingTableColFields.modelName]: this.sortOptionsList(
@@ -195,7 +208,7 @@ export class ServingTableComponent extends BaseTableView {
       })),
       this.sortByFilterValues()[servingLoadingTableColFields.preprocessArtifact]
     ),
-    ...Object.entries(this.metadataValuesOptions() || {}).reduce((acc, [id, values]) => {
+    ...Object.entries(this.metadataValuesOptions() || {}).reduce<Record<string, {label: string; value: string | null}[] | null>>((acc, [id, values]) => {
       acc![id] = values === null ? null : [{
         label: '(No Value)',
         value: null
@@ -228,7 +241,7 @@ export class ServingTableComponent extends BaseTableView {
   }
 
 
-  onRowSelectionChanged(event) {
+  onRowSelectionChanged(event: { data: EndpointStats }) {
     this.endpointSelectionChanged.emit({endpoint: event.data});
   }
 
@@ -280,18 +293,18 @@ export class ServingTableComponent extends BaseTableView {
   }
 
   columnFilterOpened(col: ISmCol) {
-    this.sortByFilterValues.set(this.filtersValues());
+    this.sortByFilterValues.set(this.filtersValues() as unknown as Record<string, string[]>);
     if (col.type !== 'hyperparams') {
       this.store.dispatch(ServingActions.getCustomMetrics());
     }
   }
 
-  columnsWidthChanged({columnId, width}) {
+  columnsWidthChanged({columnId, width}: { columnId: string; width: number }) {
     const colIndex = this.tableCols().findIndex(col => col.id === columnId);
     const delta = width - parseInt(this.tableCols()[colIndex].style.width, 10);
     this.table()?.updateColumnsWidth(columnId, width, delta);
   }
 
-  openContextMenu(data: { e: Event; rowData; single?: boolean; backdrop?: boolean }) {
+  openContextMenu(data: { e: Event; rowData: EndpointStats; single?: boolean; backdrop?: boolean }) {
   }
 }

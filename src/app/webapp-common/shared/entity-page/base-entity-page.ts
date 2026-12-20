@@ -63,7 +63,7 @@ export abstract class BaseEntityPageComponent implements OnDestroy {
   protected contextMenuService = inject(HeaderMenuService);
   protected readonly destroyRef = inject(DestroyRef);
 
-  protected entities = [];
+  protected entities: any[] = [];
   protected setSplitSizeAction: ActionCreator<string, (props: {splitSize: number}) => ({splitSize: number} & Action)>;
   protected addTag: ActionCreator<string, (props: {tag: string}) => ({tag: string} & Action)>;
   protected abstract setTableModeAction: ActionCreator<string, (props: {mode: string}) => ({mode: string} & Action)>;
@@ -86,7 +86,7 @@ export abstract class BaseEntityPageComponent implements OnDestroy {
   protected allProjects = computed(() => this.selectedProject()?.id === '*');
   protected exampleProject = computed(() => isReadOnly(this.selectedProject()));
   protected tableMode: Signal<'info' | 'table' | 'compare'>;
-  protected parents = [];
+  protected parents: any[] = [];
 
   protected split = viewChild(SplitComponent);
   private currentSelection: { id: string }[];
@@ -94,15 +94,15 @@ export abstract class BaseEntityPageComponent implements OnDestroy {
   protected minimizedView = this.store.selectSignal(selectMinimizedView(this.getParamId));
   protected inArchivedMode = this.store.selectSignal(selectIsArchivedMode);
 
-  abstract onFooterHandler({emitValue, item}): void;
+  abstract onFooterHandler({emitValue, item}: {emitValue: boolean; item: ItemFooterModel}): void;
 
-  abstract getSelectedEntities();
+  abstract getSelectedEntities(): unknown[];
 
-  abstract afterArchiveChanged();
+  abstract afterArchiveChanged(): void;
 
-  protected abstract getParamId(params);
+  protected abstract getParamId(params: Params): string;
 
-  abstract refreshList(auto: boolean);
+  abstract refreshList(auto: boolean): void;
 
 
   get selectedProjectId() {
@@ -188,7 +188,7 @@ export abstract class BaseEntityPageComponent implements OnDestroy {
     }
   }
 
-  tagSelected({tag, emitValue}, entitiesType) {
+  tagSelected({tag, emitValue}: {tag: string; emitValue: string[]}, entitiesType: string) {
     this.store.dispatch(this.addTag({
       tag,
       [entitiesType]: emitValue

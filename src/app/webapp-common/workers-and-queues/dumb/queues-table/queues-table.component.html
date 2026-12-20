@@ -15,31 +15,36 @@
     [rowsNumber]="100"
     [rowHeight]="40"
     [reorderableColumns]="false"
-    [resizableColumns]="false"
+    [resizableColumns]="true"
     [scrollable]="true"
     [virtualScroll]="true"
-    [columnResizeMode]="'fit'"
     [selection]="selectedQueue()"
+    [deselectOnReselect]="true"
     [contextMenuOpen]="menuOpen()"
     [activeContextRow]="contextQueue"
     (rowSelectionChanged)="queueSelected.emit($event.data?.id)"
     (rowRightClick)="openContextMenu($event)"
+    (columnResized)="columnResized.emit($event)"
   >
-    <ng-template let-col pTemplate="sort-filter">
+    <ng-template let-col smTemplate="sort-filter">
       <sm-table-filter-sort
         [class.first]="col.id === QUEUES_TABLE_COL_FIELDS.NAME"
         (sortOrderChanged)="onSortChanged($event, col.id)"
         [column]="col"
-        [sortOrder]="tableSortFieldsObject()[col.id]">
+        [sortOrder]="tableSortFieldsObject()[col.id]"
+        [attr.data-id]="col.id + 'SortFilter'">
       </sm-table-filter-sort>
     </ng-template>
-    <ng-template let-col let-queue="rowData" pTemplate="body">
+    <ng-template let-col let-queue="rowData" smTemplate="body">
       @switch (col.id) {
         @case (QUEUES_TABLE_COL_FIELDS.NAME) {
           <div class="d-flex align-items-center first id-cell">
-            <div class="queue-name" [smTooltip]="queue?.caption" smShowTooltipIfEllipsis>{{queue?.caption}}</div>
+            <div class="queue-name" [smTooltip]="queue?.caption" smShowTooltipIfEllipsis data-id="queueNameValue">{{queue?.caption}}</div>
+            @if (queue?.profile_connection?.budget_exceeded) {
+              <sm-budget-exceeded-badge class="ms-2" data-id="queueBudgetExceededBadge"></sm-budget-exceeded-badge>
+            }
             <div class="copy-btn">
-              <sm-menu iconClass="al-ico-copy-to-clipboard" [class.selected]="queue.id === selectedQueue()?.[0]?.id" buttonClass="sm">
+              <sm-menu iconClass="al-ico-copy-to-clipboard" [class.selected]="queue.id === selectedQueue()?.[0]?.id" buttonClass="sm" data-id="copyQueueMenuButton">
                 <button
                   mat-menu-item
                   smTooltip="Copy Queue ID"
@@ -47,6 +52,7 @@
                   ngxClipboard
                   [cbContent]="queue?.id"
                   (cbOnSuccess)="copySuccess.emit('ID')"
+                  data-id="copyQueueIdAction"
                 >
                   <mat-icon fontSet="al" class="sm" fontIcon="al-ico-copy-to-clipboard"></mat-icon>
                   ID
@@ -58,6 +64,7 @@
                   ngxClipboard
                   [cbContent]="queue?.name"
                   (cbOnSuccess)="copySuccess.emit('name')"
+                  data-id="copyQueueNameAction"
                 >
                   <mat-icon fontSet="al" class="sm" fontIcon="al-ico-copy-to-clipboard"></mat-icon>
                   Name
@@ -67,26 +74,26 @@
           </div>
         }
         @case (QUEUES_TABLE_COL_FIELDS.TASK) {
-          <span class="ellipsis"  [smTooltip]="queue?.entries[0]?.task?.name" smShowTooltipIfEllipsis>{{queue?.entries[0]?.task?.name}}</span>
+          <span class="ellipsis"  [smTooltip]="queue?.entries[0]?.task?.name" smShowTooltipIfEllipsis data-id="queueTaskNameValue">{{queue?.entries[0]?.task?.name}}</span>
           @if (!queue?.entries[0]?.task?.name) {
-            <span>&mdash;</span>
+            <span data-id="queueTaskNameEmpty">&mdash;</span>
           }
         }
         @case (QUEUES_TABLE_COL_FIELDS.LAST_UPDATED) {
-          <span class="ellipsis">{{queue?.last_update | timeAgo}}</span>
+          <span class="ellipsis" data-id="queueLastUpdatedValue">{{queue?.last_update | timeAgo}}</span>
           @if (!queue?.last_update) {
-            <span>&mdash;</span>
+            <span data-id="queueLastUpdatedEmpty">&mdash;</span>
           }
         }
         @case (QUEUES_TABLE_COL_FIELDS.IN_QUEUE) {
           @if (queue?.entries_count === 0) {
-            <span>&mdash;</span>
+            <span data-id="queueInQueueEmpty">&mdash;</span>
           } @else {
-            <span class="ellipsis">{{queue?.entries_count || ''}}</span>
+            <span class="ellipsis" data-id="queueInQueueValue">{{queue?.entries_count || ''}}</span>
           }
         }
         @default {
-          <span class="ellipsis">{{getBodyData(queue, col)}}</span>
+          <span class="ellipsis" data-id="queueColumnValue">{{getBodyData(queue, col)}}</span>
         }
       }
     </ng-template>

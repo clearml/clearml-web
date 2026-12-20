@@ -14,7 +14,6 @@
     (closeInfoClicked)="closePanel()"
     (minimizeClicked)="minimizeView()"
     (maximizedClicked)="maximize()"
-    (getCompanyTags)="getCompanyTags()"
   ></sm-experiment-info-header>
   <sm-experiment-info-navbar [minimized]="minimized" [splitSize]="selectSplitSize$ | ngrxPush">
     @if ((routerConfig.includes('scalars') && minimized) || !minimized) {
@@ -25,7 +24,7 @@
       <div class="scalar-buttons">
         @if (routerConfig.includes('scalars')) {
           <div class="table-graph-toggle" [class.maximized]="!minimized">
-            <button mat-icon-button [smTooltip]="(metricValuesView$ | ngrxPush) === false ? 'Metric values': 'Graphs'" (click)="toggleTableView()">
+            <button mat-icon-button [smTooltip]="(metricValuesView$ | ngrxPush) === false ? 'Metric values': 'Graphs'" (click)="toggleTableView()" data-id="metricValuesButton">
               <mat-icon fontSet="al" [fontIcon]="(metricValuesView$ | ngrxPush) === false ? 'al-ico-table-view': 'al-ico-charts-view'"></mat-icon></button>
           </div>
         }

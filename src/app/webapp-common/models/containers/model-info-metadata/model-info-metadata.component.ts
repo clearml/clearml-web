@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   effect,
   ElementRef,
@@ -26,7 +25,7 @@ import {
 } from '@angular/forms';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {TableComponent} from '@common/shared/ui-components/data/table/table.component';
-import {PrimeTemplate} from 'primeng/api';
+import {SmTemplateDirective} from '@common/shared/ui-components/data/table/sm-template.directive';
 import {MatInput} from '@angular/material/input';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
@@ -72,14 +71,13 @@ function uniqueKeysValidator(control: AbstractControl): ValidationErrors | null 
   selector: 'sm-model-info-metadata',
   templateUrl: './model-info-metadata.component.html',
   styleUrls: ['./model-info-metadata.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     EditableSectionComponent,
     SectionHeaderComponent,
     MatFormFieldModule,
     MatInput,
     TableComponent,
-    PrimeTemplate,
+    SmTemplateDirective,
     ReactiveFormsModule,
     MatButton,
     MatIcon,
@@ -128,7 +126,7 @@ export class ModelInfoMetadataComponent {
       ])
     );
   public metadata = null as IModelMetadataItem[];
-  private originalMetadata;
+  private originalMetadata: IModelMetadataItem[];
 
   constructor() {
     effect(() => {
@@ -139,7 +137,7 @@ export class ModelInfoMetadataComponent {
 
     effect(() => {
       if (this.selectedModel()?.metadata) {
-        this.originalMetadata = Object.values(cloneDeep(this.selectedModel()?.metadata));
+        this.originalMetadata = Object.values(cloneDeep(this.selectedModel()?.metadata)) as unknown as IModelMetadataItem[];
         this.metadata = Object.values(this.selectedModel()?.metadata)
           .map((item, index) => ({...item, id: `${index}`}));
 
@@ -195,7 +193,7 @@ export class ModelInfoMetadataComponent {
     window.setTimeout(() => this.container().nativeElement.scrollTo({top: this.container().nativeElement.scrollHeight, behavior: 'smooth'}))
   }
 
-  removeRow(index) {
+  removeRow(index: number) {
     const metadataArray = this.metadataGroup.get('metadata') as FormArray;
     metadataArray.removeAt(index);
   }

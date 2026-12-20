@@ -108,7 +108,7 @@ export const reportsReducer = createReducer(
   on(setDirty, (state, action): ReportsState => ({...state, dirty: action.dirty})),
 );
 
-export const selectReportsState = state => state[REPORTS_KEY] as ReportsState;
+export const selectReportsState = (state: Record<string, unknown>) => state[REPORTS_KEY] as ReportsState;
 export const selectReportsTags = createSelector(selectReportsState, state => state.reportsTags);
 export const selectReportsScrollId = createSelector(selectReportsState, state => state.scroll);
 export const selectReport = createSelector(selectReportsState, state => state?.report ?? null);

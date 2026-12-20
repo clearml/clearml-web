@@ -1,4 +1,6 @@
 <div class="info-content" [class.h-100]="editor.editMode">
+  <ng-content select="[project-info-top]" />
+
   <div class="metric-panel" [class.open]="panelOpen()">
     <mat-expansion-panel (opened)="setMetricsPanel(true)" (closed)="setMetricsPanel(false)" [expanded]="panelOpen()">
       <mat-expansion-panel-header expandedHeight="48px" collapsedHeight="48px">
@@ -23,8 +25,8 @@
       @if (!example()) {
         <div no-data class="flex-middle overview-placeholder">
           <i class="al-icon al-ico-no-data-markdown xxl"></i>
-          <div class="no-data-title">THERE’S NOTHING HERE YET…</div>
-          <button mat-flat-button (click)="editor.editClicked()">
+          <div class="no-data-title" data-id="projectInfoEmptyStateMessage">THERE’S NOTHING HERE YET…</div>
+          <button mat-flat-button (click)="editor.editClicked()" data-id="addProjectOverviewButton">
             <span>ADD PROJECT OVERVIEW</span>
           </button>
         </div>

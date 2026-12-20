@@ -1,4 +1,4 @@
-import {Component, ContentChild, EventEmitter, Input, Output, TemplateRef, ViewChild} from '@angular/core';
+import {Component, ContentChild, ElementRef, EventEmitter, Input, Output, TemplateRef, ViewChild} from '@angular/core';
 import {CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray} from '@angular/cdk/drag-drop';
 import {Task} from '~/business-logic/model/tasks/task';
 import {CompareCardBodyDirective} from '../compare-card-body.directive';
@@ -36,13 +36,13 @@ export class CompareCardListComponent {
   @Output() experimentListChanged = new EventEmitter<IExperimentDetail[]>();
   @Output() toggled = new EventEmitter<boolean>();
 
-  @ContentChild(CompareCardBodyDirective, { read: TemplateRef }) bodyTemplate;
-  @ContentChild(CompareCardExtraHeaderDirective, { read: TemplateRef }) extraHeaderTemplate;
-  @ContentChild(CompareCardHeaderDirective, { read: TemplateRef }) headerTemplate;
+  @ContentChild(CompareCardBodyDirective, { read: TemplateRef }) bodyTemplate: TemplateRef<unknown>;
+  @ContentChild(CompareCardExtraHeaderDirective, { read: TemplateRef }) extraHeaderTemplate: TemplateRef<unknown>;
+  @ContentChild(CompareCardHeaderDirective, { read: TemplateRef }) headerTemplate: TemplateRef<unknown>;
 
-  @ViewChild('detailsContainer', {static: true}) detailsContainer;
+  @ViewChild('detailsContainer', {static: true}) detailsContainer: ElementRef<HTMLElement>;
 
-  hovered = [];
+  hovered: boolean[] = [];
 
   constructor() {
   }
@@ -56,7 +56,7 @@ export class CompareCardListComponent {
     this.reorderExperiments(this.experiments.indexOf(experiment), 0);
   }
 
-  reorderExperiments(prevIndex, currentIndex) {
+  reorderExperiments(prevIndex: number, currentIndex: number) {
     const newExperiments = [].concat(this.experiments);
     moveItemInArray(newExperiments, prevIndex, currentIndex);
     this.experimentListChanged.emit(newExperiments);
@@ -67,11 +67,11 @@ export class CompareCardListComponent {
     this.reorderExperiments(e.previousIndex, e.currentIndex);
   }
 
-  trackByFn(index, item) {
+  trackByFn(index: number, item: IExperimentDetail) {
     return item.id;
   }
 
-  changeHovered(i, val) {
+  changeHovered(i: number, val: boolean) {
     this.hovered[i] = val;
   }
 }

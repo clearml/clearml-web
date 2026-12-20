@@ -1,8 +1,7 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {Component, input} from '@angular/core';
 
 @Component({
   selector: 'sm-mini-tag',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mini-tag.component.html',
   styleUrl: './mini-tag.component.scss'
 })

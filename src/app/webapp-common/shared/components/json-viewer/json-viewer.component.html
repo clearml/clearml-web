@@ -9,10 +9,11 @@
         <section
           matTreeNodeToggle
           class="segment-main"
+          data-id="jsonViewerNode"
           [class.current]="searchIndex === segment.searchIndex"
           >
           @for (part of (search ? split(segment.key, search) : [[segment.key, search]]); track part; let last = $last) {
-            <span class="segment-key"
+            <span class="segment-key" data-id="jsonViewerKey"
               >{{part[0]}}@if (!last) {
               <span class="found"
               >{{part[1]}}</span>
@@ -21,9 +22,9 @@
           @if (segment.key) {
             <span class="segment-separator">: </span>
           }
-          <span class="segment-value">
+          <span class="segment-value" data-id="jsonViewerValue">
             @if (segment.type === 'link') {
-              <a href="" (click)="linkActionWrapper($event, segment.value)"><ng-container *ngTemplateOutlet="noLink"></ng-container></a>
+              <a href="" data-id="jsonViewerLink" (click)="linkActionWrapper($event, segment.value)"><ng-container *ngTemplateOutlet="noLink"></ng-container></a>
             } @else {
               @for (part of (search ? split(segment.description, search) : [[segment.description, search]]); track part; let last = $last) {
                 <span class="segment-description"
@@ -54,12 +55,13 @@
         <section
           matTreeNodeToggle
           class="segment-main expandable"
+          data-id="jsonViewerNode"
           [class.current]="searchIndex === segment.searchIndex"
           [class.expanded]="treeControl.isExpanded(segment)"
           >
           <span class="toggler"></span>
           @for (part of (search ? split(segment.key, search) : [[segment.key, search]]); track part; let last = $last) {
-            <span class="segment-key"
+            <span class="segment-key" data-id="jsonViewerKey"
               >{{part[0]}}@if (!last) {
               <span class="found"
               >{{part[1]}}</span>
@@ -72,7 +74,7 @@
             <div class="braces">{{ segment.type === 'array' ? '[' : '{' }}</div>
           }
           @if (!treeControl.isExpanded(segment)) {
-            <span class="segment-value">
+            <span class="segment-value" data-id="jsonViewerValue">
               @for (part of (search ? split(segment.description, search) : [[segment.description, search]]); track part; let last = $last) {
                 <span class="segment-description"
                   >{{part[0]}}@if (!last) {

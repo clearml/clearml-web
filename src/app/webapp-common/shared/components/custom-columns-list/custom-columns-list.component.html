@@ -1,6 +1,7 @@
 <div class="list-container">
   @for (col of tableCols(); track col.id) {
     <sm-menu-item
+      data-id="customColumnItem"
       [itemLabel]="col.header"
       [checked]="!(col?.hidden)"
       [selectable]="selectable()"

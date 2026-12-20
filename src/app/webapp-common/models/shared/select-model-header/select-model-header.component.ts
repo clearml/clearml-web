@@ -1,15 +1,12 @@
+import {FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {
-  ChangeDetectionStrategy,
   Component,
   input,
   output,
 } from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {DialogModule} from 'primeng/dialog';
-import {ButtonModule} from 'primeng/button';
 import {CommonModule} from '@angular/common';
 import {ModelsViewModesEnum} from '../../models.consts';
-import {FilterMetadata} from 'primeng/api';
 import {SearchComponent} from '@common/shared/ui-components/inputs/search/search.component';
 import {MatSlideToggleModule} from '@angular/material/slide-toggle';
 import {
@@ -20,11 +17,8 @@ import {
   selector: 'sm-select-model-header',
   templateUrl: './select-model-header.component.html',
   styleUrls: ['./select-model-header.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
-    DialogModule,
-    ButtonModule,
     CommonModule,
     SearchComponent,
     MatSlideToggleModule,

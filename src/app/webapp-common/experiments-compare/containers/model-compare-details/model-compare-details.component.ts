@@ -1,4 +1,4 @@
-import {AfterViewInit, ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
+import {AfterViewInit, Component, OnInit} from '@angular/core';
 import {experimentListUpdated} from '../../actions/experiments-compare-details.actions';
 import {selectModelsDetails} from '../../reducers';
 import {filter, tap} from 'rxjs/operators';
@@ -9,6 +9,7 @@ import {ConfigurationItem} from '~/business-logic/model/tasks/configurationItem'
 import {LIMITED_VIEW_LIMIT} from '@common/experiments-compare/experiments-compare.constants';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {ModelDetail} from '@common/experiments-compare/shared/experiments-compare-details.model';
+import {InlineDiffComponent} from '@common/experiments-compare/dumbs/inline-diff/inline-diff.component';
 import {
   ExperimentCompareGeneralDataComponent
 } from '@common/experiments-compare/dumbs/experiment-compare-general-data/experiment-compare-general-data.component';
@@ -34,7 +35,6 @@ import {MatIconModule} from '@angular/material/icon';
   selector: 'sm-model-compare-details',
   templateUrl: './model-compare-details.component.html',
   styleUrls: ['../experiment-compare-base.component.scss', './model-compare-details.component.scss', '../../cdk-drag.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ExperimentCompareGeneralDataComponent,
     PortalComponent,
@@ -51,7 +51,8 @@ import {MatIconModule} from '@angular/material/icon';
     CdkVirtualScrollViewport,
     CdkFixedSizeVirtualScroll,
     CdkVirtualForOf,
-    MatIconButton
+    MatIconButton,
+    InlineDiffComponent
   ]
 })
 export class ModelCompareDetailsComponent extends ExperimentCompareBase implements OnInit, AfterViewInit {
@@ -93,7 +94,7 @@ export class ModelCompareDetailsComponent extends ExperimentCompareBase implemen
     const mergedExperiment = getAllKeysEmptyObject(experiments);
     return experiments
       .reduce((acc, cur) => {
-        acc[cur.id] = this.buildExperimentTree(cur, this.baseExperiment, mergedExperiment);
+        (acc as Record<string, ReturnType<typeof this.buildExperimentTree>>)[cur.id] = this.buildExperimentTree(cur, this.baseExperiment, mergedExperiment);
 
         return acc;
       }, {} as ExperimentCompareTree);
@@ -103,7 +104,7 @@ export class ModelCompareDetailsComponent extends ExperimentCompareBase implemen
     this.showEllipsis = !this.showEllipsis;
   }
 
-  public override buildExperimentTree(experiment, baseExperiment, mergedExperiment): any {
+  public override buildExperimentTree(experiment: any, baseExperiment: any, mergedExperiment: any): any {
     return {
       general: this.buildSectionTree(experiment, 'general', mergedExperiment),
       labels: this.buildSectionTree(experiment, 'labels', mergedExperiment),

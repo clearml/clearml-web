@@ -117,7 +117,7 @@ export class ExperimentInfoHeaderComponent {
     [MenuItems.run]: selectionDisabledPipelineRun([this.experiment()])
   }));
 
-  onNameChanged(name) {
+  onNameChanged(name: string) {
     this.experimentNameChanged.emit(name);
   }
 
@@ -145,7 +145,7 @@ export class ExperimentInfoHeaderComponent {
     this.tagMenu().clear();
   }
 
-  editExperimentName(edit) {
+  editExperimentName(edit: boolean) {
     if (edit) {
       this.store.dispatch(activateEdit('ExperimentName'));
     } else {

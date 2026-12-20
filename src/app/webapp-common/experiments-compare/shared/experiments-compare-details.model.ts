@@ -5,6 +5,7 @@ import {User} from '../../../business-logic/model/users/user';
 import {ExperimentCompareTree} from '../../../features/experiments-compare/experiments-compare-models';
 import {Artifact} from '../../../business-logic/model/tasks/artifact';
 import {DataDictionary} from '@common/experiments-compare/experiments-compare.constants';
+import {HoconObject} from '@common/shared/utils/safe-hocon';
 
 
 export type ExperimentCompareTrees = Array<ExperimentCompareTree>;
@@ -15,6 +16,8 @@ export interface ModelDetail extends Omit<Model, 'project' | 'metadata'> {
   info?: any;
   labels?: Model['labels'];
   metadata?: Model['design'];
+  // The design parsed as HOCON, when it is. Swapped in for the design rows when all the compared designs are
+  designTree?: HoconObject;
 }
 
 export interface ExperimentDetailBase extends Omit<Task, 'project' | 'model' | 'execution'> {

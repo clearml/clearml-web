@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component, computed, effect,
   inject,
@@ -17,7 +16,7 @@ import {
 } from '@common/shared/ui-components/data/table/table-filter-sort/table-filter-sort.component';
 import {MenuComponent} from '@common/shared/ui-components/panel/menu/menu.component';
 import {TableComponent} from '@common/shared/ui-components/data/table/table.component';
-import {PrimeTemplate} from 'primeng/api';
+import {SmTemplateDirective} from '@common/shared/ui-components/data/table/sm-template.directive';
 import {
   ShowTooltipIfEllipsisDirective
 } from '@common/shared/ui-components/indicators/tooltip/show-tooltip-if-ellipsis.directive';
@@ -27,25 +26,26 @@ import {MatMenuItem} from '@angular/material/menu';
 import {MatIconModule} from '@angular/material/icon';
 import {TimeAgoPipe} from '@common/shared/pipes/timeAgo';
 import {QueuesMenuComponent} from '~/features/workers-and-queues/dumb/queues-menu/queues-menu.component';
+import {BudgetExceededBadgeComponent} from '@common/shared/components/budget-exceeded-badge/budget-exceeded-badge.component';
 
 
 @Component({
   selector: 'sm-queues-table',
   templateUrl: './queues-table.component.html',
   styleUrls: ['./queues-table.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     QueuesMenuComponent,
     TableFilterSortComponent,
     MenuComponent,
     TableComponent,
     MatIconModule,
-    PrimeTemplate,
+    SmTemplateDirective,
     ShowTooltipIfEllipsisDirective,
     TooltipDirective,
     ClipboardModule,
     MatMenuItem,
     TimeAgoPipe,
+    BudgetExceededBadgeComponent,
   ]
 })
 export class QueuesTableComponent extends BaseTableView {
@@ -54,13 +54,13 @@ export class QueuesTableComponent extends BaseTableView {
 
   private changeDetector = inject(ChangeDetectorRef);
 
-  protected cols = computed(() => {
+  protected cols = computed<ISmCol[]>(() => {
     const columns = [
       {
         id: QUEUES_TABLE_COL_FIELDS.NAME,
         headerType: ColHeaderTypeEnum.sortFilter,
         header: 'QUEUE',
-        style:  {width: '250px', minWidth: this.selectedQueue() ? '250px' : '600px'},
+        style:  {width: '250px'},
         sortable: true,
       },
       {
@@ -74,30 +74,37 @@ export class QueuesTableComponent extends BaseTableView {
         id: QUEUES_TABLE_COL_FIELDS.TASK,
         headerType: ColHeaderTypeEnum.sortFilter,
         header: 'NEXT TASK',
-        style: {width: '250px' ,minWidth: this.selectedQueue() ? '250px' : '500px'},
+        style: {width: '250px'},
         sortable: true,
       },
       {
         id: QUEUES_TABLE_COL_FIELDS.LAST_UPDATED,
         headerType: ColHeaderTypeEnum.sortFilter,
         header: 'LAST UPDATED',
-        style: {width: '180px', minWidth: '180px'},
+        style: {width: '180px'},
         sortable: true,
       },
       {
         id: QUEUES_TABLE_COL_FIELDS.IN_QUEUE,
         headerType: ColHeaderTypeEnum.sortFilter,
         header: 'IN QUEUE',
-        style: {width: '150px', minWidth: '150px'},
+        style: {width: '150px'},
         sortable: true,
       }
-    ]
-    return this.selectedQueue() ? columns : [...columns, {
+    ] as ISmCol[];
+    const sized = columns.map(col => {
+      const width = this.columnsWidth()[col.id];
+      return width ? {...col, style: {...col.style, width: `${width}px`, minWidth: `${width}px`}} : col;
+    });
+    // Filler column soaking up the leftover width while the info panel is closed. Not a real
+    // column — no resize handle.
+    return this.selectedQueue() ? sized : [...sized, {
       id: 'last',
       headerType: ColHeaderTypeEnum.title,
       header: '',
-      style: {width: '600px'}
-    }];
+      style: {width: '600px'},
+      disableDrag: true
+    } as ISmCol];
   })
 
   protected readonly QUEUES_TABLE_COL_FIELDS = QUEUES_TABLE_COL_FIELDS;
@@ -107,6 +114,9 @@ export class QueuesTableComponent extends BaseTableView {
   queues = input<Queue[]>();
   selectedQueue = input<Queue[]>();
   short = input(true);
+  // User-dragged column widths (px), keyed by column id. Persisted in user preferences.
+  columnsWidth = input<Record<string, number>>({});
+  columnResized = output<{columnId: string; widthPx: number}>();
   queueSelected = output<string>();
   deleteQueue = output<Queue>();
   renameQueue = output<Queue>();
@@ -137,7 +147,6 @@ export class QueuesTableComponent extends BaseTableView {
 
   openContextMenu(data: {e: MouseEvent; rowData: Queue}) {
     data.e.preventDefault();
-    this.table().menu().hide()
     this.contextQueue = data.rowData;
     this.menuOpen.set(false);
     setTimeout(() => {

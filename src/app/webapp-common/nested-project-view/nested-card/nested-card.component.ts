@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output, computed} from '@angular/core';
+import {Component, input, output, computed} from '@angular/core';
 import {CircleTypeEnum} from '~/shared/constants/non-common-consts';
 import {Project} from '~/business-logic/model/projects/project';
 import {ICONS} from '@common/constants';
@@ -15,13 +15,14 @@ import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} fr
 import {ClickStopPropagationDirective} from '@common/shared/ui-components/directives/click-stop-propagation.directive';
 import {CleanProjectPathPipe} from '@common/shared/pipes/clean-project-path.pipe';
 import {BreadcrumbsEllipsisPipe} from '@common/shared/pipes/breadcrumbs-ellipsis.pipe';
+import {MatIcon} from '@angular/material/icon';
+import {HOME_PROJECT_ICON, isHomeProject} from '@common/shared/utils/home-project';
 
 
 @Component({
   selector: 'sm-nested-card',
   templateUrl: './nested-card.component.html',
   styleUrls: ['./nested-card.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CardComponent,
     InlineEditComponent,
@@ -33,7 +34,8 @@ import {BreadcrumbsEllipsisPipe} from '@common/shared/pipes/breadcrumbs-ellipsis
     CdkVirtualScrollViewport,
     ClickStopPropagationDirective,
     CleanProjectPathPipe,
-    BreadcrumbsEllipsisPipe
+    BreadcrumbsEllipsisPipe,
+    MatIcon
   ]
 })
 export class NestedCardComponent {
@@ -41,6 +43,7 @@ export class NestedCardComponent {
   trackById = trackById;
   protected readonly circleTypeEnum = CircleTypeEnum;
   protected readonly icons = ICONS;
+  protected readonly homeIcon = HOME_PROJECT_ICON;
 
   projectsNames = input<string[]>();
   project = input<Project>();
@@ -59,6 +62,8 @@ export class NestedCardComponent {
   projectNameChanged = output<string>();
   deleteProjectClicked = output<Project>();
 
+  /** A user's Home project (DAG-20977), shown with its own icon. */
+  protected readonly home = computed(() => isHomeProject(this.project()));
   protected projectClean = computed(() => ({...this.project(), sub_projects: this.project().sub_projects?.filter(subP => !subP.name.includes('.pipelines') && !subP.name.includes('.datasets') && !subP.name.includes('.reports'))}));
 
   public projectClicked() {

@@ -1,0 +1,159 @@
+// Only rendered when a surface opts into the paste pane, so the dialog is
+// unchanged everywhere that did not.
+.source-selector {
+  display: flex;
+  gap: 24px;
+  margin: -8px 0 12px -10px;
+  --mat-radio-label-text-size: 14px;
+}
+
+// Both panes fill the same box, so switching source does not resize the dialog
+// under the pointer — the jump this replaced was ~50px once the file pane lost
+// its block of hint text to the info tooltip.
+//
+// A MINIMUM rather than a fixed height: picking twenty files, or a rejection
+// arriving, legitimately makes the pane taller, and clipping either to keep a
+// number honest would be the worse trade. What it guarantees is that the two
+// EMPTY panes — which is what a tab switch shows — are the same size.
+.tab-pane {
+  display: flex;
+  flex-direction: column;
+  // The paste pane's own natural height: its label plus the box's 200px
+  // minimum. Taking the taller pane's number means the paste tab is exactly as
+  // tall as it always was, and the file pane — which lost its block of hint
+  // text to the tooltip — stretches up to meet it.
+  min-height: 228px;
+
+  // Fills the pane rather than sitting at its natural ~175px with dead space
+  // under it. A bigger drop target is the point of the control, so the slack is
+  // worth more here than anywhere else it could go.
+  sm-file-drop-zone {
+    flex: 1;
+  }
+}
+
+.paste-label {
+  margin-bottom: 7px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.paste-box {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  // Grows into whatever the pane's min-height leaves it, so the two panes stay
+  // level without this number being hand-tuned against the drop zone's height.
+  flex: 1;
+  min-height: 200px;
+  resize: vertical;
+  padding: 13px 16px;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.7;
+
+  &:focus {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -1px;
+  }
+}
+
+// The file input, the drop target and the picked-file list now live in
+// `sm-file-drop-zone`, shared with the Add File dialog. `hint`/`hintPoints`
+// became the zone's info tooltip, so their styles went with them.
+
+.result-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.result-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+// Messages are server-phrased plain text; a YAML parse error carries the parser's own
+// multi-line output, so keep its line breaks and wrap rather than truncate.
+.error-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.select-button {
+  margin-top: 12px;
+  margin-bottom: 8px;
+  align-self: center;
+}
+
+.uploading-label {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.upload-errors {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+
+  .errors-title {
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 0;
+    padding-inline-start: 18px;
+  }
+
+  li {
+    margin-bottom: 4px;
+  }
+
+  .errors-hint {
+    font-size: 12px;
+  }
+
+  .error-file {
+    font-weight: 600;
+    margin-inline-end: 4px;
+  }
+}
+
+.result-summary {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.result-version {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.result-overridden {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  opacity: 0.8;
+}
+
+.result-note {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.buttons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}

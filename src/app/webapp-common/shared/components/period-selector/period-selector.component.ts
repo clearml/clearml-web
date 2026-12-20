@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, forwardRef, inject, input} from '@angular/core';
+import {Component, DestroyRef, forwardRef, inject, input} from '@angular/core';
 import {ControlValueAccessor, FormControl, FormGroup, NG_VALUE_ACCESSOR, ReactiveFormsModule} from '@angular/forms';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {format, isValid, parseISO} from 'date-fns';
@@ -21,7 +21,6 @@ import {ActivatedRoute, Router} from '@angular/router';
   selector: 'sm-period-selector',
   templateUrl: './period-selector.component.html',
   styleUrl: './period-selector.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatFormFieldModule,
     MatInputModule,

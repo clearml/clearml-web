@@ -1,6 +1,6 @@
 @if (hasLog() && showHeader()) {
   <div class="header">
-    <div class="ellipsis" [smTooltip]="creator()" matTooltipShowDelay="300" smShowTooltipIfEllipsis>
+    <div class="ellipsis" data-id="logHostnameValue" [smTooltip]="creator()" matTooltipShowDelay="300" smShowTooltipIfEllipsis>
       <b class="me-2">Hostname:</b>{{creator()}}
     </div>
     <button mat-stroked-button (click)="downloadLog()" data-id="downloadFullLogButton">
@@ -21,7 +21,7 @@
 @if (hasLog() === false) {
   <div class="no-output">
     <mat-icon fontSet="al" fontIcon="al-ico-log" class="xxl"></mat-icon>
-    <h4>NO LOG DATA</h4>
+    <h4 data-id="logEmptyState">NO LOG DATA</h4>
   </div>
 }
 

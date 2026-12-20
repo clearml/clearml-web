@@ -20,7 +20,7 @@ export const initialState: ColorPreferenceState = {
   pickerProps: null
 };
 
-export const colors = state => state.colorsPreference as ColorPreferenceState;
+export const colors = (state: Record<string, ColorPreferenceState>) => state.colorsPreference as ColorPreferenceState;
 export const selectColorPreferences = createSelector(colors, state => state.colorPreferences);
 export const selectColorPickerProps = createSelector(colors, state => state.pickerProps);
 

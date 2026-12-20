@@ -1,8 +1,7 @@
+import {FilterMetadata, SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {NAVIGATION_PREFIX} from '~/app.constants';
 import {createAction, createActionGroup, emptyProps, props} from '@ngrx/store';
 import {Params} from '@angular/router';
-import {FilterMetadata} from 'primeng/api';
-import {SortMeta} from 'primeng/api';
 import {CrumbTypeEnum, IBreadcrumbsLink} from '@common/layout/breadcrumbs/breadcrumbs.component';
 import {HeaderNavbarTabConfig} from '@common/layout/header-navbar-tabs/header-navbar-tabs-config.types';
 

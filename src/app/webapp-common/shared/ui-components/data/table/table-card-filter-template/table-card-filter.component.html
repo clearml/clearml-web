@@ -5,7 +5,7 @@
       <span class="path1"></span><span class="path2"></span>
     </mat-icon>
   </button>
-  <mat-menu #menu="matMenu" class="table-card-filter-menu">
+  <mat-menu #menu="matMenu" class="table-card-filter-menu filter-menu">
     @for (option of optionsFiltered(); track option.key) {
       @let col = getColumnByOption(option);
       @if (col) {
@@ -23,12 +23,12 @@
                   matInput
                   data-id="searchField"
                   [(ngModel)]="searchTerms[option.key]"
-                  (input)="container.scrollTo({top: 0}); setSearchTerm($event, col)"
+                  (input)="container.scrollTo({top: 0}); setSearchTerm($any($event), col)"
                   name="filter"
                   autocomplete="off"
                 >
                 @if (searchTerms[option.key]) {
-                  <button mat-icon-button matSuffix class="me-1" (click)="clearSearch(col)">
+                  <button mat-icon-button matSuffix class="me-1" data-id="clearSearchButton" (click)="clearSearch(col)">
                     <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
                   </button>
                 } @else {
@@ -64,6 +64,7 @@
                 [loading]="loading()"
                 (loadMore)="loadMore(col)"
                 class="mx-auto my-2"
+                data-id="loadMoreButton"
               ></sm-dots-load-more>
             }
           </div>
@@ -71,7 +72,7 @@
             <div class="fixed-options">
               <mat-divider></mat-divider>
               @if (subOptions()?.length) {
-                <div class="fixed-options-subheader">
+                <div class="fixed-options-subheader" data-id="fixedOptionsSubheader">
                   {{fixedOptionsSubheader()}}
                 </div>
               }
@@ -85,13 +86,18 @@
             </div>
           }
           @if (col.columnExplain && optionsFiltered().length) {
-            <div class="column-explanation">{{col.columnExplain}}</div>
+            <div class="column-explanation" data-id="columnExplainText">{{col.columnExplain}}</div>
           }
         </mat-menu>
       }
     }
     <hr>
-      <div mat-menu-item class="clear-all mat-menu-item" (click)="isFiltering() && clearAll.emit(); $event.stopPropagation()" [disabled]="!isFiltering()" data-id="clearAllButton">Clear all</div>
+      <div mat-menu-item class="clear-all mat-menu-item" (click)="isFiltering() && clearAll.emit(); $event.stopPropagation()" [disabled]="!isFiltering()" data-id="clearAllButton">
+        <!-- Spacer, so the label sits in the same column as the column names
+             above rather than at the panel edge. -->
+        <mat-icon fontSet="al" fontIcon="al-ico-completed" class="sm invisible" aria-hidden="true"></mat-icon>
+        Clear all
+      </div>
     </mat-menu>
   </div>
 

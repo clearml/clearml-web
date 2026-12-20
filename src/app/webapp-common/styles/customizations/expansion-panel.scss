@@ -1,10 +1,27 @@
 @use '@angular/material' as mat;
 
-body mat-expansion-panel.mat-expansion-panel {
-  box-shadow: none !important;
-  --mat-expansion-container-shape: 4px;
-  --mat-expansion-container-background-color:  transparent;
+mat-expansion-panel {
+  @include mat.expansion-overrides((
+    container-shape: 4px,
+    container-background-color: transparent,
+    header-focus-state-layer-color: transparent,
+  ));
 
+  &.mat-expanded {
+    @include mat.expansion-overrides((
+      header-indicator-color: var(--color-primary),
+    ));
+  }
+
+}
+
+// --- Class overrides: no Material token exists for these properties. ---
+
+body mat-expansion-panel.mat-expansion-panel {
+  // No token for the panel's elevation.
+  box-shadow: none !important;
+
+  // No tokens for the header's size/padding or the body padding.
   &.grouped-selection {
     border-radius: 0;
 
@@ -37,22 +54,25 @@ body mat-expansion-panel.mat-expansion-panel {
 
     }
   }
+  .mat-expansion-panel-header {
+    &:focus-visible {
+      border-radius: 4px;
+      box-shadow: inset 0 0 0 1px var(--color-outline-variant), inset 0 0 0 3px var(--color-surface);
+    }
+  }
+  // No token for the header text color.
   &.mat-expanded {
-    --mat-expansion-header-indicator-color: var(--color-primary);
     mat-expansion-panel-header {
       color: var(--color-primary);
     }
   }
   &:not(.mat-expanded) {
+    // Kept on this selector: its specificity beats component-level hover overrides, as before.
     .mat-expansion-panel-header:not([aria-disabled=true]):hover {
-      --mat-expansion-header-hover-state-layer-color: transparent;
+      @include mat.expansion-overrides((
+        header-hover-state-layer-color: transparent,
+      ));
       color: var(--color-primary);
     }
   }
-}
-
-:root {
-  --mat-expansion-container-background-color: transparent;
-  --mat-expansion-header-hover-state-layer-color: transparent;
-  --mat-expansion-header-focus-state-layer-color: transparent;
 }

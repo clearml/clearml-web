@@ -19,7 +19,7 @@
 <sm-editable-section [hideEditButton]="true" [disableEditable]="true" class="section">
   <sm-section-header label="TASK DETAILS"></sm-section-header>
   <sm-labeled-row label="ARCHIVED:">
-    <div style="width: 93px">{{ experiment()?.system_tags?.includes('archived') ? 'Yes' : 'No' }}</div>
+    <div style="width: 93px" data-id="archivedValue">{{ experiment()?.system_tags?.includes('archived') ? 'Yes' : 'No' }}</div>
   </sm-labeled-row>
 
   <sm-labeled-row label="CHANGED AT:">
@@ -59,13 +59,13 @@
   </sm-labeled-row>
 
   <sm-labeled-row label="QUEUE:">
-    <a [routerLink]="'/workers-and-queues/queues'" [queryParams]="{id: experiment()?.execution?.queue?.id}" [class.na]="!experiment()?.execution?.queue?.name">
+    <a [routerLink]="'/workers-and-queues/queues'" [queryParams]="{id: experiment()?.execution?.queue?.id}" [class.na]="!experiment()?.execution?.queue?.name" data-id="queueLink">
       {{ experiment()?.execution?.queue?.display_name || experiment()?.execution?.queue?.name | NA }}
     </a>
   </sm-labeled-row>
 
   <sm-labeled-row label="WORKER:">
-    <a [routerLink]="'/workers-and-queues/workers'" [queryParams]="{id: experiment()?.last_worker}" [class.na]="!experiment()?.last_worker">
+    <a [routerLink]="'/workers-and-queues/workers'" [queryParams]="{id: experiment()?.last_worker}" [class.na]="!experiment()?.last_worker" data-id="workerLink">
       {{ experiment()?.last_worker | NA }}
     </a>
   </sm-labeled-row>
@@ -79,7 +79,7 @@
     @if (experiment()?.parent) {
       <div class="d-flex align-items-center">
         <a [href]="'projects/*/tasks/'+ experiment()?.parent?.id"
-        target="_blank">{{ experiment()?.parent?.name }}</a>
+        target="_blank" data-id="parentTaskLink">{{ experiment()?.parent?.name }}</a>
         <sm-copy-clipboard [smallIcon]="true" [clipboardText]="experiment()?.parent?.id"
           [label]="''"
         [tooltipText]="'Copy parent task ID to clipboard'" class="copy-btn ms-2"></sm-copy-clipboard>

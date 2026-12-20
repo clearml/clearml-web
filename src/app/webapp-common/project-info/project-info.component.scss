@@ -30,6 +30,10 @@
       height: 100%;
       background-color: var(--color-surface-container-low);
 
+      .mat-expansion-panel-header:focus-visible {
+        border-radius: 12px;
+      }
+
       .mat-expansion-panel-header-title {
         font-size: 16px;
       }

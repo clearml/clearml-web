@@ -25,6 +25,10 @@
     background-color: #50e3c2;
   }
 
+  &.aborting {
+    background-color: var(--color-aborting);
+  }
+
   &.queued {
     background-color: #c4f0e4;
   }

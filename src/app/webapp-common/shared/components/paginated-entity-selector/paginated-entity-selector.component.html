@@ -3,6 +3,7 @@
     <mat-label>{{ label }}</mat-label>
   }
   <input #inputRef matInput type="text"
+         data-id="paginatedEntitySelectorInput"
          [matAutocomplete]="auto"
          [formControl]="control"
          [placeholder]="placeHolder()"
@@ -13,11 +14,15 @@
   @if (createNewSuffix() && !state().loading()) {
     <span matSuffix class="creat-new-suffix">(Create New)</span>
   }
-  @if (control.value) {
-   <button class="sm" mat-icon-button matSuffix (click)="$event.preventDefault(); $event.stopPropagation(); control.setValue(null); getEntities.emit(null); inputRef.focus()">
-     <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
-   </button>
-  } @else {
+  <!-- A disabled field offers neither suffix: clearing it would change a value the form froze.
+       Both branches stay at this nesting level - mat-form-field only projects a [matSuffix] that
+       sits at the top level of its content, and an extra wrapping block drops it out of the
+       suffix slot (it then renders on its own line under the input). -->
+  @if (control.value && !disabled()) {
+    <button class="sm" mat-icon-button matSuffix data-id="paginatedEntitySelectorClearButton" (click)="$event.preventDefault(); $event.stopPropagation(); control.setValue(null); getEntities.emit(null); inputRef.focus()">
+      <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
+    </button>
+  } @else if (!disabled()) {
     <mat-icon fontSet="al" fontIcon="al-ico-search" matSuffix></mat-icon>
   }
   <mat-autocomplete #auto="matAutocomplete"
@@ -26,13 +31,18 @@
                     (closed)="onValidation(control.value)"
                     autoActiveFirstOption>
     @if (createNewSuffix() && !state().loading()) {
-      <mat-option class="item" [value]="control.value" (onSelectionChange)="createNewSelected.emit($event.source.value)">
+      <mat-option class="item" data-id="paginatedEntitySelectorCreateNewOption" [value]="control.value" (onSelectionChange)="createNewSelected.emit($event.source.value)">
         "{{ control.value }}" <span class="new">(Create New)</span>
       </mat-option>
     }
     @for (entity of data(); track entity.id) {
-      <mat-option [value]="entity.name" [disabled]="entity.disabled">
-        <div [smSearchText]="control.value">{{ entity[this.displayField()] }}</div>
+      <mat-option [value]="entity.name" data-id="paginatedEntitySelectorOption" [disabled]="entity.disabled">
+        <div class="entity-option">
+          @if (entity.home) {
+            <mat-icon fontSet="al" fontIcon="al-ico-home" class="sm entity-option__home" data-id="paginatedEntitySelectorHomeIcon"></mat-icon>
+          }
+          <div [smSearchText]="control.value">{{ $any(entity)[this.displayField()] }}</div>
+        </div>
       </mat-option>
     }
 

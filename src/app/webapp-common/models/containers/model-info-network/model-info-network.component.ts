@@ -5,6 +5,7 @@ import {activateModelEdit, cancelModelEdit, editModel, setSavingModel } from '..
 import {selectIsSharedAndNotOwner} from '~/features/experiments/reducers';
 import {computedPrevious} from 'ngxtension/computed-previous';
 import {ModelViewNetworkComponent} from '@common/models/dumbs/model-view-network/model-view-network.component';
+import {SelectedModel} from '@common/models/shared/models.model';
 
 @Component({
   selector: 'sm-model-info-network',
@@ -32,7 +33,7 @@ export class ModelInfoNetworkComponent {
     });
   }
 
-  saveFormData(changedModel) {
+  saveFormData(changedModel: SelectedModel) {
     this.store.dispatch(setSavingModel (true));
     this.store.dispatch(editModel({model: changedModel}));
   }

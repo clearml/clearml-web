@@ -140,7 +140,7 @@ export class ExperimentInfoArtifactsComponent implements OnDestroy {
     }
   }
 
-  private resetSelection(modelInfo): void {
+  private resetSelection(modelInfo: IExperimentModelInfo): void {
     let target: string[];
     if (modelInfo.input?.length > 0) {
       target = ['..', 'artifacts', 'input-model', encodeURIComponent(modelInfo.input[0]?.id)];

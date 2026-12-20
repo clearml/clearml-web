@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed, effect, signal, inject, untracked
 } from '@angular/core';
@@ -29,7 +28,6 @@ import {ProjectStatsComponent} from '@common/project-info/conteiners/project-sta
   selector: 'sm-project-info',
   templateUrl: './project-info.component.html',
   styleUrls: ['./project-info.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MarkdownEditorComponent,
     MatExpansionPanelTitle,
@@ -49,7 +47,7 @@ export class ProjectInfoComponent {
   public panelOpen = signal(false);
   protected project = this.store.selectSignal(selectSelectedProject);
   protected example = computed(() => isExample(this.project()));
-  private projectId = computed(() => this.project()?.id);
+  protected projectId = computed(() => this.project()?.id);
   protected info = computed(() => this.project()?.description);
   protected loading = computed(() => !this.project());
   public theme = this.store.selectSignal(selectThemeMode);

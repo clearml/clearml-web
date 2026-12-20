@@ -14,7 +14,7 @@ export class TreeBuilderService {
     metaTransformer?: TreeNodeMetaTransformerFn,
     transformerExtraParams?: any
   ): TreeNode<V> {
-    const _metaTransformer = metaTransformer ? metaTransformer : () => ({classStyle: null});
+    const _metaTransformer = metaTransformer ? metaTransformer : (): TreeNodeMetadata => ({classStyle: null});
     return {
       data    : <any>{},
       metaData: <any>{},
@@ -31,7 +31,7 @@ export class TreeBuilderService {
     transformerExtraParams?: any,
     level            = 0,
     parent: TreeNode<V> = null,
-    path             = [],
+    path: Array<string> = [],
   ): Array<TreeNode<V>> {
     return Object.keys(obj).reduce<Array<TreeNode<V>>>((accumulator, key) => {
       const _path          = path.concat([key]);
@@ -55,7 +55,7 @@ export class TreeBuilderService {
 }
 
 // TODO: move to utils.
-function isObject(val) {
+function isObject(val: unknown) {
   return val && typeof val === 'object';
 }
 

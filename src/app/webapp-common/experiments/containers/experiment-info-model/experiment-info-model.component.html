@@ -6,7 +6,7 @@
                                experimentName: selectedExperiment$ | ngrxPush,
                                modelLabels: modelLabels$ | ngrxPush}"
   [ngTemplateOutlet]="template" #template>
-  @if ((model?.id || editable)) {
+  @if ((model()?.id || editable)) {
     <sm-editable-section #modelSection
       [scrollToSection]="false"
       [saving]="saving"
@@ -16,13 +16,12 @@
       (activateEditClicked)="activateEditChanged()">
       <sm-experiment-models-form-view
         [style.margin-right.px]="editable ? 90 : null"
-        #experimentModelForm
         [editable]="editable && modelSection.inEditMode()"
-        [model]="model"
+        [model]="model()"
         [experimentName]="experimentName"
-        [projectId]="modelProjectId"
+        [projectId]="modelProjectId()"
         [modelLabels]="modelLabels"
-        [source]="source"
+        [source]="source()"
         [showCreatedExperiment]="!outputMode"
         (modelSelectedId)="onModelSelected($event); modelSection.unsubscribeToEventListener()">
       </sm-experiment-models-form-view>
@@ -34,13 +33,13 @@
     [disableInEditMode]="true"
     containerClass="h-100"
     (cancelClicked)="cancelModelChange()">
-    @if (model?.id) {
+    @if (model()?.id) {
       <sm-section-header label="MODEL CONFIGURATION"></sm-section-header>
     }
     <sm-scroll-textarea
       class="flex-grow-1"
       [editable]="false"
-      [formData]="inputDesign"
+      [formData]="inputDesign()"
     ></sm-scroll-textarea>
   </sm-editable-section>
 </ng-template>

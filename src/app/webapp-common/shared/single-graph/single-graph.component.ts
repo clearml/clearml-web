@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   computed,
@@ -17,7 +16,6 @@ import {
   Renderer2,
   ViewChild
 } from '@angular/core';
-import {PALLET} from '@common/constants';
 import {ColorHashService} from '@common/shared/services/color-hash/color-hash.service';
 import {
   generateColorKey,
@@ -38,11 +36,11 @@ import {ScalarKeyEnum} from '~/business-logic/model/events/scalarKeyEnum';
 import {
   BinaryArray,
   ChartPreferences,
-  Colors,
   ExtData,
   ExtFrame,
   ExtLayout,
   ExtLegend,
+  GraphBaseComponent,
   PlotlyGraphBaseComponent
 } from './plotly-graph-base';
 import {showColorPicker} from '@common/shared/ui-components/directives/choose-color/choose-color.actions';
@@ -54,13 +52,8 @@ import {MatProgressSpinner} from '@angular/material/progress-spinner';
 import {GraphViewerData} from '@common/shared/single-graph/graph-viewer/graph-viewer.consts';
 
 
-declare const Plotly;
+declare const Plotly: typeof plotly;
 const RATIO_OFFSET_FIX = 37;
-// Letter badges (1000x1000 viewBox, top-right corner) for the log scale modebar buttons
-const AXIS_LETTER_PATHS = {
-  X: 'M690,20h80l65,95l65-95h80l-105,140l105,140h-80l-65-95l-65,95h-80l105-140z',
-  Y: 'M690,20h80l65,105l65-105h80l-110,160v120h-70v-120z'
-};
 
 export type ChartHoverModeEnum = 'x' | 'y' | 'closest' | false | 'x unified' | 'y unified';
 
@@ -68,12 +61,12 @@ export type ChartHoverModeEnum = 'x' | 'y' | 'closest' | false | 'x unified' | '
   selector: 'sm-single-graph',
   templateUrl: './single-graph.component.html',
   styleUrls: ['./single-graph.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ChooseColorDirective,
     TagListComponent,
     MatProgressSpinner
-  ]
+  ],
+  providers: [{provide: GraphBaseComponent, useExisting: SingleGraphComponent}]
 })
 export class SingleGraphComponent extends PlotlyGraphBaseComponent {
   protected renderer = inject(Renderer2);
@@ -167,7 +160,9 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     return this._lineWidth;
   }
   chartSettings = model<ChartPreferences>({});
-  hoverMode = linkedSignal(() => this.chartSettings()?.hoverMode ?? this.defaultHoverMode ?? 'x');
+  // Same fallback as the Chart.js renderer (scalar-graph), so flipping USE_CHARTJS_FOR_SCALARS does
+  // not change which hover mode a graph starts in.
+  hoverMode = linkedSignal(() => this.chartSettings()?.hoverMode ?? this.defaultHoverMode ?? 'x unified');
   previousHoverMode = computedPrevious(this.hoverMode);
 
   showSpike = computed(() => this.chartSettings()?.showSpike);
@@ -222,7 +217,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
   chartPreferencesChanged = output<ChartPreferences>();
   hiddenTracesChanged = output<number[]>();
   @ViewChild('drawHere', {static: true}) plotlyContainer: ElementRef;
-  private chartElm;
+  private chartElm: plotly.PlotlyHTMLElement;
   private _smoothWeight: number;
   private _smoothType: SmoothTypeEnum;
 
@@ -291,7 +286,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
           (root as HTMLElement).offsetHeight > 0) {
           skipReact = this.plotlyContainer.nativeElement.offsetWidth === this.previousOffsetWidth;
           this.zone.runOutsideAngular(() => Plotly.relayout(root, {
-            width: this.ratio ? this.height * this.ratio + RATIO_OFFSET_FIX : Math.max((data?.['data']?.[0]?.cells?.values?.length ?? 0) * 100, this.plotlyContainer.nativeElement.offsetWidth - 3),
+            width: this.ratio ? this.height * this.ratio + RATIO_OFFSET_FIX : Math.max(((data as Record<string, any>)?.['data']?.[0]?.cells?.values?.length ?? 0) * 100, this.plotlyContainer.nativeElement.offsetWidth - 3),
             height: this.height
           }).then(() => {
             this.loading = false;
@@ -311,8 +306,8 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
             this.spikeListener();
             this.updateHoverMode3d(this.chartSettings().hoverMode === 'closest');
             (res as any).off?.('plotly_restyle');
-            (res as any).on?.('plotly_restyle', (restyleData) => {
-              if (restyleData[0].visible) {
+            (res as any).on?.('plotly_restyle', (restyleData: any) => {
+              if (restyleData?.[0].visible) {
                 const hiddenIndices = (res.data as unknown as ExtData[])
                   .map((t, i) => ({visible: t.visible, isSmoothed: t.isSmoothed, index: i}))
                   .filter(t => t.visible === 'legendonly' && !t.isSmoothed)
@@ -348,9 +343,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     this.type = (graph?.data?.map(dat => dat?.type ?? graph?.layout?.type)) as plotly.PlotType[];
     this.title = this.hideTitle ? '' : this.getTitle(graph);
     let layout = {
-      ...this.hideDownloadButtons ? {} : this.addParametersIfDarkTheme({
-        paper_bgcolor: PALLET.blue950
-      }),
+      ...this.hideDownloadButtons ? {} : {paper_bgcolor: this.themeColors().surface},
       ...this.addParametersIfDarkTheme({
         font: {
           color: '#FFFFFF',
@@ -370,11 +363,9 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
         })
       },
       title: {
-        ...this.addParametersIfDarkTheme({
-          font: {
-            color: this.isDarkTheme() ? 'PALLET.blue100' : 'dce0ee'
-          }
-        })
+        font: {
+          color: this.themeColors().font
+        }
       },
       uirevision: 'static', // Saves the UI state between redraws https://plot.ly/javascript/uirevision/
       hoverlabel: {namelength: -1},
@@ -396,14 +387,14 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
         this.chartElm.layout.showlegend : (!this.moveLegendToTitle() && !this.hideLegend()),
       margin: graph.layout.margin ? graph.layout.margin : this.noMargins ? {
         l: 50,
-        r: 50,
+        r: 24,
         t: 80,
         b: 50,
         pad: 0,
         autoexpand: true
       } : {
         l: 70,
-        r: 50,
+        r: 24,
         t: this.hideTitle ? 60 : 80,
         b: 90,
         pad: 0,
@@ -414,7 +405,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     Object.keys(layout).forEach((key) => {
       // Support subplots case as well (xaxis, xaxis2...)
       if (key.match(/^[xy]axis/)) {
-        layout[key] = {
+        (layout as Record<string, any>)[key] = {
           ...(key.startsWith('x') && {automargin: true}),
           showspikes: this.chartSettings().showSpike ?? false,
           color: this.themeColors().tick,
@@ -424,15 +415,15 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
           tickfont: {
             color: this.themeColors().tick
           },
-          ...(graph.layout[key]?.title && {
+          ...((graph.layout as Record<string, any>)[key]?.title && {
             title: {
-              text: (graph.layout[key].title as plotly.DataTitle)?.text ?? graph.layout[key].title,
+              text: ((graph.layout as Record<string, any>)[key].title as plotly.DataTitle)?.text ?? (graph.layout as Record<string, any>)[key].title,
               font: {
                 color: this.themeColors().font
               }
             }
           }),
-          ...graph.layout[key]
+          ...(graph.layout as Record<string, any>)[key]
         };
       }
     });
@@ -500,7 +491,6 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
         spikedash: 'solid',
         rangeslider: {visible: false},
         fixedrange: false,
-        ...(this.chartSettings()?.logX && this.logXSupported() && {type: 'log'}),
         color: this.themeColors().tick,
         gridcolor: this.themeColors().lines,
         zerolinecolor: this.themeColors().lines,
@@ -579,6 +569,20 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
       layout = {...layout, ...barLayoutConfig} as Partial<ExtLayout>;
     }
 
+    // A unified hover label takes its background from `paper_bgcolor` and its text from the
+    // legend font, so a figure that ships its own `paper_bgcolor` (the autoscaler reports send
+    // a transparent one, which plotly flattens to white) gets a white label carrying the dark
+    // theme's near-white text. Pin it to the tooltip tokens instead. Per-point labels are left
+    // alone — plotly colors those by trace and contrasts the text against that color itself.
+    if (typeof layout.hovermode === 'string' && layout.hovermode.endsWith('unified')) {
+      layout.hoverlabel = {
+        ...layout.hoverlabel,
+        bgcolor: this.themeColors().tooltip,
+        bordercolor: this.themeColors().tooltip,
+        font: {...layout.hoverlabel?.font, color: this.themeColors().onTooltip}
+      };
+    }
+
     const modeBarButtonsToAdd = ['togglespikelines'] as undefined as plotly.ModeBarButton[];
 
     if (!['scatter3d', 'surface'].includes(graph.type)) {
@@ -636,10 +640,31 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     }
 
     if (['multiScalar', 'scalar'].includes(graph.layout.type)) {
-      modeBarButtonsToAdd.push(this.getLogButton('log'));
-      if (this.logXSupported()) {
-        modeBarButtonsToAdd.push(this.getLogButton('logX'));
-      }
+      modeBarButtonsToAdd.push({
+        name: 'Log view',
+        title: this.getLogButtonTitle(this.chartSettings().log),
+        icon: this.getLogIcon(this.chartSettings().log),
+        click: (gd: plotly.PlotlyHTMLElement, ev: MouseEvent) => {
+          const newLogMode = !this.chartSettings().log;
+          const icon = this.getLogIcon(newLogMode);
+          let path: SVGPathElement;
+          let svg: HTMLElement;
+          if ((ev.target as SVGElement).tagName === 'svg') {
+            svg = ev.target as HTMLElement;
+            path = (ev.target as SVGElement).firstChild as SVGPathElement;
+          } else {
+            path = ev.target as SVGPathElement;
+            svg = path.parentElement as HTMLElement;
+          }
+          if ((svg.parentElement.attributes as unknown as Record<string, { value: string }>)['data-title']) {
+            (svg.parentElement.attributes as unknown as Record<string, { value: string }>)['data-title'].value = this.getLogButtonTitle(newLogMode);
+          }
+          path.attributes[0].value = icon.path;
+          this.smooth$.next(this.smoothWeight);
+          this.chartSettings.update(settings => ({...settings, log: newLogMode}));
+          this.chartPreferencesChanged.emit({log: newLogMode});
+        }
+      });
     }
     if (!['table', 'parcoords'].includes(graph?.data?.[0]?.type) && !this.moveLegendToTitle()) {
       modeBarButtonsToAdd.push({
@@ -650,8 +675,8 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
           const pathElement = (ev.target as HTMLElement).tagName === 'path' ? (ev.target as HTMLElement) : (ev.target as HTMLElement).querySelector('path');
           const svg = pathElement.parentElement;
           this.chartElm.layout.showlegend = !this.chartElm.layout.showlegend;
-          svg.parentElement.attributes['data-title'].value = this.getHideButtonTitle();
-          pathElement.style.fill = this.chartElm.layout?.showlegend ? 'rgb(77, 102, 255)' : 'rgb(143, 157, 201)';
+          (svg.parentElement.attributes as unknown as Record<string, { value: string }>)['data-title'].value = this.getHideButtonTitle();
+          pathElement.style.fill = this.chartElm.layout?.showlegend ? this.themeColors().iconActive : this.themeColors().icon;
           if (this.chartElm.layout.showlegend && this.chart.type !== 'pie') {
             setTimeout(() => {
               this.repositionModeBar(this.plotlyContainer.nativeElement);
@@ -675,8 +700,8 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
         click: (element, ev: MouseEvent) => {
           const pathElement = (ev.target as HTMLElement).tagName === 'path' ? (ev.target as HTMLElement) : (ev.target as HTMLElement).querySelector('path');
           const svg = pathElement.parentElement;
-          pathElement.style.fill = this.ratio ? 'rgb(77, 102, 255)' : 'rgb(143, 157, 201)';
-          svg.parentElement.attributes['data-title'].value = this.getLockRatioTitle();
+          pathElement.style.fill = this.ratio ? this.themeColors().iconActive : this.themeColors().icon;
+          (svg.parentElement.attributes as unknown as Record<string, { value: string }>)['data-title'].value = this.getLockRatioTitle();
           this.ratio = this.ratio ? null : this.originalChart.layout.width / this.originalChart.layout.height;
           this.drawGraph$.next({forceRedraw: true, forceSkipReact: true});
         }
@@ -802,7 +827,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     const graph = select(this.plotlyContainer.nativeElement);
     if (this.isDarkTheme()) {
       graph.selectAll('.axis .domain')
-        .style('stroke', Colors.dark.lines)
+        .style('stroke', this.themeColors().lines)
         .style('stroke-opacity', 1);
     }
     // graph.selectAll('.legendpoints path')
@@ -825,7 +850,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
       graph.data = this.addIdToDuplicateExperiments(this.chart);
     }
     const smoothLines = [];
-    const timeUnit = chooseTimeUnit(graph.data) as { time: number; str: string };
+    const timeUnit = chooseTimeUnit(graph.data as unknown as {x?: number[]}[]) as { time: number; str: string };
 
     for (let i = 0; i < graph.data.length; i++) {
       // In bug cases where the variant is empty causing name to be empty string
@@ -893,7 +918,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     return graph;
   }
 
-  private removeUserColorFromPlot(data) {
+  private removeUserColorFromPlot(data: ExtData) {
     if (data?.marker) {
       data.marker.color = undefined;
     }
@@ -911,9 +936,9 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
 
 
 
-  private resmoothDataset(data: ExtData, color, hidden: boolean, lineWidth?: number) {
+  private resmoothDataset(data: ExtData, color: number[], hidden: boolean, lineWidth?: number) {
     if (this.smoothType === smoothTypeEnum.gaussian && data.y.length > 5) {
-      interpolateY(data.y);
+      interpolateY(data.y as unknown as number[]);
     }
     const width = lineWidth ?? data.line?.width ?? 1;
     return {
@@ -925,7 +950,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
       isSmoothed: true,
       ...(hidden && {visible: 'legendonly'}),
       hoverinfo: 'all',
-      y: getSmoothedLine(data.y, this.smoothWeight, this.smoothType, this.smoothSigma)
+      y: getSmoothedLine(data.y as unknown as number[], this.smoothWeight, this.smoothType, this.smoothSigma)
     } as ExtData;
   }
 
@@ -980,7 +1005,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     select(this.plotlyContainer.nativeElement)
       .selectAll('.traces .layers')
       .raise()
-      .on('click', (event, data) => {
+      .on('click', (event, data: any) => {
         const colorKey = data[0].trace._input.colorKey;
         const name = data[0].trace._input.name.trim().replace(/ \(Smoothed\)$/, '');
         const task = data[0].trace._input.task;
@@ -1000,7 +1025,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     select(this.plotlyContainer.nativeElement)
       .selectAll('.traces .legendtoggle')
       .append('title')
-      .text((data, i) => this.chart.data[i]?.fullName ?? data[0].trace.name);
+      .text((data: any, i) => this.chart.data[i]?.fullName ?? data[0].trace.name);
   };
 
 
@@ -1016,14 +1041,14 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
   }
 
   downloadGraphAsJson(chart: ExtFrame) {
-    let timeUnit;
+    let timeUnit: { time: number; str: string };
     let data;
     if (this.xAxisType === ScalarKeyEnum.Timestamp) {
       data = chart.data.map(graphData => {
         if (!graphData.name) {
           return graphData;
         }
-        timeUnit = typeof timeUnit === 'undefined' ? chooseTimeUnit(chart.data) : timeUnit;
+        timeUnit = typeof timeUnit === 'undefined' ? chooseTimeUnit(chart.data as unknown as {x?: number[]}[]) : timeUnit;
         const zeroTime = graphData.x[0] as number;
         return {...graphData, x: (graphData.x as number[]).map(timestamp => (timestamp - zeroTime) / timeUnit.time)};
       });
@@ -1055,7 +1080,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     return {
       width: 24,
       height: 24,
-      fill: !this.chartElm.layout?.showlegend ? 'rgb(77, 102, 255)': 'rgb(143, 157, 201)',
+      fill: !this.chartElm.layout?.showlegend ? this.themeColors().iconActive : this.themeColors().icon,
       path: 'm6,7h-3c-.55,0-1-.45-1-1s.45-1,1-1h3c.55,0,1,.45,1,1s-.45,1-1,1Zm16-1c0-.55-.45-1-1-1h-11c-.55,0-1,.45-1,1s.45,1,1,1h11c.55,0,1-.45,1-1Zm-15,4c0-.55-.45-1-1-1h-3c-.55,0-1,.45-1,1s.45,1,1,1h3c.55,0,1-.45,1-1Zm15,0c0-.55-.45-1-1-1h-11c-.55,0-1,.45-1,1s.45,1,1,1h11c.55,0,1-.45,1-1Zm-15,4c0-.55-.45-1-1-1h-3c-.55,0-1,.45-1,1s.45,1,1,1h3c.55,0,1-.45,1-1Zm15,0c0-.55-.45-1-1-1h-11c-.55,0-1,.45-1,1s.45,1,1,1h11c.55,0,1-.45,1-1Zm-15,4c0-.55-.45-1-1-1h-3c-.55,0-1,.45-1,1s.45,1,1,1h3c.55,0,1-.45,1-1Zm15,0c0-.55-.45-1-1-1h-11c-.55,0-1,.45-1,1s.45,1,1,1h11c.55,0,1-.45,1-1Z'
     };
   }
@@ -1064,7 +1089,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     return {
       width: 500,
       height: 500,
-      fill: 'rgb(77, 102, 255)',
+      fill: this.themeColors().icon,
       path: 'M419.3,256.4H373v69.9h-69.9v46.3h116.2V256.4z M139.8,186.5h69.9v-46.3h-117v116.2H139v-69.9H139.8z M465.7,46.7H46.3C20.6,46.7,0,68,0,93.1V419c0,25.7,20.6,46.3,46.3,46.3h419.3c25.7,0,46.3-21.3,46.3-46.3V93.1C512,68,491.4,46.7,465.7,46.7z M465.7,419.7H46.3V93.1h419.3v326.6H465.7z',
       ascent: 300,
       descent: 0,
@@ -1076,7 +1101,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     return {
       width: 1000,
       height: 1000,
-      fill: 'rgb(77, 102, 255)',
+      fill: this.themeColors().icon,
       path: 'M920,80V436.38L771.51,287.89,559.4,500,500,440.6,712.11,228.49,563.62,80ZM500,559.4,440.6,500,228.49,712.11,80,563.62V920H436.38L287.89,771.51Z',
       ascent: 1000,
       descent: 0,
@@ -1087,7 +1112,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
   getEmbedIcon = () => ({
     width: 24,
     height: 24,
-    fill: 'rgb(77, 102, 255)',
+    fill: this.themeColors().icon,
     path: 'M22,0H2C.9,0,0,.9,0,2V22c0,1.1,.9,2,2,2H22c1.1,0,2-.9,2-2V2c0-1.1-.9-2-2-2ZM8.02,9.54l-2.59,2.59,2.59,2.58v2.83L2.6,12.13l5.42-5.42v2.83Zm3.11,11.59l-1.96-.4L12.91,3.13l1.96,.4-3.74,17.6Zm4.89-3.59v-2.83l2.59-2.58-2.59-2.59v-2.83l5.42,5.42-5.42,5.41Z'
   });
 
@@ -1118,45 +1143,8 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     };
   }
 
-  getLogButtonTitle(onOrOff: boolean, axis: 'X' | 'Y' = 'Y') {
-    return `Switch ${axis} axis to ${onOrOff ? 'Linear' : 'Logarithmic'} scale`;
-  }
-
-  // A log x-axis is meaningless for absolute dates (iso_time), which plotly renders as a date axis
-  logXSupported() {
-    return this.xAxisType !== ScalarKeyEnum.IsoTime;
-  }
-
-  private getLogButton(setting: 'log' | 'logX'): plotly.ModeBarButton {
-    const axis = setting === 'logX' ? 'X' : 'Y';
-    // Shrink the log icon to the bottom-left and add an axis letter badge on the top-right, so both buttons can be told apart
-    const getIconPath = (onOrOff: boolean) => this.getLogIcon(onOrOff).path;
-    // class="icon" is required - plotly's modebar color/activecolor rules and our sizing only target `svg.icon`
-    const getIconSvg = (onOrOff: boolean) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" class="icon">` +
-      `<path d="${getIconPath(onOrOff)}" transform="translate(0, 270) scale(0.75) translate(0, -100)"/>` +
-      `<path d="${AXIS_LETTER_PATHS[axis]}"/></svg>`;
-    return {
-      name: setting === 'logX' ? 'Log X view' : 'Log view',
-      title: this.getLogButtonTitle(this.chartSettings()?.[setting], axis),
-      icon: {width: 1000, height: 1000, svg: getIconSvg(this.chartSettings()?.[setting])},
-      click: (gd: plotly.PlotlyHTMLElement, ev: MouseEvent) => {
-        const newLogMode = !this.chartSettings()?.[setting];
-        const button = ev.currentTarget as HTMLElement;
-        button.setAttribute('data-title', this.getLogButtonTitle(newLogMode, axis));
-        button.querySelector('path')?.setAttribute('d', getIconPath(newLogMode));
-        // A pinned range (e.g. carried into the maximized view) is in the old scale's units - drop it so plotly autoranges
-        const axisKey = setting === 'logX' ? 'xaxis' : 'yaxis';
-        if (this.originalChart.layout[axisKey]?.range) {
-          this.originalChart = {
-            ...this.originalChart,
-            layout: {...this.originalChart.layout, [axisKey]: {...this.originalChart.layout[axisKey], range: undefined, autorange: true}}
-          };
-        }
-        this.smooth$.next(this.smoothWeight);
-        this.chartSettings.update(settings => ({...settings, [setting]: newLogMode}));
-        this.chartPreferencesChanged.emit({[setting]: newLogMode});
-      }
-    };
+  getLogButtonTitle(onOrOff: boolean) {
+    return `Switch to ${onOrOff ? 'Linear' : 'Logarithmic'} scale`;
   }
 
   private getAxisText(timeUnit: { time: number; str: string }) {
@@ -1251,7 +1239,7 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     return name + ((iter || (this.graphsNumber > 1 && iter === 0)) && !name.includes('(iteration') ? ` - Iteration ${iter}` : '');
   }
 
-  public repositionModeBar(singleGraphEl) {
+  public repositionModeBar(singleGraphEl: HTMLElement) {
     if (this.type[0] === 'table') {
       this.modeBar = this.modeBar || this.chartElm.querySelector('.modebar-container');
       this.modeBar.style.right = `${singleGraphEl.scrollWidth - singleGraphEl.clientWidth - singleGraphEl.scrollLeft}px`;
@@ -1275,8 +1263,26 @@ export class SingleGraphComponent extends PlotlyGraphBaseComponent {
     }
   }
 
-  public redrawPlot() {
+  public override redrawPlot() {
     this.drawGraph$.next({forceRedraw: true, forceSkipReact: false});
+  }
+
+  public override getFrame(): ExtFrame {
+    return this.chart;
+  }
+
+  public override getPrimaryTraceColor(): string {
+    const data = this.chart?.data;
+    return (this.isSmooth ? data?.[1]?.line?.color : data?.[0]?.line?.color) as string;
+  }
+
+  public override isPrimaryColorArray(): boolean {
+    const data = this.chart?.data;
+    return Array.isArray(data?.[0]?.line?.color) || Array.isArray(data?.[0]?.marker?.color);
+  }
+
+  public override getTitleColorKey(): string {
+    return this.singleColorKey;
   }
 
   private fixGaugeValuePositionAfterResize() {

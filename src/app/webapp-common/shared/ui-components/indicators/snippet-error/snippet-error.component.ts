@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, output, signal} from '@angular/core';
+import {Component, computed, inject, input, output, signal} from '@angular/core';
 import {last} from 'lodash-es';
 import {ClipboardModule} from 'ngx-clipboard';
 import {Store} from '@ngrx/store';
@@ -14,7 +14,6 @@ import {MESSAGES_SEVERITY} from '@common/constants';
   selector: 'sm-snippet-error',
   templateUrl: './snippet-error.component.html',
   styleUrls: ['./snippet-error.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ClipboardModule,
     TooltipDirective,

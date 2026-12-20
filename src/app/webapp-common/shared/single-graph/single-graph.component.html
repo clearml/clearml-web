@@ -5,7 +5,7 @@
   [class.loading]="loading"
   [class.whitebg-table]="type?.[0] === 'table'"
   [class.move-title]="type?.[0] !== 'parcoords'"
-  (scroll)="repositionModeBar($event.target)"
+  (scroll)="repositionModeBar($any($event.target))"
   >
   <div class="graph-title" [class.table-title]="type?.[0] === 'table'">
     @if (moveLegendToTitle() && chart && (title || chart.layout.name)) {

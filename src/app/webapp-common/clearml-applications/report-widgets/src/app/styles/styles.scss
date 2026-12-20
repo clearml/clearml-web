@@ -1,11 +1,7 @@
 @use '../../../../../../../../node_modules/@angular/material/index' as mat;
 @use "../../../../../styles/variables";
 
-//@use "../assets/fonts/trains-icons.scss";
-//@use "reboot";
-//@use "minimal-bootstrap";
-//@use "layout";
-//@use "utilities";
+@forward "../assets/fonts/trains-icons.scss";
 @use "themes";
 @use "./customizations";
 @forward "../../../../../styles/icons"; //needs a clean from sass vars
@@ -38,7 +34,7 @@ $dark-primary-text: rgba(black, 0.87);
 html, body {
   height: 100%;
   overflow: hidden;
-  --mat-select-trigger-text-size: 14px;
+  @include mat.select-overrides((trigger-text-size: 14px));
 
   &.dark-mode {
     background-color: var(--color-surface-container-lowest);
@@ -75,7 +71,8 @@ body {
   text-overflow: ellipsis;
 }
 
-.mat-mdc-dialog-container {
+// No token for the container padding.
+mat-dialog-container {
   padding: 0 !important;
 }
 

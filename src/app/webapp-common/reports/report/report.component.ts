@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   OnDestroy,
@@ -64,21 +63,20 @@ import {
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 
-const replaceSlash = (part) => part
+const replaceSlash = (part: string) => part
   .replace('\\', '/')
   .replace(/^\//, '')
   .replace(/\/$/, '')
   .replace('/', '.slash.')
   .replace(
     /[#"';?:@&=+$,%!)(\r\n]/g,
-    c => `0x${c.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase()}`
+    (c: string) => `0x${c.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase()}`
   );
 
 @Component({
   selector: 'sm-report',
   templateUrl: './report.component.html',
   styleUrls: ['./report.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MarkdownEditorComponent,
     TagsMenuComponent,
@@ -359,7 +357,7 @@ export class ReportComponent implements OnDestroy {
     this.store.dispatch(moveReport({report: this.report()}));
   }
 
-  editReportDesc(descElement) {
+  editReportDesc(descElement: HTMLTextAreaElement) {
     const end = descElement.value.length;
     this.orgDesc = this.report().comment;
     this.editDesc = true;

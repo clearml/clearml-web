@@ -14,6 +14,7 @@
         <div class="tip-content" [class.full-width]="!tips()[tipIndex()].image">
         <div
           class="tip-content"
+          data-id="tipContent"
           [innerHTML]="tips()[tipIndex()].content | purify"></div>
         </div>
       }
@@ -26,7 +27,7 @@
          smTooltip="Can also be set from the User Preferences section in the Profile page"
 
          matTooltipShowDelay="300">
-      <mat-checkbox [(ngModel)]="neverShowAgain">
+      <mat-checkbox [(ngModel)]="neverShowAgain" data-id="neverShowAgainCheckbox">
         <span class="tip-cbx">Don't show again</span>
       </mat-checkbox>
     </div>

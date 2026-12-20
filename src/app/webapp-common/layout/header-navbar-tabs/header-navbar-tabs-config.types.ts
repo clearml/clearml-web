@@ -1,6 +1,7 @@
 export interface HeaderNavbarTabConfig {
   header: string;
   subHeader?: string;
+  icon?: string;
   badge?: string;
   badgeTooltip?: string;
   permissionCheck?: string;

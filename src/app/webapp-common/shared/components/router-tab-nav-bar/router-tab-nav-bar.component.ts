@@ -1,4 +1,4 @@
-import {Component, inject, input, ChangeDetectionStrategy} from '@angular/core';
+import {Component, inject, input} from '@angular/core';
 import {MatTabsModule} from '@angular/material/tabs';
 import {UpperCasePipe} from '@angular/common';
 import {Store} from '@ngrx/store';
@@ -10,7 +10,6 @@ import {Link} from '~/features/experiments/experiments.consts';
   selector: 'sm-router-tab-nav-bar',
   templateUrl: './router-tab-nav-bar.component.html',
   styleUrls: ['./router-tab-nav-bar.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatTabsModule,
     RouterLink,

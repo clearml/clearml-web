@@ -18,4 +18,7 @@ export interface GraphViewerData {
   legendConfiguration: Partial<ExtLegend>;
   darkTheme?: boolean;
   dialogTitle?: string;
+  /** The run's wall-clock window, handed on to sm-scalar-graph (see its `runStart`/`runEnd`). */
+  runStart?: number;
+  runEnd?: number;
 }

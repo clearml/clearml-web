@@ -15,8 +15,8 @@ export function buildTaskExportData(task: any): TaskExportData {
 
   // Remove undefined/null top-level fields for cleaner JSON
   Object.keys(exportData).forEach(key => {
-    if (exportData[key] === undefined || exportData[key] === null) {
-      delete exportData[key];
+    if ((exportData as unknown as Record<string, unknown>)[key] === undefined || (exportData as unknown as Record<string, unknown>)[key] === null) {
+      delete (exportData as unknown as Record<string, unknown>)[key];
     }
   });
 

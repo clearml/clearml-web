@@ -1,4 +1,4 @@
-import {Component, Inject} from '@angular/core';
+import { Component, inject } from '@angular/core';
 import {DialogTemplateComponent} from '@common/shared/ui-components/overlay/dialog-template/dialog-template.component';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {MatRadioButton, MatRadioChange, MatRadioGroup} from '@angular/material/radio';
@@ -19,16 +19,20 @@ import {MatButton} from '@angular/material/button';
     styleUrl: './clear-installed-packages-dialog.component.scss'
 })
 export class ClearInstalledPackagesDialogComponent {
+  dialogRef = inject<MatDialogRef<ClearInstalledPackagesDialogComponent>>(MatDialogRef);
+
   install: 'install' | 'dontInstall' | 'reset' = 'install';
   showReset: boolean;
 
-  constructor(
-    public dialogRef: MatDialogRef<ClearInstalledPackagesDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) data: { showReset: boolean }) {
+  constructor() {
+    const data = inject<{
+    showReset: boolean;
+}>(MAT_DIALOG_DATA);
+
     this.showReset = data?.showReset;
   }
 
-  closeDialog(isConfirmed) {
+  closeDialog(isConfirmed: boolean) {
     if (isConfirmed) {
       this.dialogRef.close({isConfirmed, selectedOption: this.install});
     } else {

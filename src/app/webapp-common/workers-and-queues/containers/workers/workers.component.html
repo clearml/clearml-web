@@ -8,6 +8,8 @@
       [selectedWorker]="activeWorker()"
       (sortedChanged)="sortedChanged($event)"
       [tableSortFields]="tableSortFields()"
+      [columnsWidth]="columnsWidth()"
+      (columnResized)="columnResized($event)"
       (workerSelected)="selectWorker($event)"
     >
     </sm-workers-table>

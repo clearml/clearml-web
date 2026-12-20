@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideMockStore } from '@ngrx/store/testing';
 import { provideRouter } from '@angular/router';
+import { searchInitialState } from '@common/dashboard-search/dashboard-search.reducer';
 
 import { GlobalSearchFilterContainerComponent } from './global-search-filter-container.component';
 
@@ -14,15 +15,12 @@ describe('GlobalSearchFilterContainerComponent', () => {
       providers: [
         provideMockStore({
           initialState: {
-            dashboardSearch: {
-              tabsColumnFilters: {},
-              searchTags: []
-            },
-            projects: {
+            search: searchInitialState,
+            rootProjects: {
               allUsers: []
             },
             users: {
-              currentUser: null
+              currentUser: {id: 'user-1'}
             }
           }
         }),

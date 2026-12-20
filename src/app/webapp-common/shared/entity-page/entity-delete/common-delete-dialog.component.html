@@ -7,7 +7,7 @@
     <!---------------- RESET POPUP -------------->
     @if (resetMode) {
       <div class="mb-3">
-        <span class="entity-name ellipsis inline" [smTooltip]="entityName" smShowTooltipIfEllipsis>{{entityName}}</span>
+        <span class="entity-name ellipsis inline" data-id="deleteDialogEntityName" [smTooltip]="entityName" smShowTooltipIfEllipsis>{{entityName}}</span>
         will be reset.
       </div>
     @if (devWarning) {
@@ -20,7 +20,7 @@
     } @else {
       <div class="d-flex text-center">
         <span>Are you sure you want to delete @if (numSelected === 1) {"}</span>
-        <span  class="entity-name ellipsis inline" [class.mx-1]="numSelected > 1" [smTooltip]="entityName" smShowTooltipIfEllipsis>{{entityName}}</span>
+        <span  class="entity-name ellipsis inline" data-id="deleteDialogEntityName" [class.mx-1]="numSelected > 1" [smTooltip]="entityName" smShowTooltipIfEllipsis>{{entityName}}</span>
         <span>@if (numSelected === 1) {"} ?</span>
       </div>
       <div class="mb-3">
@@ -34,7 +34,7 @@
           [(ngModel)]="deleteArtifacts"
           name="isApprove"
           data-id="removeArtifactsCheckbox"
-          >Remove all related artifacts and debug samples from ClearML file server
+          >Remove all related artifacts and debug samples from {{ config.configuration().brandName }} file server
         </mat-checkbox>
       </div>
       <div class="buttons">
@@ -47,7 +47,7 @@
       </div>
     } @else {
       <div>Deleting @if (progressPercent() > 0) {
-        <span>{{progressPercent()}}%</span>
+        <span data-id="deleteProgressPercent">{{progressPercent()}}%</span>
       }</div>
       <mat-progress-bar class="progress-bar" [mode]="progressPercent()? 'determinate' : 'indeterminate'"
         [value]="progressPercent()">
@@ -64,22 +64,22 @@
         }
       }
       <div [class.visible]="failedEntities()?.length > 0" class="files-list-container">
-        <div (click)="openToggleEntities()" class="pointer">
+        <div (click)="openToggleEntities()" class="pointer" data-id="toggleFailedEntitiesButton">
           <mat-icon fontSet="al" fontIcon="al-ico-caret-right" class="more-info-icon" [class.info-open]="isOpenEntities()"></mat-icon>The following {{entityType}}s were not deleted:
         </div>
         <div class="more-info" [class]="{'info-open': isOpenEntities()}">
           <ul class="list-container">
             @for (entity of failedEntities(); track entity) {
               <li>
-                <div>{{entity.name}}</div>
-                <div class="error-reason">{{entity.message}}</div>
+                <div data-id="failedEntityName">{{entity.name}}</div>
+                <div class="error-reason" data-id="failedEntityMessage">{{entity.message}}</div>
               </li>
             }
           </ul>
         </div>
       </div>
       <div [class.visible]="failedFiles()?.length > 0" class="files-list-container">
-        <div (click)="openToggle()" class="pointer">
+        <div (click)="openToggle()" class="pointer" data-id="toggleFailedFilesButton">
           <mat-icon fontSet="al" fontIcon="al-ico-caret-right" class="more-info-icon" [class.info-open]="isOpen()"></mat-icon>The following artifacts were not deleted:
         </div>
         <div class="more-info mono" [class]="{'info-open': isOpen()}">
@@ -89,7 +89,7 @@
           <a></a>
           @for (file of failedFiles() | slice:0:1000; track file) {
             <div>
-              <div>{{file}}</div>
+              <div data-id="failedFileName">{{file}}</div>
             </div>
           }
           @if (failedFiles().length > 1000) {
@@ -99,7 +99,7 @@
       </div>
       <br><br>
       <div class="buttons">
-        <button mat-stroked-button (click)="closeDialog(true)" [disabled]="progressPercent() < 100">
+        <button mat-stroked-button data-id="closeDeleteDialogButton" (click)="closeDialog(true)" [disabled]="progressPercent() < 100">
           CLOSE
         </button>
       </div>

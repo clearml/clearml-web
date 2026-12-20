@@ -7,15 +7,15 @@ import {isEqual} from 'lodash-es';
 })
 export abstract class TemplateFormSectionBaseDirective implements ControlValueAccessor {
   @Input() public disabled: boolean;
-  public val = null;
-  public ngModelValue = null;
+  public val: any = null;
+  public ngModelValue: any = null;
   protected valueFromInherit = true;
   @Input() inEditMode: boolean;
   @ViewChild('templateForm', {static: true}) templateForm: NgForm;
-  onChange: (any) => void;
-  onTouch: (any) => void;
+  onChange: (value: any) => void;
+  onTouch: (value: any) => void;
 
-  set value(val) {  // this value is updated by programmatic changes if( ngModelValue !== undefined && this.ngModelValue !== ngModelValue){
+  set value(val: any) {  // this value is updated by programmatic changes if( ngModelValue !== undefined && this.ngModelValue !== ngModelValue){
     if (this.valueFromInherit && val !== undefined && !isEqual(val, this.val)) {
       this.val = val;
       this.onChange && this.onChange(val);

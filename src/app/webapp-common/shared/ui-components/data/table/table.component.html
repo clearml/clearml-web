@@ -1,214 +1,65 @@
-@if (visibleColumns()?.length > 0) {
-  <p-table
-    class="table"
-    [class.has-header]="!noHeader()" dataKey="id"
-    [class.card-view]="minimizedView()"
-    [style.--table-row-height]="rowHeight() + 'px'"
-    [style.--card-height]="(cardsCollapsed() ? 48 : cardHeight()) + 'px'"
-    [filterDelay]="0"
-    [globalFilterFields]="enableTableSearch() ? globalFilterFields() : null"
-    [scrollHeight]="scrollHeight()"
-    [columns]="visibleColumns()"
-    [selectionMode]="selectionMode()"
-    [rows]="currRowsNumber()"
-    [value]="tableData()"
-    [selection]="selection()"
-    [reorderableColumns]="reorderableColumns()"
-    [resizableColumns]="resizableColumns() && !minimizedView()"
-    [columnResizeMode]="columnResizeMode()"
-    [scrollable]="scrollable() || resizableColumns()"
-    [virtualScroll]="virtualScroll()"
-    [virtualScrollOptions]="virtualScrollOptions()"
-    [virtualScrollItemSize]="minimizedView() ? cardHeight() : rowHeight()"
-    [first]="first()"
-    [rowHover]="true"
-    [contextMenu]="cm"
-    [rowTrackBy]="trackByFunction"
-    [expandedRowKeys]="expandedRowKeys()"
-    [rowExpandMode]="rowExpandMode()"
-    (onRowExpand)="updateNumberOfRows({event: $event, expanded: true}); rowExpanded.emit($event)"
-    (onRowCollapse)="updateNumberOfRows({event: $event, expanded: false}); rowCollapsed.emit($event)"
-    (firstChange)="onFirstChanged($event)"
-    (onColReorder)="onColReorder($event)"
-    (onSort)="onSortChanged($event)"
-    (onRowSelect)="onRowSelected($event)"
-    (onRowUnselect)="onRowDeselected($event)"
-    (onContextMenuSelect)="openContext($event)"
-    (onColResize)="colResize($event)">
-    <ng-template #emptymessage>
-      <tr class="no-data-row" [style.height.px]="rowHeight()" [style.line-height.px]="30">
-        <div [class.simple]="simple()" class="no-data-wrapper" [style.top.px]="this.scrollable && noDataTop">
-          @if (!tableSate().loading() && !noDataTemplate()) {
-            <span class="no-data">No data to show</span>
-          }
-        </div>
-        @if (!tableSate().loading() && noDataTemplate()) {
-          <ng-container *ngTemplateOutlet="noDataTemplate(); context: {noDataTop: this.scrollable && noDataTop, minimizedView: minimizedView()}"></ng-container>
-        }
-      </tr>
-    </ng-template>
-    <ng-template #expandedrow let-row>
-      <ng-container
-        *ngTemplateOutlet="rowExpansionTemplate; context: {$implicit: row, lastFrame: lastRowExpanded}"></ng-container>
-    </ng-template>
-    @if (!noHeader()) {
-      <ng-template #header>
-        @if (!minimizedView()) {
-          <tr class="header ui-state-default">
-            @for (col of visibleColumns(); track col.id) {
-              <th [attr.data-col-id]="col.id"
-                  [class.disable-drag]="!reorderableColumns() || col?.disableDrag"
-                  [class.resize-disabled]="!resizableColumns()"
-                  [class.resize-enabled]="resizableColumns()"
-                  [class.selected-col-header]="col?.disablePointerEvents"
-                  [pReorderableColumnDisabled]="!reorderableColumns() || col?.disableDrag"
-                  [pResizableColumnDisabled]="col?.disableDrag"
-                  [style.max-width]="col.style?.maxWidth ?? (!resizableColumns() && columnResizeMode() === 'fit' && col.style?.width)"
-                  [style.min-width]="col.style?.minWidth"
-                  [style.width]="col.style?.width"
-                  [class.p-datatable-frozen-column]="col?.frozen"
-                  [class.p-datatable-frozen-column-left]="col?.frozen && col?.alignFrozen !== 'right'"
-                  [class.p-datatable-frozen-column-right]="col?.frozen && col?.alignFrozen === 'right'"
-              pReorderableColumn smResizableColumn>
-                @switch (col?.headerType) {
-                  @case (colHeaderTypeEnum.sortFilter) {
-                    <ng-container *ngTemplateOutlet="sortFilterTemplate; context: {$implicit: col}"></ng-container>
-                  }
-                  @case (colHeaderTypeEnum.checkBox) {
-                    <ng-container *ngTemplateOutlet="checkboxTemplate; context: {$implicit: col}"></ng-container>
-                  }
-                  @default {
-                    <div class="col-header" [class.text-center]="col.textCenter">
-                      {{ col.header }}
-                      @if (col.infoTooltip) {
-                        <sm-multi-line-tooltip [smallIcon]="true">
-                          {{col.infoTooltip}}
-                        </sm-multi-line-tooltip>
-                      }
-                    </div>
-                  }
-                }
-              </th>
-            }
-          </tr>
-        } @else {
-          <tr class="header card-header">
-            <th>
-              <div class="table-header" style="flex-basis:100%">
-                <ng-container *ngTemplateOutlet="checkboxTemplate; context: {$implicit: visibleColumns()?.[0]}"></ng-container>
-                <div class="table-header-title ellipsis" data-id="tableHeader">{{ minimizedTableHeader() }}</div>
-                <div class="collapse-button al-icon al-ico-compact-view sm-md" data-id="collapseButton"
-                     [class.active]="cardsCollapsed()"
-                     (click)="cardsCollapsedToggle.emit()"></div>
-                <div class="table-actions">
-                  <div class="recent-title">
-                    @if (sortableCols.length > 0) {
-                      <sm-menu header="SORTED BY " class="menu" data-id="sortedByFilter">
-                        @for (col of sortableCols; track col.id) {
-                          <div>
-                            <sm-menu-item [itemLabel]="col.header" [sortOrder]="getOrder(col.id)"
-                                          (itemClicked)="sortItemClick($event, col.id)"></sm-menu-item>
-                          </div>
-                        }
-                      </sm-menu>
-                    }
-                  </div>
-                  <ng-container *ngTemplateOutlet="cardHeaderTemplate"></ng-container>
-                </div>
-              </div>
-            </th>
-          </tr>
-        }
-      </ng-template>
-    }
-    <ng-template #body let-rowData let-columns="columns" let-index="rowIndex" let-expanded="expanded">
-      <tr [pRowToggler]="expandableRows()? rowData : null"
-          [pRowTogglerDisabled]="!expandableRows() || !expandRowOnClick()"
-          [pSelectableRow]="rowData" [pContextMenuRow]="rowData"
-          [pContextMenuRowDisabled]=!rowRightClick.observed
-          [style.height.px]="minimizedView() ? (cardsCollapsed() ? 48 : 'unset') : this.rowHeight()"
-          [class.even]="(index + 1) % 2 === 0"
-          [class.checked]="isRowSelected(rowData)"
-          [class.simple]="simple()"
-          [class.context-menu-opened]="activeContextRow()?.id === rowData?.id && contextMenuOpen() && !rightClicked"
-          [class.context-menu-opened-row]="activeContextRow()?.id === rowData?.id && contextMenuOpen()"
-          [class.selected]="isSelected(rowData)"
-          [class.cards-table]="minimizedView()"
-          [class.pointer]="!!selectionMode()"
-          (click)="!minimizedView() && checkClick({e: $event, data: rowData})"
-          (dblclick)="!minimizedView() && checkClick({e: $event, data: rowData})">
-        @if (!minimizedView()) {
-          @for (col of columns; track col.id) {
-            <td
-              [class.ui-resizable-column]="resizableColumns()"
-              [class.cursor-default]="selectionMode()===null"
-              [class.simple]="simple()"
-              [class.p-datatable-frozen-column]="col?.frozen"
-              [class.p-datatable-frozen-column-left]="col?.frozen && col?.alignFrozen !== 'right'"
-              [class.p-datatable-frozen-column-right]="col?.frozen && col?.alignFrozen === 'right'"
-              [style.min-width]="col.style?.minWidth"
-              [style.max-width]="col.style?.maxWidth ?? (!resizableColumns() && columnResizeMode() === 'fit' && col.style?.width)"
-              [style.width]="col.style?.width">
-              @if (bodyTemplate) {
-                <ng-container
-                  *ngTemplateOutlet="bodyTemplate; context: {$implicit: col, rowData: rowData, rowIndex: index, expanded}"></ng-container>
-              } @else {
-                {{ getBodyData(rowData, col) }}
-              }
-            </td>
-          }
-        } @else {
-          <td class="pointer p-0" role="button">
-            <div class="card-wrapper">
-              <div class="collapse-animation" [style.max-height.px]="cardsCollapsed()? 48 : cardHeight()">
-                <ng-container
-                  *ngTemplateOutlet="cardTemplate;  context: {rowData: rowData, rowNumber: index, selected: isSelected(rowData)}"></ng-container>
-              </div>
-            </div>
-          </td>
-        }
-        <div class="context-button-wrapper">
-          @if (rowRightClick.observed && !minimizedView()) {
-            <button
-              mat-flat-button class="icon-only context-button"
-              data-id="3DotMenuButton"
-              (click)="$event.stopPropagation(); openContext({originalEvent: $event, data: rowData, single: true})"
-            ><mat-icon fontSet="al" fontIcon="al-ico-dots-v-menu"></mat-icon></button>
-          }
-        </div>
-      </tr>
+<!-- Everything is wrapped in an internal layout element rather than relying on `:host` being a
+     flex column. Consumers style this component with an `sm-table { display: block }` element
+     selector, which outranks `:host` and would silently flatten the flex chain — leaving the
+     scroll area sized to its content instead of filling the parent.
 
-      @if (index === currRowsNumber() - 1 && lazyLoading()) {
-        @if (autoLoadMore()) {
-          <tr class="table-load-more"
-              [class.hidden]="!(index === currRowsNumber() - 1 && lazyLoading() && !noMoreData() && !lastRowExpanded)"
-          >
-            <div class="load-more-wrapper-wrapper">
-              <div class="load-more-wrapper">
-                <sm-dots-load-more [loading]="tableSate().loading() && !hasExperimentUpdate()" class="pointer"
-                                   (loadMore)="loadMore()" (mouseenter)="loadMore()"></sm-dots-load-more>
-              </div>
-            </div>
-          </tr>
-        } @else {
-          <tr class="table-load-more">
-            <div class="load-more-wrapper">
+     The table is written inside each branch on purpose: CdkTable finds its virtual-scroll
+     viewport by injecting CDK_VIRTUAL_SCROLL_VIEWPORT, which resolves at the template's
+     declaration site, so the <table> must be a real DOM descendant of the viewport. The table
+     markup itself lives in <sm-table-view> so it is not duplicated. -->
+<div class="sm-table-layout">
+@if (visibleColumns()?.length > 0 || minimizedView()) {
+  @if (useVirtualScroll()) {
+    <cdk-virtual-scroll-viewport
+      class="sm-table-scroller"
+      [itemSize]="itemSize()"
+      [appendOnly]="!!virtualScrollOptions()?.appendOnly"
+      [style.height]="scrollHeight() !== 'flex' ? scrollHeight() : null"
+    >
+      <sm-table-view [host]="this"></sm-table-view>
+    </cdk-virtual-scroll-viewport>
+  } @else {
+    <div
+      class="sm-table-scroller"
+      [class.scrollable]="scrollable()"
+      [style.max-height]="scrollable() && scrollHeight() !== 'flex' ? scrollHeight() : null"
+    >
+      <sm-table-view [host]="this"></sm-table-view>
+
+      <!-- Load-more sits *inside* the scroll area, after the table, so it only comes into view
+           once the last row is reached — as it did when it was a <tr> at the final row index.
+           Placing it below the scroller instead would leave it permanently on screen, occupying
+           space at the bottom of the table. It is only rendered here because `lazyLoading` and
+           `virtualScroll` are never used together; a recycling row outlet could not host it. -->
+      @if (showLoadMore()) {
+        <div class="table-load-more" [class.auto]="autoLoadMore()">
+          <div class="load-more-wrapper">
+            @if (autoLoadMore()) {
+              <sm-dots-load-more
+                class="pointer"
+                data-id="loadMoreButton"
+                [loading]="loading() && !hasExperimentUpdate()"
+                (loadMore)="loadMore()"
+                (mouseenter)="loadMore()"
+              ></sm-dots-load-more>
+            } @else {
               <button mat-stroked-button data-id="LoadMore" (click)="loadMore()">
-                @if (tableSate().loading() && !hasExperimentUpdate()) {
-                  <mat-icon>
-                    <i class="load-spinner"></i>
-                  </mat-icon>
+                @if (loading() && !hasExperimentUpdate()) {
+                  <mat-icon><i class="load-spinner"></i></mat-icon>
                 }
-                {{ hasExperimentUpdate() ? 'REFRESH LIST' : tableSate().loading() ? 'LOADING...' : 'LOAD MORE' }}
+                {{ hasExperimentUpdate() ? 'REFRESH LIST' : loading() ? 'LOADING...' : 'LOAD MORE' }}
               </button>
-            </div>
-          </tr>
-        }
+            }
+          </div>
+        </div>
       }
-    </ng-template>
-    <ng-template #footer let-columns>
+    </div>
+  }
+
+  @if (footerTemplate) {
+    <div class="sm-table-footer">
       <ng-container *ngTemplateOutlet="footerTemplate"></ng-container>
-    </ng-template>
-  </p-table>
+    </div>
+  }
 }
-<p-contextMenu #cm [model]="menuItems" class="d-none"></p-contextMenu>
+</div>

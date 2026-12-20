@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component, computed, effect, input,
   OnChanges, OnDestroy, output, signal, viewChild
 } from '@angular/core';
@@ -28,7 +27,6 @@ import {MatButton} from '@angular/material/button';
     selector: 'sm-project-move-to-form',
     templateUrl: './project-move-to-form.component.html',
     styleUrls: ['./project-move-to-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatInputModule,
         FormsModule,
@@ -51,7 +49,7 @@ export class ProjectMoveToFormComponent implements OnChanges, OnDestroy {
   public isAutoCompleteOpen: boolean;
   protected filterText = '';
   public projectsNames: string[];
-  public project = {
+  public project: {parent: string | null} = {
     parent: null
   };
   private newProjectName: string;
@@ -153,7 +151,7 @@ export class ProjectMoveToFormComponent implements OnChanges, OnDestroy {
     }
   }
 
-  loadMore(searchString, loadMore) {
+  loadMore(searchString: string, loadMore: boolean) {
     this.state().loading.set(true);
     this.filterSearchChanged.emit({value: searchString || '', loadMore});
   }

@@ -56,10 +56,10 @@ export class CompareHeaderEffects {
       })).pipe(
         map((res) => {
           const updatedExperimentsUpdateTime: Record<string, Date> = {};
-          res[action.entityType === EntityTypeEnum.model ? 'models' : 'tasks'].forEach(task => {
+          (res as Record<string, {id: string; last_change: Date}[]>)[action.entityType === EntityTypeEnum.model ? 'models' : 'tasks'].forEach((task: {id: string; last_change: Date}) => {
             updatedExperimentsUpdateTime[task.id] = task.last_change;
           });
-          const experimentsWhereUpdated = experimentsIds.some(id =>
+          const experimentsWhereUpdated = experimentsIds.some((id: string) =>
             new Date(experimentsUpdateTime[id]) < new Date(updatedExperimentsUpdateTime[id])
           );
           if (((!action.payload) || (!action.autoRefresh) || experimentsWhereUpdated) && !(isEmpty(experimentsUpdateTime))) {

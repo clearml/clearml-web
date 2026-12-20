@@ -12,4 +12,5 @@ import { MatIcon } from '@angular/material/icon';
 })
 export class ServingEmptyStateComponent {
   isLoading = input<boolean>(false);
+  type = input<'inference' | 'service'>('inference');
 }

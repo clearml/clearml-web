@@ -13,6 +13,7 @@
     @if (!hideArchiveToggle()) {
       <mat-slide-toggle
         class="me-2"
+        data-id="includeArchivedToggle"
         [checked]="isShowArchived()"
         (change)="isArchivedChanged.emit($event.checked)"
       >Include Archived</mat-slide-toggle>

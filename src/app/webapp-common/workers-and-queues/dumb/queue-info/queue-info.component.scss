@@ -26,6 +26,19 @@
   }
   .experiments-table ::ng-deep .headers {display: none;}
 
+  // a task's name and, for a scaled app, which copy it is (DAG-20857)
+  .name-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+
+    .replica-badge {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+  }
+
   .workers-table {
     ::ng-deep .headers, .body {
       height: inherit;

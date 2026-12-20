@@ -1,5 +1,5 @@
 <sm-table
-  [columns]="columns"
+  [columns]="columns()"
   [tableData]="lines()"
   [resizableColumns]="false"
   [scrollable]="true"
@@ -12,7 +12,7 @@
   [expandableRows]="true"
   [expandedRowKeys]="expandedRowKeys"
   >
-  <ng-template let-col let-row="rowData" let-expanded="expanded" pTemplate="body">
+  <ng-template let-col let-row="rowData" let-expanded="expanded" smTemplate="body">
     @switch (col.id) {
       @case ('icon') {
         @if (row.summary) {
@@ -24,45 +24,43 @@
         }
       }
       @case ('created') {
-        <div>
-          {{ row?.[col.id] | date:'MMM d yyyy H:mm' }}
-        </div>
+        <span data-id="operationLogTimestamp">{{ row?.[col.id] | date:'MMM d yyyy H:mm' }}</span>
       }
       @case ('operation') {
-        <div>
-          {{OPERATIONS[row.operation]?? (row.operation | titlecase)}}
+        @if (updateOperations()[row.operation]; as updateLabel) {
+          <span class="update-operation" data-id="operationLogUpdateOperation">{{ updateLabel }}</span>
+        } @else {
+          <span data-id="operationLogOperation">{{operations()[row.operation]?? (row.operation | titlecase)}}</span>
           @if (row.summary && !expanded) {
-            ({{row.summary.length}})
+            <span data-id="operationLogGroupCount">({{row.summary.length}})</span>
           }
-        </div>
+        }
       }
       @case ('user') {
-        <div>{{ row.user?.name }}</div>
+        <span data-id="operationLogUser">{{ row.user?.name }}</span>
       }
       @default {
-        <span class="ellipsis" [matTooltipShowDelay]="500" [smTooltip]="row?.[col.id]" smShowTooltipIfEllipsis>{{ row?.[col.id] }}</span>
+        <span class="ellipsis" data-id="operationLogCellValue" [matTooltipShowDelay]="500" [smTooltip]="row?.[col.id]" smShowTooltipIfEllipsis>{{ row?.[col.id] }}</span>
       }
     }
   </ng-template>
-  <ng-template pTemplate="rowexpansion" let-groupedEvents>
+  <ng-template smTemplate="rowexpansion" let-groupedEvents>
     @for (event of groupedEvents.summary?.slice(1); track event.id) {
       <tr class="expanded-row">
-        @for (col of columns | filterOut: 'hidden': true ; track col.id) {
+        @for (col of columns() | filterOut: 'hidden': true ; track col.id) {
         <td class="expanded-cell" [class.frozen-column]="col.frozen">
           @switch (col.id) {
             @case ('created') {
-              <div>
-                {{ event?.[col.id] | date:'MMM d yyyy H:mm' }}
-              </div>
+              <span data-id="operationLogExpandedTimestamp">{{ event?.[col.id] | date:'MMM d yyyy H:mm' }}</span>
             }
             @case ('operation') {
-              <div>{{OPERATIONS[event.operation]?? (event.operation | titlecase)}}</div>
+              <span data-id="operationLogExpandedOperation">{{operations()[event.operation]?? (event.operation | titlecase)}}</span>
             }
             @case ('user') {
-              <div>{{ event.user?.name }}</div>
+              <span data-id="operationLogExpandedUser">{{ event.user?.name }}</span>
             }
             @default {
-              <span class="ellipsis" [matTooltipShowDelay]="500" [smTooltip]="event?.[col.id]" smShowTooltipIfEllipsis>{{ event?.[col.id] }}</span>
+              <span class="ellipsis" data-id="operationLogExpandedCellValue" [matTooltipShowDelay]="500" [smTooltip]="event?.[col.id]" smShowTooltipIfEllipsis>{{ event?.[col.id] }}</span>
             }
           }
         </td>

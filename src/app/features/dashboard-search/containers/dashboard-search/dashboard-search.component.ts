@@ -24,7 +24,7 @@ export class DashboardSearchComponent extends DashboardSearchBaseComponent {
   }
 
   loadingModelEndpointSelected(endpoint: ContainerInfo) {
-    this.router.navigate(['/endpoints', 'loading']);
+    this.router.navigate(['/endpoints', 'active', endpoint.id, 'loading']);
     this.itemSelected.emit();
   }
 }

@@ -286,3 +286,7 @@
 .i-welcome-researcher {
   @include icon.icon('#{variables.$assets-icons-path}/welcome-researcher.svg');
 }
+
+.i-welcome-researcher-dark {
+  @include icon.icon('#{variables.$assets-icons-path}/welcome-researcher-dark.svg');
+}

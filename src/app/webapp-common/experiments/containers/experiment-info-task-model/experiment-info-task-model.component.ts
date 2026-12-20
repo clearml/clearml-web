@@ -1,4 +1,4 @@
-import {Component, inject, viewChild} from '@angular/core';
+import {Component, computed, inject, viewChild} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {
   selectExperimentConfigObj,
@@ -28,7 +28,9 @@ import {PushPipe} from '@ngrx/component';
 import {MatButton} from '@angular/material/button';
 import {UpperCasePipe} from '@angular/common';
 import {ReplaceViaMapPipe} from '@common/shared/pipes/replaceViaMap';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
+
+const SECRET_PLACEHOLDER = '****************';
 
 @Component({
   selector: 'sm-experiment-info-task-model',
@@ -51,7 +53,6 @@ export class ExperimentInfoTaskModelComponent {
 
   protected prototext = viewChild<EditableSectionComponent>('prototext');
 
-  protected formData: ConfigurationItem;
   protected sectionReplaceMap = {
     _legacy: 'General',
     properties: 'User Properties',
@@ -61,14 +62,13 @@ export class ExperimentInfoTaskModelComponent {
   protected selectedConfigObj$ = this.store.select(selectExperimentSelectedConfigObjectFromRoute);
   protected editable$ = this.store.select(selectIsExperimentEditable);
   protected saving$ = this.store.select(selectIsExperimentSaving);
+  protected formData = toSignal(this.configInfo$);
+  protected displayValue = computed(() => {
+    const data = this.formData();
+    return data?.type === 'secret' && data?.value ? SECRET_PLACEHOLDER : data?.value;
+  });
 
   constructor() {
-    this.configInfo$
-      .pipe(takeUntilDestroyed())
-      .subscribe(formData => {
-        this.formData = formData;
-      });
-
     this.selectedConfigObj$
       .pipe(takeUntilDestroyed())
       .subscribe((confObjName) => {
@@ -99,7 +99,7 @@ export class ExperimentInfoTaskModelComponent {
 
   editPrototext() {
     const editPrototextDialog = this.dialog.open(EditJsonComponent, {
-      data: {textData: this.formData?.value, readOnly: false, title: 'EDIT CONFIGURATION'} as EditJsonData
+      data: {textData: this.formData()?.value, readOnly: false, title: 'EDIT CONFIGURATION'} as EditJsonData
     });
 
     editPrototextDialog.afterClosed().pipe(take(1)).subscribe((data) => {
@@ -107,10 +107,10 @@ export class ExperimentInfoTaskModelComponent {
         this.prototext().cancelClickedEvent();
       } else {
         this.saveModelData([{
-          name: this.formData.name,
-          type: this.formData.type,
+          name: this.formData().name,
+          type: this.formData().type,
           value: data,
-          description: this.formData.description
+          description: this.formData().description
         }]);
         this.store.dispatch(deactivateEdit());
       }
@@ -134,10 +134,10 @@ export class ExperimentInfoTaskModelComponent {
       if (confirmed) {
         this.activateEditChanged('prototext');
         this.saveModelData([{
-          name: this.formData.name,
-          type: this.formData.type,
+          name: this.formData().name,
+          type: this.formData().type,
           value: '',
-          description: this.formData.description
+          description: this.formData().description
         }]);
         this.store.dispatch(deactivateEdit());
       }

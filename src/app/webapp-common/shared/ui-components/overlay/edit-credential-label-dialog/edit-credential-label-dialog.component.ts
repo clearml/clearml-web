@@ -1,4 +1,4 @@
-import {AfterViewInit, ChangeDetectionStrategy, Component, Inject, Input, ViewChild} from '@angular/core';
+import { AfterViewInit, Component, Input, ViewChild, inject } from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {ConfirmDialogComponent} from '@common/shared/ui-components/overlay/confirm-dialog/confirm-dialog.component';
 import {MatInputModule} from '@angular/material/input';
@@ -8,7 +8,6 @@ import {FormsModule} from '@angular/forms';
     selector: 'sm-edit-credential-label-dialog',
     templateUrl: './edit-credential-label-dialog.component.html',
     styleUrls: ['./edit-credential-label-dialog.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ConfirmDialogComponent,
         MatInputModule,
@@ -16,16 +15,20 @@ import {FormsModule} from '@angular/forms';
     ]
 })
 export class EditCredentialLabelDialogComponent implements AfterViewInit {
+  data = inject<{
+    label: string;
+}>(MAT_DIALOG_DATA);
+  dialogRef = inject<MatDialogRef<EditCredentialLabelDialogComponent>>(MatDialogRef);
+
 
   @Input() displayX: boolean = true;
   public label: string;
 
   @ViewChild(ConfirmDialogComponent) confirmDialog: ConfirmDialogComponent;
 
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public data: { label: string },
-    public dialogRef: MatDialogRef<EditCredentialLabelDialogComponent>,
-  ) {
+  constructor() {
+    const data = this.data;
+
     this.label = data.label;
   }
 

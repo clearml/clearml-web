@@ -1,11 +1,11 @@
-<sm-card class="experiment-card high-card" (click)="experimentClicked()" [isExample]=" ! experiment()?.company?.id" [height]="264" >
+<sm-card class="experiment-card high-card" data-id="experimentCard" (click)="experimentClicked()" [isExample]=" ! experiment()?.company?.id" [height]="264" >
   <div header-content>
     <div class="d-flex justify-content-between">
-      <div class="title me-auto" [smTooltip]="experiment()?.name" smShowTooltipIfEllipsis>{{experiment()?.name }}</div>
+      <div class="title me-auto" data-id="cardName" [smTooltip]="experiment()?.name" smShowTooltipIfEllipsis>{{experiment()?.name }}</div>
     </div>
     <div class="pt-2">
       <div class="d-flex align-items-center justify-content-start">
-        <span class="sub-title">ID:  {{ experiment()?.id}} </span>
+        <span class="sub-title" data-id="experimentId">ID:  {{ experiment()?.id}} </span>
         <sm-copy-clipboard [clipboardText]="experiment()?.id" [label]="''"></sm-copy-clipboard>
       </div>
     </div>
@@ -18,12 +18,12 @@
 
   <div footer class="brio-footer">
     <div  class="experiment-footer">
-    <div class="top-labels ellipsis">INITIAL INPUT MODEL:
+    <div class="top-labels ellipsis" data-id="initialInputModel">INITIAL INPUT MODEL:
       {{experiment()?.execution?.model?.name}}
     </div>
     <div class="top-labels d-flex justify-content-between">
-      <span [smTooltip]="experiment().created | date : TIME_FORMAT_STRING">Created {{experiment().created | timeAgo}}</span>
-      <span>{{experiment().user.name}}</span>
+      <span data-id="createdTime" [smTooltip]="experiment().created | date : TIME_FORMAT_STRING">Created {{experiment().created | timeAgo}}</span>
+      <span data-id="userName">{{experiment().user.name}}</span>
     </div>
     </div>
   </div>

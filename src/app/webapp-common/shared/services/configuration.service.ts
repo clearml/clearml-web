@@ -36,6 +36,9 @@ export class ConfigurationService {
     }
   });
 
+  /** Configured docs base URL without a trailing slash, so callers can append '/latest/docs/…'. */
+  public readonly docsLink = computed(() => this.configuration().docsLink?.replace(/\/+$/, '') ?? '');
+
   public readonly apiServerUrl = computed(() => {
     const apiServer = this.configuration().displayedServerUrls?.apiServer
     if (apiServer) {
@@ -65,7 +68,7 @@ export class ConfigurationService {
       );
   }
 
-  setEnv(env) {
+  setEnv(env: Partial<Environment>) {
     ConfigurationService.globalEnvironment = {...ConfigurationService.globalEnvironment, ...env};
     this.globalEnvironmentObservable.next(ConfigurationService.globalEnvironment);
   }

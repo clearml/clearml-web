@@ -55,3 +55,30 @@ iframe.iframe-maximized {
   z-index: 999;
   background-color: var(--color-surface);
 }
+
+// Hi-DPI (app zoom) overlay corrections.
+// The whole UI is zoomed via a transform on <body> (AppComponent.setScale), and
+// CDK overlays are appended there, so their viewport-pixel math is scaled twice
+// and lands in the wrong place/size. Fix: undo the body scale on the container
+// (positions land 1:1), then re-apply the zoom per pane (sizes match the UI).
+// Vars + `.hidpi-scaled` are set in setScale only when the scale factor != 1.
+.hidpi-scaled .cdk-overlay-container {
+  transform: scale(var(--overlay-scale-inverse, 1));
+  transform-origin: 0 0;
+  // Pin to the real viewport (vw/vh ignore ancestor transforms) — CDK's 100%
+  // resolves against the scaled <body>, which would net to 125% of the screen.
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+
+  // Re-apply the app zoom; connected overlays are anchored top-left.
+  .cdk-overlay-pane {
+    transform: scale(var(--overlay-scale, 1));
+    transform-origin: 0 0;
+  }
+
+  // Dialogs/centered panels are flex-laid-out — scale from the centre.
+  .cdk-global-overlay-wrapper .cdk-overlay-pane {
+    transform-origin: center;
+  }
+}

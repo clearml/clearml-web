@@ -1,5 +1,6 @@
 import versionConf from '../version.json';
-import {withDevtools} from '@angular-architects/ngrx-toolkit';
+import {withDevtools} from '@ngrx-toolkit/core';
+import {FeaturesEnum} from '~/business-logic/model/users/featuresEnum';
 
 export interface CommunityContext {
   title?: string;
@@ -29,6 +30,7 @@ export interface Environment {
   apiBaseUrl: string;
   fileBaseUrl: string;
   displayedServerUrls?: {apiServer?: string; filesServer?: string};
+  brandName: string;
   productName: string;
   demo: boolean;
   headerPrefix: string;
@@ -39,7 +41,7 @@ export interface Environment {
   loginNotice?: string;
   autoLogin?: boolean;
   whiteLabelLogo?: boolean;
-  whiteLabelLink?: any;
+  whiteLabelLink?: {logo: string; tooltip: string; link: string};
   whiteLabelLoginTitle?: string;
   whiteLabelLoginSubtitle?: string;
   whiteLabelSlogan?: string;
@@ -61,7 +63,6 @@ export interface Environment {
   legal: Legal;
   loginPopup?: string;
   platformYoutubeChannel: string;
-  appsYouTubeIntroVideoId?: string;
   newExperimentYouTubeVideoId: string;
   baseHref?: string;
   loginFallback?: 'password-less' | 'error'; // defaults to 'password-less'
@@ -73,12 +74,25 @@ export interface Environment {
   customStyle?: string;
   interfaceCustomization?: InterfaceCustomizations| undefined;
   storeDevToolsFeature: typeof withDevtools,
+  // KliqueView is an Enterprise-only "view as role" feature; disabled in the open edition
+  // (these stay undefined) but the type must exist so shared webapp-common code compiles.
+  KliqueView?: boolean;
+  KliqueFeaturesPerRole?: Record<string, FeaturesEnum[]>;
+  /** Roles ordered from highest privilege to lowest (matches usersGetRoleOptions order). */
+  KliqueRoleOrder?: string[];
+  /** Default landing URL per role after a forced redirect. */
+  KliqueDefaultLanding?: Record<string, string>;
+  /** Top-level route path segments that only the 'admin' role may visit. */
+  KliqueAdminOnlyPaths?: string[];
+  /** Maps top-level route path → required FeaturesEnum(s) for Klique role checking. */
+  KliqueRouteFeatures?: Record<string, FeaturesEnum | FeaturesEnum[]>;
 }
 
 export const BASE_ENV = {
   production: true,
   apiBaseUrl: null,
   fileBaseUrl: null,
+  brandName: 'ClearML',
   productName: 'clearml',
   demo: false,
   headerPrefix: 'X-Clearml',
@@ -102,7 +116,7 @@ export const BASE_ENV = {
   showSurvey: false,
   accountAdministration: false,
   useFilesProxy: true,
-  legal: {TOULink: 'https://github.com/clearml/clearml-server/blob/master/LICENSE'},
+  legal: {TOULink: 'https://github.com/allegroai/clearml-server/blob/master/LICENSE'},
   plotlyURL: 'app/webapp-common/assets/plotly-2.35.0.min.js',
   slackLink: 'https://joinslack.clear.ml',
   docsLink: 'https://clear.ml/docs',

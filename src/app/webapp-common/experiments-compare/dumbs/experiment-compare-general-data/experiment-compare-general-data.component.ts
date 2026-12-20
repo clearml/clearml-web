@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output} from '@angular/core';
+import {Component, EventEmitter, inject, Input, Output} from '@angular/core';
 import {IExperimentDetail} from '~/features/experiments-compare/experiments-compare-models';
 import {TIME_FORMAT_STRING} from '@common/constants';
 import {ActivatedRoute, RouterLink} from '@angular/router';
@@ -16,7 +16,6 @@ import {StatusIconLabelComponent} from '@common/shared/experiment-status-icon-la
     selector: 'sm-experiment-compare-general-data',
     templateUrl: './experiment-compare-general-data.component.html',
     styleUrls: ['./experiment-compare-general-data.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         TooltipDirective,
         RouterLink,

@@ -1,9 +1,33 @@
 import {AmazonS3URI} from '@common/shared/utils/amazon-s3-uri';
 import {Credentials} from '@common/core/reducers/common-auth-reducer';
+import {isFileserverUrl} from '~/shared/utils/url';
+import {isSafeNavigationUrl} from '@common/shared/utils/safe-url';
 
-export const isS3Url = (src) => src?.startsWith('s3://');
+export const isS3Url = (src: string) => src?.startsWith('s3://');
 
-export const isGoogleCloudUrl = (src) => src?.startsWith('gs://');
+export const isGoogleCloudUrl = (src: string) => src?.startsWith('gs://');
+
+const GCS_BASE_URL = 'https://storage.cloud.google.com/';
+// Only what Python's quote() emits for a path: unreserved characters, '/' and %XX escapes.
+const FULLY_QUOTED_PATH = /^(?:[\w.~/-]|%[\dA-F]{2})*$/i;
+// Escapes the SDK never writes into an object key: '%25XX' is an already-quoted folder name quoted again,
+// and the rest decode to characters the SDK leaves raw when it names a project/task folder (' $\'()+,;=[]^{}').
+const QUOTED_TWICE_EVIDENCE = /%25[\dA-F]{2}|%(?:20|24|27|28|29|2B|2C|3B|3D|5B|5D|5E|7B|7D)/i;
+
+/**
+ * Converts gs://bucket/key to a browser URL.
+ * The path of a gs:// URI is the object key verbatim, so every segment is percent-encoded, including a literal '%'.
+ * The SDK URL-quotes project/task names into the key, so a task named "Model:1.0" is stored under "Model%3A1.0"
+ * and must be requested as "Model%253A1.0" (DAG-13106, clearml-web#187).
+ * SDK 1.11.0-1.11.1 reported gs:// links that were already URL-quoted (DAG-13854); those are passed through as-is.
+ */
+export const googleCloudUrlToHttps = (url: string): string => {
+  const path = url.slice('gs://'.length);
+  if (FULLY_QUOTED_PATH.test(path) && QUOTED_TWICE_EVIDENCE.test(path)) {
+    return GCS_BASE_URL + path;
+  }
+  return GCS_BASE_URL + path.split('/').map(segment => encodeURIComponent(segment)).join('/');
+};
 
 const replaceAll = (baseString: string, toReplace: string, replaceWith: string, ignore = false) =>
   baseString.replace(new RegExp(toReplace.replace(/([\/\,\!\\\^\$\{\}\[\]\(\)\.\*\+\?\|\<\>\-\&])/g, '\\$&'), (ignore ? 'gi' : 'g')), (typeof (replaceWith) == 'string') ? replaceWith.replace(/\$/g, '$$$$') : replaceWith);
@@ -14,7 +38,7 @@ const encodeSpecialCharacters = (src: string) => {
   src = replaceAll(src, '^', '%5E');
   return src;
 };
-export const getBucketAndKeyFromSrc = (src) => {
+export const getBucketAndKeyFromSrc = (src: string) => {
   let key = '';
   if (src && src.includes('azure://')) {
     /* eslint-disable @typescript-eslint/naming-convention */
@@ -39,7 +63,7 @@ export const getBucketAndKeyFromSrc = (src) => {
     return null;
   } else if (srcArr[2].includes(':')) {
     // We identify minio cae by it's port (:) and use same behavior in case user already set credentials for that endpoint
-    srcArr.forEach((part, index) => {
+    srcArr.forEach((part: string, index: number) => {
       if (index > 3) {
         key += part + '/';
       }
@@ -61,7 +85,7 @@ export const getBucketAndKeyFromSrc = (src) => {
         Bucket: amazon.bucket,
         Key: amazon.key,
         Region: amazon.region,
-        Endpoint: null
+        Endpoint: null as string | null
       };
       /* eslint-enable @typescript-eslint/naming-convention */
     } catch (err) {
@@ -82,3 +106,16 @@ export interface SignResponse {
   bucket?: Credentials;
   provider?: 's3' | 'azure' | 'gcs';
 }
+
+// Checks the URI is one of the forms this app can actually resolve/sign for download -
+// fileserver, local file, s3://, gs://, azure://, or a well-formed absolute URL.
+export const isValidStorageUri = (url: string, isLocalFile = false): boolean => {
+  if (!url || isLocalFile || isFileserverUrl(url)) {
+    return true;
+  }
+  if (isS3Url(url) || isGoogleCloudUrl(url) || url.startsWith('azure://')) {
+    return !!getBucketAndKeyFromSrc(url);
+  }
+  // A well-formed URL is still refused when its scheme could run script (javascript:, data:...).
+  return URL.canParse(url) && isSafeNavigationUrl(url);
+};

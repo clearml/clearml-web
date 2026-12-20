@@ -4,7 +4,7 @@
     <mat-form-field appearance="outline" class="group-by-field no-bottom thin" data-id="GroupByField">
       <mat-select [value]="groupBy()" (selectionChange)="groupByChanged($event)" [hideSingleSelectionIndicator]="true">
         @for (type of groupByOptions(); track type) {
-          <mat-option [value]="type.value">{{ type.name }}</mat-option>
+          <mat-option [value]="type.value" data-id="groupByOption">{{ type.name }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -15,7 +15,7 @@
       <mat-select [value]="xAxisType()" (selectionChange)="xAxisTypeChanged($event)" panelClass="light-theme" [hideSingleSelectionIndicator]="true"
                   name="scriptType">
         @for (type of xAxisTypeOption; track type) {
-          <mat-option [value]="type.value">{{ type.name }}</mat-option>
+          <mat-option [value]="type.value" data-id="horizontalAxisOption">{{ type.name }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -25,7 +25,7 @@
     <mat-form-field appearance="outline" class="smooth-type-field no-bottom thin" data-id="SmoothingInputField">
       <mat-select [panelClass]="'light-theme'" [value]="smoothType()" (selectionChange)="selectSmoothType($event)" [hideSingleSelectionIndicator]="true">
         @for (smoothTypeOption of smoothTypeEnum | keyvalue; track smoothTypeOption) {
-          <mat-option [value]="smoothTypeOption.value">
+          <mat-option [value]="smoothTypeOption.value" data-id="smoothingOption">
             {{ smoothTypeOption.value }}
           </mat-option>
         }
@@ -42,27 +42,27 @@
           <span class="label-text smoothing-label">Kernel</span>
           <div class="d-flex align-items-center slider">
             <mat-slider [max]="15" [min]="3" [step]="2">
-              <input matSliderThumb [ngModel]="smoothState().weight()" (ngModelChange)="changeWeight.emit($any($event))"/>
+              <input matSliderThumb data-id="smoothingWeightSlider" [ngModel]="smoothState().weight()" (ngModelChange)="changeWeight.emit($any($event))"/>
             </mat-slider>
-            <div class="weight">{{ smoothState().weight() }}</div>
+            <div class="weight" data-id="smoothingWeightValue">{{ smoothState().weight() }}</div>
           </div>
         }
         @case (smoothTypeEnum.runningAverage) {
           <span class="label-text smoothing-label">Window size</span>
           <div class="d-flex align-items-center slider">
             <mat-slider [max]="35" [min]="3" [step]="2">
-              <input matSliderThumb [ngModel]="smoothState().weight()" (ngModelChange)="changeWeight.emit($any($event))"/>
+              <input matSliderThumb data-id="smoothingWeightSlider" [ngModel]="smoothState().weight()" (ngModelChange)="changeWeight.emit($any($event))"/>
             </mat-slider>
-            <div class="weight">{{ smoothState().weight() }}</div>
+            <div class="weight" data-id="smoothingWeightValue">{{ smoothState().weight() }}</div>
           </div>
         }
         @case (smoothTypeEnum.exponential) {
           <span class="label-text smoothing-label">Alpha</span>
           <div class="d-flex align-items-center slider">
             <mat-slider [max]="0.999" [min]="0" [step]="0.001">
-              <input matSliderThumb [ngModel]="smoothState().weight()" (ngModelChange)="changeWeight.emit($any($event))"/>
+              <input matSliderThumb data-id="smoothingWeightSlider" [ngModel]="smoothState().weight()" (ngModelChange)="changeWeight.emit($any($event))"/>
             </mat-slider>
-            <div class="weight">{{ smoothState().weight() }}</div>
+            <div class="weight" data-id="smoothingWeightValue">{{ smoothState().weight() }}</div>
           </div>
         }
       }
@@ -75,22 +75,22 @@
         <span class="label-text smoothing-label">Sigma</span>
         <div class="d-flex align-items-center slider">
           <mat-slider [max]="3" [min]="0.5" [step]="0.1" [disabled]="smoothType() === smoothTypeEnum.any">
-            <input matSliderThumb [(ngModel)]="smoothState().sigma" (ngModelChange)="changeSigma.emit($any($event))"/>
+            <input matSliderThumb data-id="smoothingSigmaSlider" [(ngModel)]="smoothState().sigma" (ngModelChange)="changeSigma.emit($any($event))"/>
           </mat-slider>
-          <div class="weight">{{ smoothState().sigma() }}</div>
+          <div class="weight" data-id="smoothingSigmaValue">{{ smoothState().sigma() }}</div>
         </div>
       </div>
     }
-    <mat-slide-toggle class="smooth-slide-field" [ngModel]="showOrigin()" (ngModelChange)="changeShowOrigin.emit($event)" labelPosition="before">Show Originals</mat-slide-toggle>
+    <mat-slide-toggle class="smooth-slide-field" data-id="showOriginalsToggle" [ngModel]="showOrigin()" (ngModelChange)="changeShowOrigin.emit($event)" labelPosition="before">Show Originals</mat-slide-toggle>
   }
   @if (showLineWidth()) {
     <div class="field line-width-control" [class.width-100]="verticalLayout()">
       <span class="label-text" data-id="HorizontalLineWidth">Line Width</span>
       <div class="slider-row">
         <mat-slider [min]="0.5" [max]="7" [step]="0.5" (dblclick)="lineWidthChanged(1)">
-          <input matSliderThumb [(ngModel)]="localLineWidth().width" (ngModelChange)="lineWidthChanged($any($event))"/>
+          <input matSliderThumb data-id="lineWidthSlider" [(ngModel)]="localLineWidth().width" (ngModelChange)="lineWidthChanged($any($event))"/>
         </mat-slider>
-        <div class="line-width-input">{{ localLineWidth().width }}</div>
+        <div class="line-width-input" data-id="lineWidthValue">{{ localLineWidth().width }}</div>
       </div>
     </div>
   }
@@ -104,6 +104,7 @@
          [class.divider]="verticalLayout()"
          smTooltip="Apply as default scalar view configuration for this project">
       <button mat-button
+              data-id="setDefaultScalarViewButton"
               [disabled]="!clearable()"
               (click)="setToProjectLevel()"
       >Set as default

@@ -15,3 +15,7 @@ export interface GettingStarted {
 );
 
 export const resetCurrentUser = createAction(USERS_PREFIX + 'Reset Current User');
+
+// KliqueView "view as role" options — Enterprise-only; a no-op in the open edition
+// (nothing populates the role list, so selectRoleOptions stays empty).
+export const getRoleOptions = createAction(USERS_PREFIX + ' get role options');

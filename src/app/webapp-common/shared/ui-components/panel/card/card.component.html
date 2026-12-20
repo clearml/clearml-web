@@ -1,7 +1,7 @@
 <div class="card">
   @if (showFolder()) {
     <div class="folder-tab" smClickStopPropagation>
-      <div class="first-tab-parts" (click)="activeTab.set(1)"
+      <div class="first-tab-parts" data-id="firstTabButton" (click)="activeTab.set(1)"
            [class.hide-second-tab]="oneTabMode()">
         <svg class="tabs" xmlns="http://www.w3.org/2000/svg" width="64" height="20" viewBox="0 0 64 20">
           @if (!oneTabMode()) {
@@ -22,12 +22,14 @@
       @if (!oneTabMode()) {
         <div
           class="second-tab text"
+          data-id="secondTabLabel"
           [class.tab-hovered]="secondTabIsHovered"
           (click)="activeTab.set(2)"
           [class.active]="activeTab() === 2"
         >{{subFolderTitle()}}</div>
         <div
           class="second-tab"
+          data-id="secondTabButton"
           [class.tab-hovered]="secondTabIsHovered"
           [class.active]="activeTab() === 2"
           (click)="activeTab.set(2)"
@@ -48,7 +50,7 @@
         [class.tab-hovered]="secondTabIsHovered"
       >
         <header [class.empty]="(!header()) && headerWarp?.children.length===0 ">
-          <div #headerWarp>
+          <div #headerWarp data-id="cardTitle">
             {{header()}}
             <ng-content select="[header-content]"></ng-content>
             <ng-content select="[headerButtons]"></ng-content>

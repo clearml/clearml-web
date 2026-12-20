@@ -21,6 +21,7 @@ import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/
 import {FormsModule} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {SlicePipe} from '@angular/common';
+import {ConfigurationService} from '@common/shared/services/configuration.service';
 
 export interface DeleteData {
   numSelected: number;
@@ -54,6 +55,7 @@ export class CommonDeleteDialogComponent {
   protected data = inject<DeleteData>(MAT_DIALOG_DATA);
   protected dialogRef = inject(MatDialogRef<CommonDeleteDialogComponent>);
   private store = inject(Store);
+  protected config = inject(ConfigurationService);
 
   protected readonly entityName: string;
   protected readonly resetMode = this.data.resetMode;
@@ -109,7 +111,7 @@ export class CommonDeleteDialogComponent {
     });
   }
 
-  closeDialog(isConfirmed) {
+  closeDialog(isConfirmed: boolean) {
     if (isConfirmed) {
       this.store.dispatch(resetDeleteState());
       this.dialogRef.close(true);
@@ -151,7 +153,7 @@ export class CommonDeleteDialogComponent {
       case EntityTypeEnum.openDataset: {
         const entitiesBreakDown2 = getDeleteProjectPopupStatsBreakdown(stats, 'total', `version`);
         const single = Object.values(stats).reduce((a, b) => a + (b.total || 0), 0) == 1;
-        return entitiesBreakDown2.trim().length > 0 ? `${entitiesBreakDown2} will be deleted and ${single ? 'its' : 'their'}this.data. This may take a few minutes.` : '';
+        return entitiesBreakDown2.trim().length > 0 ? `${entitiesBreakDown2} will be deleted and ${single ? 'its' : 'their'} data. This may take a few minutes.` : '';
       }
     }
     return '';

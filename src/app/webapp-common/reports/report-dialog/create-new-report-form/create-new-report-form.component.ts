@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component, computed, effect, inject, input, signal, output } from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Project} from '~/business-logic/model/projects/project';
@@ -24,7 +23,6 @@ export interface NewReportData {
     selector: 'sm-create-new-report-form',
     templateUrl: './create-new-report-form.component.html',
     styleUrls: ['./create-new-report-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ReactiveFormsModule,
         MatFormField,
@@ -42,7 +40,7 @@ export class CreateNewReportFormComponent {
   private builder = inject(FormBuilder);
 
   private createNew: string;
-  public readonly projectsRoot = {name: 'Projects root', id: null};
+  public readonly projectsRoot = {name: 'Projects root', id: null as string};
 
   // public reportsNames: string[];
   protected reportForm = this.builder.group({
@@ -76,7 +74,9 @@ export class CreateNewReportFormComponent {
 
   constructor() {
     effect(() => {
-      if (this.projects()?.length > 0 && !this.initialized) {
+      const projectsLoaded = this.projects() !== null;
+      const noSpecificDefault = ['*', null].includes(this.defaultProjectId());
+      if (!this.initialized && projectsLoaded && (noSpecificDefault || this.projects().length > 0)) {
         this.initialized = true;
         this.reportForm.controls.project.setValue(this.projectsOptions().find(p => p.id === this.defaultProjectId())?.name || this.projectsRoot.name);
         this.reportForm.controls.project.updateValueAndValidity();

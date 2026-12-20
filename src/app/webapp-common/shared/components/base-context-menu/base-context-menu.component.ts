@@ -38,7 +38,7 @@ export class BaseContextMenuComponent {
   public allProjects = computed(() => this.projectId() === '*');
 
   @HostListener('document:click', ['$event'])
-  clickOut(event) {
+  clickOut(event: MouseEvent) {
     if (!this.eRef.nativeElement.contains(event.target)) {
       this.trigger()?.closeMenu();
       this.menuClosed.emit();

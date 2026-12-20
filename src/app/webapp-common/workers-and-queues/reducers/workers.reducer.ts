@@ -1,9 +1,8 @@
 import {createReducer, on} from '@ngrx/store';
-import {WorkerExt, setWorkers, workersTableSetSort, setSelectedWorker, setStats, setStatsParams, resetWorkers}
-  from '../actions/workers.actions';
-import {TABLE_SORT_ORDER} from '../../shared/ui-components/data/table/table.consts';
+import {WorkerExt, setWorkers, workersTableSetSort, setSelectedWorker, setStats, setStatsParams, resetWorkers,
+  setWorkersColumnWidth} from '../actions/workers.actions';
+import {TABLE_SORT_ORDER, SortMeta} from '../../shared/ui-components/data/table/table.consts';
 import {TIME_INTERVALS} from '../workers-and-queues.consts';
-import {SortMeta} from 'primeng/api';
 import {Topic} from '@common/shared/components/charts/line-chart/line-chart.component';
 
 export interface WorkersState {
@@ -13,6 +12,7 @@ export interface WorkersState {
   selectedStatsTimeFrame: string;
   selectedStatsParam: string;
   tableSortFields: SortMeta[];
+  columnsWidth: Record<string, number>;
 }
 
 const initWorkersStore: WorkersState = {
@@ -22,6 +22,7 @@ const initWorkersStore: WorkersState = {
   selectedStatsTimeFrame: (3 * TIME_INTERVALS.HOUR).toString(),
   selectedStatsParam: 'cpu_usage;gpu_usage',
   tableSortFields: [{field: 'id', order: TABLE_SORT_ORDER.ASC}],
+  columnsWidth: {},
 };
 
 export const workersReducer = createReducer(
@@ -30,7 +31,12 @@ export const workersReducer = createReducer(
   on(setSelectedWorker, (state, action): WorkersState => ({...state, selectedWorker: action.worker})),
   on(workersTableSetSort, (state, action): WorkersState => ({...state, tableSortFields: action.orders})),
   on(setStats, (state, action): WorkersState => ({...state, stats: action.data})),
-  on(resetWorkers, (): WorkersState => ({...initWorkersStore})),
+  // Column widths are a user preference — they outlive the page, unlike the fetched data.
+  on(resetWorkers, (state): WorkersState => ({...initWorkersStore, columnsWidth: state.columnsWidth})),
+  on(setWorkersColumnWidth, (state, action): WorkersState => ({
+    ...state,
+    columnsWidth: {...state.columnsWidth, [action.columnId]: action.widthPx}
+  })),
   on(setStatsParams, (state, action): WorkersState => ({
     ...state,
     selectedStatsTimeFrame: action.timeFrame,

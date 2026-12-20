@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output, computed } from '@angular/core';
+import {Component, input, output, computed } from '@angular/core';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {IFooterState, ItemFooterModel, ItemState} from '../footer-items/footer-items.models';
 import {BaseContextMenuComponent} from '@common/shared/components/base-context-menu/base-context-menu.component';
@@ -13,7 +13,6 @@ import {MatIcon} from '@angular/material/icon';
     selector: 'sm-entity-footer',
     templateUrl: './entity-footer.component.html',
     styleUrls: ['./entity-footer.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         TooltipDirective,
         MatMenuModule,

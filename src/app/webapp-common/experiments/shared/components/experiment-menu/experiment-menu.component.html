@@ -47,7 +47,7 @@
     </button>
     <hr>
     @if (isCommunity()) {
-      <button mat-menu-item (click)="shareExperimentPopup()"
+      <button mat-menu-item (click)="shareExperimentPopup()" data-id="shareAction"
               [disabled]="isExample() || numSelected() > 1  || isArchive()">
         <mat-icon fontSet="al" [fontIcon]="icons.SHARE"></mat-icon>
         Share
@@ -97,7 +97,7 @@
       {{selectedDisableAvailable()[menuItems.abort].available | menuItemText : 'Abort' : selectedDisableAvailableIsMultiple() }}
     </button>
     @if (!selectedDisableAvailable()[menuItems.abortAllChildren]?.disable) {
-      <button mat-menu-item (click)="stopAllChildrenPopup()">
+      <button mat-menu-item (click)="stopAllChildrenPopup()" data-id="abortAllChildrenAction">
         <mat-icon fontSet="al" [fontIcon]="icons.STOPPED_ALL"></mat-icon>
         {{selectedDisableAvailable()[menuItems.abortAllChildren]?.available | menuItemText : 'Abort All Children' : selectedDisableAvailableIsMultiple() }}
       </button>
@@ -156,9 +156,10 @@
         style="max-width: 200px;"
         [smTooltip]="selectedExperiments[0]?.name"
         smShowTooltipIfEllipsis
+        data-id="stopTaskName"
       >{{selectedExperiments[0]?.name}}</span>
     } @else {
-      <span class="font-weight-bold me-1">{{selectedExperiments.length}} tasks</span>
+      <span class="font-weight-bold me-1" data-id="stopTaskName">{{selectedExperiments.length}} tasks</span>
     }
     <span>will be stopped and additional model updates will not be allowed.</span>
   </div>
@@ -172,9 +173,10 @@
         style="max-width: 200px;"
         [smTooltip]="selectedExperiments[0]?.name"
         smShowTooltipIfEllipsis
+        data-id="dequeueTaskName"
       >{{selectedExperiments[0]?.name}}</span>
     } @else {
-      <span class="font-weight-bold">{{selectedExperiments.length}} tasks</span>
+      <span class="font-weight-bold" data-id="dequeueTaskName">{{selectedExperiments.length}} tasks</span>
     }
     will be removed from the
     @if (queueName) {
@@ -183,6 +185,7 @@
         style="max-width: 200px;"
         [smTooltip]="selectedExperiments[0]?.name"
         smShowTooltipIfEllipsis
+        data-id="dequeueQueueName"
       >{{queueName}}</span>
     }
     execution queue.
@@ -197,9 +200,10 @@
         style="max-width: 200px;"
         [smTooltip]="selectedExperiments[0]?.name"
         smShowTooltipIfEllipsis
+        data-id="publishTaskName"
       >{{selectedExperiments[0]?.name}}</span>
     } @else {
-      <span class="font-weight-bold me-1">{{selectedExperiments.length}} tasks</span>
+      <span class="font-weight-bold me-1" data-id="publishTaskName">{{selectedExperiments.length}} tasks</span>
     }
     <span>status will be set to Published.</span>
   </div>

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, Input} from '@angular/core';
+import {Component, computed, ElementRef, inject, input, Input} from '@angular/core';
 import {SlicePipe} from '@angular/common';
 import {slice} from 'lodash-es';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
@@ -21,7 +21,6 @@ const CIRCLE_STEP = CIRCLE_SIZE - CIRCLE_OVERLAP;
   selector: 'sm-circles-in-row',
   templateUrl: './circles-in-row.component.html',
   styleUrls: ['./circles-in-row.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TooltipDirective,
     InitialsPipe,

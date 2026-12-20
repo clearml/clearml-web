@@ -9,26 +9,28 @@ import {
 import {ProjectsGetAllExRequest} from '~/business-logic/model/projects/projectsGetAllExRequest';
 import {ApiProjectsService} from '~/business-logic/api-services/projects.service';
 import {getTagsFilters} from '@common/shared/utils/tableParamEncode';
+import {CommonReadyForDeletion} from '@common/projects/common-projects.reducer';
 
-export const isDeletableProject = readyForDeletion => (readyForDeletion.experiments.unarchived + readyForDeletion.models.unarchived) === 0;
+export const isDeletableProject = (readyForDeletion: CommonReadyForDeletion) => (readyForDeletion.experiments.unarchived + readyForDeletion.models.unarchived) === 0;
 
 export const popupEntitiesListConst = 'tasks, pipelines or dataset';
 
-export const getDeleteProjectPopupStatsBreakdown = (readyForDeletion, statsSubset: 'archived' | 'unarchived' | 'total', experimentCaption) => {
+export const getDeleteProjectPopupStatsBreakdown = (readyForDeletion: CommonReadyForDeletion, statsSubset: 'archived' | 'unarchived' | 'total', experimentCaption: string) => {
+  const stats = readyForDeletion as unknown as Record<string, Record<string, number>>;
   const errors = [
-    readyForDeletion.experiments[statsSubset] > 0 ?
-      `${readyForDeletion.experiments[statsSubset]} ${experimentCaption}${readyForDeletion.experiments[statsSubset] > 1 ? 's' : ''} ` : null,
-    readyForDeletion.models[statsSubset] > 0 ? readyForDeletion.models[statsSubset] + ' models ' : null,
-    readyForDeletion.pipelines[statsSubset] > 0 ? readyForDeletion.pipelines[statsSubset] + ' pipelines ' : null,
-    readyForDeletion.datasets[statsSubset] > 0 ? readyForDeletion.datasets[statsSubset] + ' datasets ' : null,
-    readyForDeletion.reports[statsSubset] > 0 ? readyForDeletion.reports[statsSubset] + ' reports' : null,
+    stats.experiments[statsSubset] > 0 ?
+      `${stats.experiments[statsSubset]} ${experimentCaption}${stats.experiments[statsSubset] > 1 ? 's' : ''} ` : null,
+    stats.models[statsSubset] > 0 ? stats.models[statsSubset] + ' models ' : null,
+    stats.pipelines[statsSubset] > 0 ? stats.pipelines[statsSubset] + ' pipelines ' : null,
+    stats.datasets[statsSubset] > 0 ? stats.datasets[statsSubset] + ' datasets ' : null,
+    stats.reports[statsSubset] > 0 ? stats.reports[statsSubset] + ' reports' : null,
   ].filter(error => error !== null);
   const first = errors.slice(0, -2);
   const last = errors.slice(-2);
   return [...first, last.join(' and ')].join(', ');
 };
 
-export const readyForDeletionFilter = readyForDeletion => !(readyForDeletion.experiments === null || readyForDeletion.models === null);
+export const readyForDeletionFilter = (readyForDeletion: CommonReadyForDeletion) => !(readyForDeletion.experiments === null || readyForDeletion.models === null);
 
 export const isDatasets = (snapshot: ActivatedRouteSnapshot) => snapshot.firstChild.firstChild.routeConfig.path === 'datasets';
 
@@ -67,7 +69,7 @@ export const rootCardQuery = (
     include_stats: true,
     check_own_contents: true, // in order to check if project is empty
     ...(mainPageUsersFilter?.length > 0 && {active_users: mainPageUsersFilter}),
-    ...(showOnlyUserWork && userId && {active_users: [userId]}),
+    ...(showOnlyUserWork && {active_users: [userId]}),
     only_fields: ['id', 'company'],
     ...(mainPageTagsFilter?.length > 0 && {
       children_tags_filter: getTagsFilters(mainPageTagsFilterMatchMode === 'AND', mainPageTagsFilter)

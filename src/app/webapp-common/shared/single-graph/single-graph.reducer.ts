@@ -76,7 +76,7 @@ export const selectFullScreenChart = createSelector(selectFullScreenChartXtype, 
       return {
         ...state.fullScreenDetailedChart,
         data: state.fullScreenDetailedChart.data.reduce((graphAcc, graph) => {
-          graphAcc.push({...graph, x: graph.x.map(ts => new Date(ts) as any)});
+          graphAcc.push({...graph, x: graph.x.map(ts => new Date(ts as string | number | Date) as any)});
           return graphAcc;
         }, [])
       };

@@ -5,7 +5,7 @@
     @if (line.hasAnsi) {
       <div data-id="resultEntry" class="entry" [innerHTML]="line.entry | purify"></div>
     } @else {
-      <div class="entry">{{line.entry}}</div>
+      <div class="entry" data-id="resultEntry">{{line.entry}}</div>
     }
   </div>
 </cdk-virtual-scroll-viewport>

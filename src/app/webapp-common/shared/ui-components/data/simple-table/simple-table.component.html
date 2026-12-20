@@ -1,7 +1,7 @@
 @if (!hideHeaders()) {
   <div class="headers">
     @for (col of cols(); track col.header + $index) {
-      <div [class]="col.class">{{col.header}}</div>
+      <div [class]="col.class" data-id="tableColumnHeader">{{col.header}}</div>
     }
   </div>
 }
@@ -11,6 +11,7 @@
       cdkDrag
       cdkDragPreviewContainer="parent"
       class="table-row"
+      data-id="tableRow"
       [class.toggleable]="isRowToggleable(i)"
       [class.open]="open[i]"
       [class.draggable]="enableDragAndDrop()"
@@ -23,7 +24,7 @@
     </div>
   }
   @if (!rowsData()?.length) {
-    <div class="empty-state">
+    <div class="empty-state" data-id="emptyStateMessage">
       {{ noDataMessage() || 'No data to show'}}
     </div>
   }

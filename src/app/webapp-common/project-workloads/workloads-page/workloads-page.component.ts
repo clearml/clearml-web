@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, inject, untracked} from '@angular/core';
+import {Component, computed, effect, inject, untracked} from '@angular/core';
 import {DateFnsAdapter, MAT_DATE_FNS_FORMATS, provideDateFnsAdapter} from '@angular/material-date-fns-adapter';
 import {DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE} from '@angular/material/core';
 import {addDays, format, parseISO, startOfDay, subSeconds} from 'date-fns';
@@ -36,7 +36,6 @@ import {PeriodSelectorComponent} from '@common/shared/components/period-selector
   selector: 'sm-workloads-page',
   templateUrl: './workloads-page.component.html',
   styleUrl: './workloads-page.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatSelectModule,
     ReactiveFormsModule,

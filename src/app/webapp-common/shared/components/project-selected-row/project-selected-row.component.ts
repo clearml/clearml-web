@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 import {MatIcon} from '@angular/material/icon';
 import {MatIconButton} from '@angular/material/button';
 import {Project} from '~/business-logic/model/projects/project';
@@ -18,7 +18,6 @@ import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/
     ShowTooltipIfEllipsisDirective,
     TooltipDirective
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProjectSelectedRowComponent {
   project = input<Project>();

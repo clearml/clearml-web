@@ -4,9 +4,9 @@
     <ng-content select="[icon]"></ng-content>
   </div>
 
-  <div class="text-center label">{{label()}}</div>
-  <div class="text-center sub-label">{{subLabel()}}</div>
-  <div class="text-center step-number" [class.hide-step]="hideStep()">{{stepNumber()}}</div>
+  <div class="text-center label" data-id="wizardStepLabel">{{label()}}</div>
+  <div class="text-center sub-label" data-id="wizardStepSubLabel">{{subLabel()}}</div>
+  <div class="text-center step-number" data-id="wizardStepNumber" [class.hide-step]="hideStep()">{{stepNumber()}}</div>
   <div cdkScrollable class="choose-box" [class.hide-step]="hideStep()">
     <ng-content select="[choose-section]"></ng-content>
     @if (showFooter()) {

@@ -3,7 +3,7 @@
     <sm-labeled-row label="REPOSITORY">
       @if (!editable()) {
         @if (repoData().targetUrl) {
-          <a [href]="repoData().targetUrl" target="_blank" class="d-inline-flex ">
+          <a [href]="repoData().targetUrl" target="_blank" class="d-inline-flex " data-id="repositoryLink">
             @if (repoData().type) {
               <mat-icon class="repo-icon" [class]="'i-' + repoData().type"></mat-icon>
             }{{sourceCodeForm.controls.repository.value}}
@@ -20,7 +20,7 @@
     <sm-labeled-row [label]="editable() ? 'COMMIT' : (sourceCodeForm.controls.scriptType.value | replaceViaMapPipe: flagNameMap)">
       @if (!editable()) {
         <div>
-          <div>
+          <div data-id="commitInfoValue">
             @switch (sourceCodeForm.controls.scriptType.value) {
               @case (sourceTypesEnum.VersionNum) {
                 {{sourceCodeForm.controls.version_num.value}}
@@ -56,7 +56,7 @@
           @switch (sourceCodeForm.controls.scriptType.value) {
             @case (sourceTypesEnum.VersionNum) {
               <mat-form-field appearance="outline" class="flex-grow-1">
-                <mat-error>Required</mat-error>
+                <mat-error data-id="commitRequiredError">Required</mat-error>
                 <mat-label>Commit ID</mat-label>
                 <input matInput type="text" formControlName="version_num" data-id="commitIdField"
                        (blur)="resetOtherScriptParameters(sourceTypesEnum.VersionNum)"
@@ -66,7 +66,7 @@
             @case (sourceTypesEnum.Branch) {
               <mat-form-field appearance="outline" class="flex-grow-1">
                 <mat-label>Branch</mat-label>
-                <mat-error>Required</mat-error>
+                <mat-error data-id="commitRequiredError">Required</mat-error>
                 <input matInput type="text" formControlName="branch" data-id="branchField"
                        (blur)="resetOtherScriptParameters(sourceTypesEnum.Branch)"
                        [placeholder]="scriptPlaceHolders[sourceTypesEnum.Branch]">
@@ -74,7 +74,7 @@
             }
             @case (sourceTypesEnum.Tag) {
               <mat-form-field appearance="outline" class="flex-grow-1">
-                <mat-error>Required</mat-error>
+                <mat-error data-id="commitRequiredError">Required</mat-error>
                 <mat-label>Tag</mat-label>
                 <input matInput type="text" formControlName="tag" data-id="tagNameField"
                        (blur)="resetOtherScriptParameters(sourceTypesEnum.Tag)"
@@ -87,7 +87,7 @@
     </sm-labeled-row>
     <sm-labeled-row label="SCRIPT PATH">
       @if (!editable()) {
-        <div>{{sourceCodeForm.controls.entry_point.value}}</div>
+        <div data-id="scriptPathValue">{{sourceCodeForm.controls.entry_point.value}}</div>
       } @else {
         <mat-form-field appearance="outline" class="w-100 no-bottom">
           <input matInput type="text" formControlName="entry_point" data-id="scriptPathField">
@@ -96,7 +96,7 @@
     </sm-labeled-row>
     <sm-labeled-row label="WORKING DIRECTORY">
       @if (!editable()) {
-        <div>{{sourceCodeForm.controls.working_dir.value}}</div>
+        <div data-id="workingDirValue">{{sourceCodeForm.controls.working_dir.value}}</div>
       }
       @if (editable()) {
         <mat-form-field appearance="outline" class="w-100 no-bottom">
@@ -106,12 +106,12 @@
     </sm-labeled-row>
     <sm-labeled-row label="BINARY">
       @if (!editable()) {
-        <div class="d-flex align-items-center">
+        <div class="d-flex align-items-center" data-id="binaryValue">
           {{sourceCodeForm.controls.binary.value}}
           @if (sourceCodeForm.controls.binary.value && !(sourceCodeForm.controls.binary.value.substring(sourceCodeForm.controls.binary.value.lastIndexOf('/')+1)).match(binaryValidationRegexp)) {
             <i
               class="al-icon al-ico-alert-outline sm ms-2"
-              smTooltip="This binary is not supported by ClearML agent - System python will be used for execution"
+              smTooltip="This binary is not supported by {{ brandName() }} agent - System python will be used for execution"
             ></i>
           }
         </div>

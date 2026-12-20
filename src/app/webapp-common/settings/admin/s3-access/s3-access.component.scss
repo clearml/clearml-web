@@ -8,7 +8,7 @@
 
 .form-container {
   display: grid;
-  grid-template-rows: 32px auto 36px;
+  grid-template-rows: var(--table-row-height, 48px) auto 36px;
   gap: 8px;
   padding-right: 24px;
 }
@@ -24,9 +24,10 @@
 
 .s3-row {
   display: grid;
-  grid-gap: 6px;
+  align-items: center;
+  grid-gap: 8px;
   grid-template-columns: minmax(60px, 20%) minmax(40px, 15%) minmax(60px, 20%) minmax(40px, 10%) minmax(75px, 10%) minmax(70px, 20%) minmax(60px, 5%);
-  padding: 6px 0;
+  padding: 8px 0;
 
   &:last-child {
     padding-bottom: 8px;
@@ -37,15 +38,21 @@
     padding: 0 10px;
     border: 1px solid;
     border-radius: 4px;
+    height: 32px;
   }
 }
 
 .header {
-  border-bottom: solid 1px var(--color-outline-variant);
-  padding-bottom: 6px;
+  height: 100%;
+  background-color: var(--row-header-color);
+  border-bottom: solid 1px var(--row-border-color);
+  margin-bottom: 6px;
   text-transform: uppercase;
   font-weight: 500;
   font-size: 12px;
+  & > :first-child {
+    padding-left: 24px;
+  }
 }
 
 .delete-button {

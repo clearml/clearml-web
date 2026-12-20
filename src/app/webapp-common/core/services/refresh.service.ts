@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {Store} from '@ngrx/store';
 import {selectAppVisible, selectAutoRefresh} from '@common/core/reducers/view.reducer';
 import {interval, Subject} from 'rxjs';
@@ -9,13 +9,15 @@ import {filter, withLatestFrom} from 'rxjs/operators';
   providedIn: 'root'
 })
 export class RefreshService {
+  private store = inject(Store);
+
   private _tick = new Subject<boolean>();
 
   get tick() {
     return this._tick;
   }
 
-  constructor(private store: Store) {
+  constructor() {
     interval(AUTO_REFRESH_INTERVAL)
       .pipe(
         withLatestFrom(

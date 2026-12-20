@@ -12,7 +12,7 @@
 
 
 
-export type TaskStatusEnum = 'created' | 'queued' | 'in_progress' | 'stopped' | 'published' | 'publishing' | 'closed' | 'failed' | 'completed' | 'unknown';
+export type TaskStatusEnum = 'created' | 'queued' | 'in_progress' | 'stopped' | 'published' | 'publishing' | 'closed' | 'failed' | 'completed' | 'unknown' | 'aborting';
 
 export const TaskStatusEnum = {
     Created: 'created' as TaskStatusEnum,
@@ -24,5 +24,7 @@ export const TaskStatusEnum = {
     Closed: 'closed' as TaskStatusEnum,
     Failed: 'failed' as TaskStatusEnum,
     Completed: 'completed' as TaskStatusEnum,
-    Unknown: 'unknown' as TaskStatusEnum
+    Unknown: 'unknown' as TaskStatusEnum,
+  // Added manually - don't remove
+    aborting: 'aborting' as TaskStatusEnum,
 }

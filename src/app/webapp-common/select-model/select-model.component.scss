@@ -34,10 +34,10 @@
     }
   }
 
-  ::ng-deep p-table table {
+  ::ng-deep sm-table table {
     width: 100% !important;
 
-    .p-datatable-selectable-row  {
+    tr.sm-table-row  {
       cursor: default !important;
     }
   }

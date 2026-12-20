@@ -1,15 +1,13 @@
 import {createReducer, on} from '@ngrx/store';
-import {ISmCol, TABLE_SORT_ORDER} from '../../shared/ui-components/data/table/table.consts';
+import {ISmCol, TABLE_SORT_ORDER, SortMeta, FilterMetadata} from '../../shared/ui-components/data/table/table.consts';
 import * as actions from '../actions/models-view.actions';
 import {TableModel, SelectedModel} from '../shared/models.model';
 import {MODELS_TABLE_COL_FIELDS} from '../shared/models.const';
 import {TableFilter} from '../../shared/utils/tableParamEncode';
 import {SearchState} from '../../common-search/common-search.reducer';
-import {SortMeta} from 'primeng/api';
 import {CountAvailableAndIsDisableSelectedFiltered} from '@common/shared/entity-page/items.utils';
 import {setSelectedProject} from '@common/core/actions/projects.actions';
 import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
-import {FilterMetadata} from 'primeng/api';
 import {isEqual} from 'lodash-es';
 import {MODELS_TABLE_COLS} from '@common/models/models.consts';
 import { removeTagSuccess } from '../actions/models-menu.actions';

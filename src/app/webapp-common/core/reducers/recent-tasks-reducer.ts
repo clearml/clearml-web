@@ -6,7 +6,7 @@ const initTasks = {
   data : <Array<Partial<Task>>>[],
 };
 
-export const recentTasks       = state => state.recentTasks;
+export const recentTasks       = (state: {recentTasks: typeof initTasks}) => state.recentTasks;
 
 export const recentTasksReducer = createReducer(
   initTasks,

@@ -1,5 +1,5 @@
-export function getDisplayTextForTitles(item, path): string {
+export function getDisplayTextForTitles(item: any, path: string): string {
   return null;
 }
 
-export const getAlternativeConvertedExperiment = (newPath, data) => false;
+export const getAlternativeConvertedExperiment = (newPath: string, data: number[]) => false;

@@ -14,7 +14,7 @@
           (inlineActiveStateChanged)="editExperimentName($event)"
           >
           <div class="model-name">
-            <span [smTooltip]="model()?.name" smShowTooltipIfEllipsis>{{model()?.name}}</span>
+            <span data-id="modelName" [smTooltip]="model()?.name" smShowTooltipIfEllipsis>{{model()?.name}}</span>
           </div>
         </sm-inline-edit>
       </div>

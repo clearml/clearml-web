@@ -7,11 +7,12 @@
 
   @if (shared()) {
     <div class="share-link-container" >
-      <div class="ellipsis share-link">{{link}}</div>
+      <div class="ellipsis share-link" data-id="shareLink">{{link}}</div>
       <div ngxClipboard
         smClickStopPropagation
         [cbContent]="link"
         class="copy pointer"
+        data-id="copyShareLinkButton"
         (cbOnSuccess)="copyToClipboardSuccess()">
         <mat-icon fontSet="al" fontIcon="al-ico-copy-to-clipboard"></mat-icon>
       </div>
@@ -19,5 +20,5 @@
   }
 </sm-dialog-template>
 <div mat-dialog-actions align="end">
-  <button mat-button (click)="createLink()">{{shared() ? 'Remove' : 'Create'}} link</button>
+  <button mat-button data-id="createShareLinkButton" (click)="createLink()">{{shared() ? 'Remove' : 'Create'}} link</button>
 </div>

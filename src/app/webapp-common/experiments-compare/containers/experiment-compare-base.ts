@@ -11,6 +11,7 @@ import {isArrayOrderNotImportant} from '../jsonToDiffConvertor';
 import {ExperimentParams, TreeNode, TreeNodeMetadata} from '../shared/experiments-compare-details.model';
 import {MatTreeFlatDataSource, MatTreeFlattener} from '@angular/material/tree';
 import {activeLoader, addMessage, deactivateLoader} from '../../core/actions/layout.actions';
+import {MESSAGES_SEVERITY} from '@common/constants';
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -39,6 +40,7 @@ import {RefreshService} from '@common/core/services/refresh.service';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {getSignedUrl} from '@common/core/actions/common-auth.actions';
 import {selectSignedUrl} from '@common/core/reducers/common-auth-reducer';
+import {openUrlSafely, UNSAFE_URL_MESSAGE} from '@common/shared/utils/safe-url';
 
 export type NextDiffDirectionEnum = 'down' | 'up';
 
@@ -63,7 +65,7 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
   private hasDataFeature: boolean;
 
   public nativeWidth = 410;
-  public renameMap = RENAME_MAP;
+  public renameMap: Record<string, string> = RENAME_MAP;
   public experiments$: Observable<any[]>;
   protected taskIds$ = this.store.select(selectRouterParams).pipe(
     map(params => params?.ids),
@@ -161,74 +163,90 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
   ngOnDestroy(): void {
     this.store.dispatch(detailsActions.resetState());
     this.store.dispatch(paramsActions.resetState());
-    this.routerParamsSubscription.unsubscribe();
-    this.experimentsSubscription.unsubscribe();
+    // Components using takeUntilDestroyed() do not set these
+    this.routerParamsSubscription?.unsubscribe();
+    this.experimentsSubscription?.unsubscribe();
     this.hideIdenticalFieldsSub.unsubscribe();
     this.refreshingSubscription.unsubscribe();
   }
 
-  calculateTree(experiments) {
+  calculateTree(experiments: IExperimentDetail[]) {
     this.calculatingTree = true;
     this.store.dispatch(activeLoader('CALCULATING_DIFF_TREE'));
     this.changeDetection.detectChanges();
 
     setTimeout(() => {
-      const experimentTrees = this.buildCompareTree(experiments, this.hasDataFeature);
-      this.tree = experimentTrees;
-      this.clearRemovedExperiment(experiments);
-
-      const treeFlattener = new MatTreeFlattener<TreeNode<any>, FlatNode>(
-        this.nodeTransformer,
-        this.getNodeLevel,
-        this.getIsNodeExpandable,
-        this.getNodeChildren
-      );
-      const expandedsPaths = this.getExpandedPath(experimentTrees);
-      this.prevOffset = this.virtualScrollRef.first ? this.virtualScrollRef.first.measureScrollOffset('top') : 0;
-      if (Object.values(this.experimentsDataControl)[0]) {
-        const [, , flatNodes] = Object.values(this.experimentsDataControl)[0];
-        this.prevIndex = this.findRealIndex(flatNodes);
-      }
-      Object.keys(experimentTrees).forEach(experimentID => {
-        const sectionTree = experimentTrees[experimentID];
-        let root = Object.keys(sectionTree).map((section: string) => sectionTree[section].children[0]);
-        if (this.compareTabPage === 'hyper-params') {
-          root = root[0].children;
+      try {
+        this.renderCompareTree(experiments);
+      } catch {
+        // An entity the tree can't be built from (a hostile model design, say) mustn't leave the page loading
+        this.calculatingTree = false;
+        this.store.dispatch(deactivateLoader('CALCULATING_DIFF_TREE'));
+        this.store.dispatch(addMessage(MESSAGES_SEVERITY.ERROR, 'Failed to compare the selected items'));
+        if (!(this.changeDetection as ChangeDetectorRef & { destroyed?: boolean }).destroyed) {
+          this.changeDetection.detectChanges();
         }
-        const rootOnlyDiffs = this.filterTreeDiffs(root);
-        const treeControl: FlatTreeControl<FlatNode> = new FlatTreeControl<FlatNode>(this.getNodeLevel, this.getIsNodeExpandable);
-        const dataSource = new MatTreeFlatDataSource<TreeNode<any>, FlatNode>(treeControl, treeFlattener);
-
-        dataSource.connect({viewChange: new Observable<ListRange>()}).subscribe((nodes: FlatNode[]) =>
-          this.experimentsDataControl[experimentID] = [dataSource, treeControl, nodes]
-        );
-
-        this.experimentsDataControl[experimentID] = [dataSource, treeControl, []];
-        this.experimentsDataSources[experimentID] = {all: root, onlyDiffs: rootOnlyDiffs};
-        dataSource.data = this.experimentsDataSources[experimentID][this.hideIdenticalFields ? 'onlyDiffs' : 'all'];
-        this.setExpandedPaths(expandedsPaths, treeControl);
-        window.setTimeout(() => this.exapndAndScrollToPath(false));
-      });
-      this.calculatingTree = false;
-      this.store.dispatch(deactivateLoader('CALCULATING_DIFF_TREE'));
-      if (!this.changeDetection['destroyed']) {
-        this.changeDetection.detectChanges();
-      }
-      this.onlyDiffsPaths = Object.keys(this.allPathsDiffs).filter(key => !!this.allPathsDiffs[key]);
-      this.syncScrollSubscription();
-      if (this.searchText) {
-        this.findAllOccurrences(this.searchText);
-        if (this.foundIndex >= this.foundPaths.length) {
-          this.foundIndex = this.foundPaths.length;
-          this.findPrev();
-        }
-        if (this.foundPaths.length > 0 && this.foundIndex === -1) {
-          this.findNext();
-        }
-        this.changeDetection.detectChanges();
       }
     }, 0);
   }
+
+  private renderCompareTree(experiments: IExperimentDetail[]) {
+    const experimentTrees = this.buildCompareTree(experiments, this.hasDataFeature);
+    this.tree = experimentTrees;
+    this.clearRemovedExperiment(experiments);
+
+    const treeFlattener = new MatTreeFlattener<TreeNode<any>, FlatNode>(
+      this.nodeTransformer,
+      this.getNodeLevel,
+      this.getIsNodeExpandable,
+      this.getNodeChildren
+    );
+    const expandedsPaths = this.getExpandedPath(experimentTrees);
+    this.prevOffset = this.virtualScrollRef.first ? this.virtualScrollRef.first.measureScrollOffset('top') : 0;
+    if (Object.values(this.experimentsDataControl)[0]) {
+      const [, , flatNodes] = Object.values(this.experimentsDataControl)[0];
+      this.prevIndex = this.findRealIndex(flatNodes);
+    }
+    Object.keys(experimentTrees).forEach(experimentID => {
+      const sectionTree = (experimentTrees as Record<string, any>)[experimentID];
+      let root = Object.keys(sectionTree).map((section: string) => sectionTree[section].children[0]);
+      if (this.compareTabPage === 'hyper-params') {
+        root = root[0].children;
+      }
+      const rootOnlyDiffs = this.filterTreeDiffs(root);
+      const treeControl: FlatTreeControl<FlatNode> = new FlatTreeControl<FlatNode>(this.getNodeLevel, this.getIsNodeExpandable);
+      const dataSource = new MatTreeFlatDataSource<TreeNode<any>, FlatNode>(treeControl, treeFlattener);
+
+      dataSource.connect({viewChange: new Observable<ListRange>()}).subscribe((nodes: FlatNode[]) =>
+        this.experimentsDataControl[experimentID] = [dataSource, treeControl, nodes]
+      );
+
+      this.experimentsDataControl[experimentID] = [dataSource, treeControl, []];
+      this.experimentsDataSources[experimentID] = {all: root, onlyDiffs: rootOnlyDiffs};
+      dataSource.data = this.experimentsDataSources[experimentID][this.hideIdenticalFields ? 'onlyDiffs' : 'all'];
+      this.setExpandedPaths(expandedsPaths, treeControl);
+      window.setTimeout(() => this.exapndAndScrollToPath(false));
+    });
+    this.calculatingTree = false;
+    this.store.dispatch(deactivateLoader('CALCULATING_DIFF_TREE'));
+    if (!(this.changeDetection as ChangeDetectorRef & { destroyed?: boolean }).destroyed) {
+      this.changeDetection.detectChanges();
+    }
+    this.onlyDiffsPaths = Object.keys(this.allPathsDiffs).filter(key => !!this.allPathsDiffs[key]);
+    this.syncScrollSubscription();
+    if (this.searchText) {
+      this.findAllOccurrences(this.searchText);
+      if (this.foundIndex >= this.foundPaths.length) {
+        this.foundIndex = this.foundPaths.length;
+        this.findPrev();
+      }
+      if (this.foundPaths.length > 0 && this.foundIndex === -1) {
+        this.findNext();
+      }
+      this.changeDetection.detectChanges();
+    }
+  }
+
 
   private setExpandedPaths(expandedsPaths: any[], treeControl: FlatTreeControl<FlatNode>) {
     if (expandedsPaths.length > 0) {
@@ -237,7 +255,7 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
     }
   }
 
-  toggleNode(node) {
+  toggleNode(node: FlatNode) {
     Object.keys(this.experimentsDataControl).forEach(id => {
       const [, treeControl] = this.experimentsDataControl[id];
       const n = treeControl.dataNodes.filter(n1 => n1.hasChildren).find(n2 => n2.data.path === node.data.path);
@@ -245,7 +263,7 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
     });
   }
 
-  clearRemovedExperiment(experiments) {
+  clearRemovedExperiment(experiments: IExperimentDetail[]) {
     const expIds = experiments.map(exp => exp.id);
     Object.keys(this.experimentsDataControl).forEach(expId => {
       if (!expIds.includes(expId)) {
@@ -275,7 +293,7 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
         }
 
         clearTimeout(this.timeoutIndex);
-        this.timeoutIndex = window.setTimeout(() => this.originalScrolledElement = null, 500);
+        this.timeoutIndex = window.setTimeout((): void => { this.originalScrolledElement = null; }, 500);
         this.virtualScrollRef.forEach(k => {
           if (k.elementRef.nativeElement !== kk.elementRef.nativeElement) {
             k.elementRef.nativeElement.scrollTo({top: target.scrollTop, left: target.scrollLeft});
@@ -298,7 +316,7 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
   }
 
   exapndAndScrollToPath(jumpToSelected = true) {
-    const openPaths = [];
+    const openPaths: string[] = [];
     let pathPartial = '';
     const selectedPath = this.selectedPath ? this.selectedPath.split(',') : [];
     selectedPath.forEach((pathPart, index) => {
@@ -355,7 +373,7 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
     this.foundIndex = -1;
   }
 
-  findAllOccurrences(text) {
+  findAllOccurrences(text: string) {
     text = text.toLowerCase();
     const foundPathsPerExpTemp = Object.values(this.experimentsDataControl).map(exp => exp[1].dataNodes
       .map((node, index) => {
@@ -372,9 +390,9 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
       .filter(i => i)
     );
 
-    const foundPathsPerExp = (foundPathsPerExpTemp as any).flat()
-      .sort((a, b) => (a.index > b.index) ? 1 : -1)
-      .map(found => found.path);
+    const foundPathsPerExp = (foundPathsPerExpTemp as { path: string; index: number }[][]).flat()
+      .sort((a: { path: string; index: number }, b: { path: string; index: number }) => (a.index > b.index) ? 1 : -1)
+      .map((found: { path: string; index: number }) => found.path);
     this.foundPaths = Array.from(new Set((foundPathsPerExp)));
   }
 
@@ -397,7 +415,7 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
   }
 
 
-  buildSectionTree(experiment, section, mergedExperiment): ExperimentCompareTreeSection {
+  buildSectionTree(experiment: IExperimentDetail, section: string, mergedExperiment: Record<string, unknown>): ExperimentCompareTreeSection {
     return treeBuilderService.buildTreeFromJson(
       {[section]: mergedExperiment[section]},
       this.dataTransformer,
@@ -406,7 +424,7 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
     );
   }
 
-  dataTransformer = (data, key, path, extraParams: { experiment; section: string }) => {
+  dataTransformer = (data: Record<string, unknown>, key: string, path: string[], extraParams: { experiment: IExperimentDetail; section: string }) => {
     const originExperiment: any = this.baseExperiment;
     const comparedExperiment: any = extraParams.experiment;
     path.push(key);
@@ -445,6 +463,8 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
       existOnOrigin,
       existOnCompared,
       value: comparedData,
+      // The base task's row, to highlight the parts of this row that differ from it
+      originValue: typeof originData === 'string' ? originData : undefined,
       // link: getLinkHref(fullPathJoined),
       isValueEqualToOrigin: (originExperiment === comparedExperiment) || (isEquals && (existOnOrigin === existOnCompared)),
       isArray: isArrayOrderNotImportant(comparedExperiment, key),
@@ -455,11 +475,11 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
 
   metaDataTransformer = (): TreeNodeMetadata => null;
 
-  isPrimitive(obj) {
-    return (typeof obj === 'string' || typeof obj === 'boolean' || typeof obj === 'number' || obj?.dataDictionary);
+  isPrimitive(obj: unknown) {
+    return (typeof obj === 'string' || typeof obj === 'boolean' || typeof obj === 'number' || (obj as { dataDictionary?: unknown })?.dataDictionary);
   }
 
-  private setPathDif(fullPath, isEquals, undefinedOriginFirstRun) {
+  private setPathDif(fullPath: string, isEquals: boolean, undefinedOriginFirstRun: boolean) {
     if (!this.allPathsDiffs[fullPath]) {
       this.allPathsDiffs[fullPath] = !isEquals;
     }
@@ -473,8 +493,8 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
     this.router.navigateByUrl(this.router.url.replace(this.experiments.map(ex => ex.id).toString(), newParams));
   }
 
-  public extractTags(experiments) {
-    experiments.map(({tags, ...experiment}) => {
+  public extractTags(experiments: IExperimentDetail[]) {
+    experiments.map(({tags, ...experiment}: IExperimentDetail) => {
       if (tags?.length || !this.experimentTags[experiment.id]?.length) {
         this.experimentTags[experiment.id] = tags;
       }
@@ -485,18 +505,18 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
     return experiments ? experiments.map(e => e.id).toString() : '';
   }
 
-  selectedPathClicked(path) {
+  selectedPathClicked(path: string) {
     if (this.onlyDiffsPaths.includes(path)) {
       this.selectedPath = path;
       this.selectedPathIndex = this.onlyDiffsPaths.indexOf(this.selectedPath);
     }
   }
 
-  rowHovered(path) {
+  rowHovered(path: string) {
     this.hoveredPath = path;
   }
 
-  keyClicked(data) {
+  keyClicked(data: { path: string }) {
     const path = data.path;
     this.selectedPathClicked(path);
   }
@@ -515,12 +535,12 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
     }
   }
 
-  filterTreeDiffs(node: any) {
+  filterTreeDiffs(node: any): any {
     if (node.data && this.allPaths[node.data.path] === false) {
       return false;
     }
     if (Array.isArray(node)) {
-      return node.map(item => this.filterTreeDiffs(item)).filter(item => !!item);
+      return node.map((item: any) => this.filterTreeDiffs(item)).filter((item: any) => !!item);
     }
     if (node.children) {
       return {...node, children: this.filterTreeDiffs(node.children)};
@@ -539,7 +559,7 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
     this.store.dispatch(addMessage('success', 'Copied to clipboard'));
   }
 
-  public resetComponentState(experiments) {
+  public resetComponentState(experiments: IExperimentDetail[]) {
     this.allPathsDiffs = {};
     this.onlyDiffsPaths = [];
     this.experiments = experiments;
@@ -575,7 +595,11 @@ export abstract class ExperimentCompareBase extends ExperimentCompareDetailsBase
 
   linkClicked(url: string) {
     this.signUrl(url)
-      .subscribe(signedUrl => window.open(signedUrl, '_blank'));
+      .subscribe(signedUrl => {
+        if (!openUrlSafely(signedUrl)) {
+          this.store.dispatch(addMessage(MESSAGES_SEVERITY.WARN, UNSAFE_URL_MESSAGE));
+        }
+      });
   }
 
   protected signUrl(url: string) {

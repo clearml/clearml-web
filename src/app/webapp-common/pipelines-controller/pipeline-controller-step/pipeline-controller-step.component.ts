@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   output, input, computed, signal
 } from '@angular/core';
@@ -26,7 +25,6 @@ import {MatIconModule} from '@angular/material/icon';
   selector: 'sm-pipeline-controller-step',
   templateUrl: './pipeline-controller-step.component.html',
   styleUrls: ['./pipeline-controller-step.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ExperimentTypeIconLabelComponent,
     MatIconModule,

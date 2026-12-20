@@ -3,16 +3,16 @@
     <div>
       <sm-labeled-row label="FILE PATH" data-id="filePathId">
         @if (isLinkable) {
-          <a href="" (click)="linkClicked($event)">{{artifact?.uri}}</a>
+          <a href="" data-id="artifactUri" (click)="linkClicked($event)">{{artifact?.uri}}</a>
         }
         @if (!isLinkable) {
-          <span class="uri">{{artifact?.uri}}</span>
+          <span class="uri" data-id="artifactUri">{{artifact?.uri}}</span>
         }
         @if (downloading) {
           <mat-spinner [diameter]="16" [strokeWidth]="2" color="accent"></mat-spinner>
         } @else {
           @if (artifact?.uri) {
-            <button mat-icon-button class="sm ms-1" (click)="artifactFilePathClicked(artifact.uri, inMemorySize)">
+            <button mat-icon-button class="sm ms-1" data-id="downloadArtifactButton" (click)="artifactFilePathClicked(artifact.uri, inMemorySize)">
               <mat-icon fontSet="al" fontIcon="al-ico-download"></mat-icon>
             </button>
           }

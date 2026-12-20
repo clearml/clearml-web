@@ -3,12 +3,13 @@
     <mat-label>Project name</mat-label>
     <input
       formControlName="name"
+      data-id="projectNameInput"
       matInput
       autocomplete="off"
       pattern="^[^\/]*$"
     >
     @if (projectForm.controls.name.invalid && projectForm.controls.name.errors; as errors) {
-      <mat-error>
+      <mat-error data-id="projectNameError">
         @if (errors?.required) {
           Please add name.
         }
@@ -21,11 +22,15 @@
         @else if (errors?.minlength) {
           Name can't contain only spaces.
         }
+        @else if (errors?.reservedName) {
+          "Home" is reserved for each user's Home project. Pick another name.
+        }
       </mat-error>
     }
   </mat-form-field>
   <sm-paginated-entity-selector
     formControlName="parent"
+    data-id="projectParentSelector"
     [data]="allProjects()"
     label="Create in"
     placeHolder="Search for project path"
@@ -38,9 +43,9 @@
     <div class="extra-errors">
       @if (!projectForm.controls.parent.untouched && projectForm.controls.parent.errors; as errors) {
           @if (errors?.required) {
-            <mat-error>Please add name.</mat-error>
+            <mat-error data-id="projectParentError">Please add name.</mat-error>
           } @else if (errors?.emptyName) {
-            <mat-error>Project name can't contain only spaces.</mat-error>
+            <mat-error data-id="projectParentError">Project name can't contain only spaces.</mat-error>
           }
       }
     </div>
@@ -49,6 +54,7 @@
     <mat-label>Description</mat-label>
     <textarea class="project-description"
               name="description"
+              data-id="projectDescriptionInput"
               matInput
               formControlName="description"
     ></textarea>
@@ -59,20 +65,29 @@
     <input class="project-output-dest"
            matInput
            name="default_output_destination"
+           data-id="projectOutputDestinationInput"
            formControlName="default_output_destination"
            placeholder="e.g. s3://bucket. gs://bucket"
     >
     @if (projectForm.controls.default_output_destination.invalid && projectForm.controls.default_output_destination.errors; as errors) {
-      <mat-error>
+      <mat-error data-id="projectOutputDestinationError">
         @if (errors?.required) {
           Please add default destination.
         }
-        @if (errors?.pattern) {
+        @if (errors?.nonStandardBucket) {
+          Non-standard bucket name. Check the box below to allow it.
+        } @else if (errors?.pattern) {
           Illegal output destination (e.g. s3://bucket. gs://bucket)
         }
       </mat-error>
     }
   </mat-form-field>
+  <mat-checkbox
+    class="non-standard-bucket"
+    data-id="allowNonStandardBucketCheckbox"
+    [checked]="allowNonStandardBucket()"
+    (change)="toggleNonStandardBucket($event)"
+  >Allow non-standard bucket names</mat-checkbox>
 
   <div class="w-100 create-project-button">
     <button mat-flat-button data-id="Create Project" [disabled]="projectForm.controls.default_output_destination.invalid || projectForm.invalid" (click)="send()">CREATE PROJECT

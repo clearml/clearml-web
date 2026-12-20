@@ -84,7 +84,7 @@ export class ModelInfoLabelsViewComponent {
     }, 0);
   }
 
-  removeRow(index) {
+  removeRow(index: number) {
     this.formData.splice(index, 1);
   }
 
@@ -104,7 +104,7 @@ export class ModelInfoLabelsViewComponent {
   }
 
   convertParameters(labels: { id: number, label: string }[]): Model['labels'] {
-    const obj = {};
+    const obj: Record<string, number> = {};
     labels?.forEach(l => {
       obj[l.label] = l.id;
     });

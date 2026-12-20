@@ -2,6 +2,7 @@ import {createAction, props} from '@ngrx/store';
 import {EventsScalarMetricsIterRawRequest} from '~/business-logic/model/events/eventsScalarMetricsIterRawRequest';
 import {ScalarKeyEnum} from '~/business-logic/model/events/scalarKeyEnum';
 import {PlotSampleResponse} from '~/business-logic/model/events/plotSampleResponse';
+import {ExtData, ExtFrame} from '@common/shared/single-graph/plotly-graph-base';
 
 export const getPlotSample = createAction(
   '[SingleGraph] GET_PLOT_FOR_ITERATION',
@@ -22,7 +23,7 @@ export const setXtypeGraphDisplayFullDetailsScalars = createAction(
 );
 export const setGraphDisplayFullDetailsScalars = createAction(
   '[SingleGraph] SET_FULL_DETAILS_SCALAR',
-  props<{ data }>()
+  props<{ data: ExtFrame }>()
 );
 export const setGraphDisplayFullDetailsScalarsIsOpen = createAction(
   '[SingleGraph] SET_FULL_DETAILS_SCALAR_IS_OPEN',
@@ -30,7 +31,7 @@ export const setGraphDisplayFullDetailsScalarsIsOpen = createAction(
 );
 export const mergeGraphDisplayFullDetailsScalars = createAction(
   '[SingleGraph] MERGE_FULL_DETAILS_SCALAR',
-  props<{ data }>()
+  props<{ data: ExtData[] }>()
 );
 
 export const getNextPlotSample = createAction(

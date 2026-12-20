@@ -1,0 +1,50 @@
+$chart-height: 450px;
+// The ceiling of the open box. `box-sizing: border-box` applies app-wide, so this has to cover
+// everything inside the host's border box - the chart, the scroll wrapper's 1px border top and
+// bottom, the host's own bottom padding and border - plus slack for a horizontal scrollbar on the
+// platforms where it takes layout space instead of overlaying the content. Anything short of that
+// silently clips the bottom of the chart, since the host hides its overflow.
+$chart-box-height: $chart-height + 2px + 24px + 1px + 16px;
+
+:host {
+  display: block;
+  flex-shrink: 0;
+  overflow: hidden;
+  background-color: var(--color-surface);
+  // Collapsed by default; the "Show graph" toggle adds `.show`. Everything that contributes height
+  // has to animate together - `max-height` alone would leave the padding and the border behind as a
+  // 25px sliver. `max-height` rather than `height: auto` because a transition needs two concrete
+  // numbers to interpolate between, which is also why the chart's height lives in a variable.
+  max-height: 0;
+  opacity: 0;
+  padding: 0 24px;
+  border-bottom: 0 solid var(--color-surface-container);
+  transition: max-height 300ms ease, padding-bottom 300ms ease, border-bottom-width 300ms ease, opacity 200ms ease;
+
+  &.show {
+    max-height: $chart-box-height;
+    opacity: 1;
+    padding-bottom: 24px;
+    border-bottom-width: 1px;
+  }
+
+  // No rows to draw at all - collapse outright, there is nothing to animate open.
+  &.empty {
+    display: none;
+  }
+
+  .chart-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    background-color: var(--color-surface-container-lowest);
+    border: 1px solid var(--color-outline-variant);
+    border-radius: 12px;
+  }
+
+  .chart-canvas {
+    box-sizing: border-box;
+    height: $chart-height;
+    min-width: 100%;
+    padding: 24px 12px 12px;
+  }
+}

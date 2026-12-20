@@ -1,7 +1,6 @@
 import {createAction, props} from '@ngrx/store';
 import { Task } from '~/business-logic/model/tasks/task';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
-import {TasksResetManyResponseFailed} from '~/business-logic/model/tasks/tasksResetManyResponseFailed';
 
 const DELETE_PREFIX = 'DELETE_ENTITY ';
 
@@ -26,6 +25,6 @@ export const deleteS3Sources = createAction(DELETE_PREFIX + '[delete s3 sources]
   props<{files: string[]}>());
 
 export const setFailedDeletedEntities = createAction(DELETE_PREFIX + '[set failed delete Entities]',
-  props<{failedEntities: TasksResetManyResponseFailed[]}>());
+  props<{failedEntities: {id: string; name: string; message: string}[]}>());
 
 export const resetDeleteState = createAction(DELETE_PREFIX + '[reset delete state]');

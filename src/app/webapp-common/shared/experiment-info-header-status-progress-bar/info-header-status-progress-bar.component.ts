@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 import {EXPERIMENTS_STATUS_LABELS} from '~/features/experiments/shared/experiments.const';
 import {
   InfoHeaderStatusIconLabelComponent
@@ -8,7 +8,6 @@ import {
   selector: 'sm-info-header-status-progress-bar',
   templateUrl: './info-header-status-progress-bar.component.html',
   styleUrls: ['./info-header-status-progress-bar.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     InfoHeaderStatusIconLabelComponent
   ],

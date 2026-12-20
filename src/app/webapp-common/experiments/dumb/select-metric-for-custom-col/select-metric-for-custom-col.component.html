@@ -21,12 +21,12 @@
     }
     <div class="actions">
       @if (enableClearSelection && !(metricsCols| isEmpty)) {
-        <a href="" class="pointer" (click)="$event.preventDefault(); clearSelection.emit()">Clear Selection</a>
+        <a href="" class="pointer" data-id="clearSelectionLink" (click)="$event.preventDefault(); clearSelection.emit()">Clear Selection</a>
       }
     </div>
     @if (filteredMetricTree && filteredMetricTree.length === 0) {
       <div class="empty-container">
-        <div class="empty-state">No data to show</div>
+        <div class="empty-state" data-id="metricsEmptyState">No data to show</div>
       </div>
     }
     @for (metric of filteredMetricTree; track metric[1][0].metric_hash) {
@@ -34,11 +34,12 @@
         [expanded]="searchText?.length > 0 || expandedMetrics[metric[1][0].metric_hash]">
         <mat-expansion-panel-header
            expandedHeight="36px" collapsedHeight="36px"
+          data-id="metricPanelHeader"
           (click)="expandedMetrics[metric[1][0].metric_hash] = !expandedMetrics[metric[1][0].metric_hash]">
           <mat-panel-title class="w-100">
             <span class="panel-title ellipsis" data-id="metricType" [smTooltip]="metric[0]" smShowTooltipIfEllipsis>{{ metric[0] }}</span>
             @if (selectedMetric | hasSelected: metricTree[metric[0]][0].metric_hash) {
-              <span class="has-selected"></span>
+              <span class="has-selected" data-id="hasSelectedIndicator"></span>
             }
           </mat-panel-title>
         </mat-expansion-panel-header>
@@ -54,7 +55,7 @@
                                 [checked]="metricsCols[variant.metric_hash + variant.variant_hash]"
                                 (change)="!skipValueType ? toggleAllMetricsToDisplay(variant, metricVariant.checked) : toggleMetricToDisplay(variant, metricVariant.checked, 'value')">
                   </mat-checkbox>
-                  <span class="var-label ellipsis pointer">
+                  <span class="var-label ellipsis pointer" data-id="metricVariantLabel">
                     {{ variant.variant }}
                   </span>
                 </div>
@@ -88,6 +89,7 @@
                   <mat-radio-button
                     class="sm"
                     #metricVariant
+                    data-id="metricVariantRadio"
                     (change)="toggleAllMetricsToDisplay(variant, false)"
                     [checked]="metricsCols[variant.metric_hash + variant.variant_hash] !== undefined"
                   >{{ variant.variant }}
@@ -99,9 +101,9 @@
                       [ngModel]="metricsCols[variant.metric_hash + variant.variant_hash]?.[0]"
                       (change)="toggleMetricToDisplay(variant, true, $event.value)"
                     >
-                      <mat-radio-button class="sm" value="value">LAST</mat-radio-button>
-                      <mat-radio-button class="sm px-3" value="min_value">MIN</mat-radio-button>
-                      <mat-radio-button class="sm" value="max_value">MAX</mat-radio-button>
+                      <mat-radio-button class="sm" value="value" data-id="selectLastMetricRadio">LAST</mat-radio-button>
+                      <mat-radio-button class="sm px-3" value="min_value" data-id="selectMinMetricRadio">MIN</mat-radio-button>
+                      <mat-radio-button class="sm" value="max_value" data-id="selectMaxMetricRadio">MAX</mat-radio-button>
                     </mat-radio-group>
                   </div>
                 }
@@ -112,7 +114,7 @@
       </mat-expansion-panel>
     }
     @if (moreResults > 0) {
-      <div class="more-results">And {{ moreResults }} more, use search to narrow selection</div>
+      <div class="more-results" data-id="moreResultsMessage">And {{ moreResults }} more, use search to narrow selection</div>
     }
   </div>
 </div>

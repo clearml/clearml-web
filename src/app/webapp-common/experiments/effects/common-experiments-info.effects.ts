@@ -51,6 +51,7 @@ import {
   selectSelectedTableExperiment
 } from '../reducers';
 import {convertStopToComplete} from '../shared/common-experiments.utils';
+import {ITableExperiment} from '@common/experiments/shared/common-experiment-model.model';
 import {ExperimentConverterService} from '~/features/experiments/shared/services/experiment-converter.service';
 import {forkJoin, from, of} from 'rxjs';
 import {emptyAction} from '~/app.constants';
@@ -75,6 +76,7 @@ import {fromFetch} from 'rxjs/fetch';
 import {isFileserverUrl} from '~/shared/utils/url';
 import {getExtraHeaders} from '~/features/experiments/shared/experiments.utils';
 import {MESSAGES_SEVERITY} from '@common/constants';
+import {isSafeNavigationUrl, UNSAFE_URL_MESSAGE} from '@common/shared/utils/safe-url';
 import {Task} from '~/business-logic/model/tasks/task';
 import {TasksGetAllExResponse} from '~/business-logic/model/tasks/tasksGetAllExResponse';
 import {TaskStatusEnum} from '~/business-logic/model/tasks/taskStatusEnum';
@@ -84,32 +86,29 @@ import {TaskTypeEnum} from '~/business-logic/model/tasks/taskTypeEnum';
 
 @Injectable()
 export class CommonExperimentsInfoEffects {
-  private previousSelectedLastUpdate: Date = null;
-  private previousSelectedId: string;
+  private actions$ = inject(Actions);
+  private store = inject(Store);
+  private apiTasks = inject(ApiTasksService);
+  private reverter = inject(ExperimentReverterService);
+  private converter = inject(ExperimentConverterService);
+  private router = inject(Router);
+  private commonExperimentReverterService = inject(CommonExperimentReverterService);
+  private refreshService = inject(RefreshService);
   private userPreferences = inject(UserPreferences);
 
+  private previousSelectedLastUpdate: Date = null;
+  private previousSelectedId: string;
 
-  constructor(
-    private actions$: Actions,
-    private store: Store,
-    private apiTasks: ApiTasksService,
-    private reverter: ExperimentReverterService,
-    private converter: ExperimentConverterService,
-    private router: Router,
-    private commonExperimentReverterService: CommonExperimentReverterService,
-    private refreshService: RefreshService
-  ) {
-  }
 
   activeLoader = createEffect(() => this.actions$.pipe(
     ofType(commonInfoActions.getExperimentInfo, commonInfoActions.getSelectedPipelineStep, getExperimentConfigurationNames,
       commonInfoActions.getExperiment, getPipelineConfigurationObj, commonInfoActions.getExperimentUncommittedChanges),
-    filter(action => !action?.['autoRefresh']),
+    filter(action => !(action as unknown as Record<string, unknown>)?.['autoRefresh']),
     map(action => activeLoader(action.type))
   ));
 
 
-  private getPathsFromAction(action): string[] {
+  private getPathsFromAction(action: ReturnType<typeof setLastTasksTab>): string[] {
     switch (action.type) {
       case setLastTasksTab.type:
         return [`experiments.info.lastTab.${action.projectId}`];
@@ -150,7 +149,7 @@ export class CommonExperimentsInfoEffects {
             } else {
               configurations = {};
             }
-            res.configurations[0]?.names.forEach(name => {
+            res.configurations[0]?.names.forEach((name: string) => {
               if (!(name in configurations)) {
                 configurations[name] = null;
               }
@@ -316,7 +315,7 @@ export class CommonExperimentsInfoEffects {
           switchMap((res: TasksGetByIdExResponse) => {
             // fetch steps real status
             const task = res.tasks[0];
-            const ids = this.getPipelineStepsIds(task);
+            const ids = graphView ? this.getPipelineStepsIds(task) : [];
             return graphView && task.status === TaskStatusEnum.Stopped && ids.length ?
               this.apiTasks.tasksGetAllEx({
                 id: ids,
@@ -333,8 +332,8 @@ export class CommonExperimentsInfoEffects {
           mergeMap(([task, selectedStep]) => {
             if (task) {
               this.previousSelectedLastUpdate = task.last_change;
-              let experiment = convertStopToComplete([task])[0];
-              experiment = this.commonExperimentReverterService.revertReadOnly(experiment);
+              let experiment = convertStopToComplete([task as unknown as ITableExperiment])[0];
+              experiment = this.commonExperimentReverterService.revertReadOnly(experiment as unknown as Task) as unknown as ITableExperiment;
               return [
                 commonInfoActions.setExperimentInfoData({experiment: this.reverter.revertExperiment(experiment)}),
                 commonInfoActions.setExperiment({experiment}),
@@ -404,7 +403,9 @@ export class CommonExperimentsInfoEffects {
     ofType(commonInfoActions.downloadArtifacts),
     filter(action => !!action.url),
     concatLatestFrom(() => this.store.select(selectActiveWorkspace)),
-    switchMap(([action, workspace]) => action.inMemory ?
+    // The URL comes from user-written artifact/model data: never navigate to a javascript:/data: URL.
+    switchMap(([action, workspace]) => !isSafeNavigationUrl(action.url) ?
+      of(addMessage(MESSAGES_SEVERITY.WARN, UNSAFE_URL_MESSAGE)) : (action.inMemory ?
       fromFetch(action.url,
         {
           ...getExtraHeaders(workspace?.id),
@@ -413,36 +414,59 @@ export class CommonExperimentsInfoEffects {
           mode: 'cors'
         })
         .pipe(
-          switchMap(res => from(res.blob()).pipe(
-            map(fileBlob => {
-              const url = window.URL.createObjectURL(fileBlob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.target = '_blank';
-              const header = res.headers.get('Content-Disposition');
-              const parts = header!.split(';');
-              a.download = parts[1].split('=')[1];
-              a.click();
-            })
-          )),
+          switchMap(res => {
+            if (!res.ok) {
+              throw new Error(`Failed to download file (status ${res.status})`);
+            }
+            return from(res.blob()).pipe(
+              map(fileBlob => {
+                const url = window.URL.createObjectURL(fileBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.target = '_blank';
+                const header = res.headers.get('Content-Disposition');
+                const parts = header!.split(';');
+                a.download = parts[1].split('=')[1];
+                a.click();
+              })
+            );
+          }),
           catchError(() => of(action.url))
         ) :
-      of(null)
-        .pipe(map(() => {
-          const src = new URL(action.url);
-          if (isFileserverUrl(action.url)) {
-            src.searchParams.set('download', '');
-          }
-          const a = document.createElement('a') as HTMLAnchorElement;
-          a.target = '_blank';
-          a.href = src.toString();
-          a.click();
-        }))
-    ),
-    catchError(() => of(commonInfoActions.downloadFailed())),
-    map((status: string) => status ?
-      commonInfoActions.downloadArtifacts({url: status}) :
-      commonInfoActions.downloadSuccess())
+      // Direct navigation can't observe an HTTP status, so probe with a HEAD request first.
+      // A network/CORS failure on the probe itself is not treated as a broken link - fall back
+      // to the old best-effort anchor click rather than block downloads the probe can't verify.
+      fromFetch(action.url, {method: 'HEAD', credentials: 'include', mode: 'cors'})
+        .pipe(
+          catchError(() => of(null as Response)),
+          map(res => {
+            if (res && !res.ok) {
+              throw new Error(`Failed to download file (status ${res.status})`);
+            }
+            const src = new URL(action.url);
+            if (isFileserverUrl(action.url)) {
+              src.searchParams.set('download', '');
+            }
+            const a = document.createElement('a') as HTMLAnchorElement;
+            a.target = '_blank';
+            a.href = src.toString();
+            a.click();
+          })
+        )
+    // The result mapping and the error handling belong to the inner observable: a catchError on
+    // the effect's own stream would complete it, so one failed download silently disabled every
+    // later download - of any artifact or model - until the page was reloaded.
+    ).pipe(
+      map((retryUrl: string | void) => retryUrl ?
+        commonInfoActions.downloadArtifacts({url: retryUrl as string}) :
+        commonInfoActions.downloadSuccess()),
+      catchError(() => of(commonInfoActions.downloadFailed()))
+    ))
+  ));
+
+  downloadArtifactFailed = createEffect(() => this.actions$.pipe(
+    ofType(commonInfoActions.downloadFailed),
+    map(() => addMessage(MESSAGES_SEVERITY.ERROR, 'Failed to download file - the link may be broken or the file no longer exists'))
   ));
 
 
@@ -702,12 +726,12 @@ export class CommonExperimentsInfoEffects {
     } catch {
       return task;
     }
-    const stepStatus = steps.reduce((acc, step) => {
+    const stepStatus = steps.reduce<Record<string, Task['status']>>((acc, step) => {
       acc[step.id] = step.status;
       return acc;
     }, {});
-    pipelineObj = Object.entries(pipelineObj).reduce((acc, [id, step]: [string, TreeStep]) => {
-      acc[id] = {...step, status: stepStatus[step.job_id] ?? step.status};
+    pipelineObj = Object.entries(pipelineObj).reduce<Record<string, TreeStep>>((acc, [id, step]: [string, TreeStep]) => {
+      acc[id] = {...step, status: (stepStatus[step.job_id] as unknown as TreeStep['status']) ?? step.status};
       return acc;
     }, {});
     task.configuration.Pipeline.value = JSON.stringify(pipelineObj);

@@ -2,6 +2,9 @@
   "compileOnSave": false,
   "compilerOptions": {
     "baseUrl": "./",
+    "ignoreDeprecations": "6.0",
+    "strict": false,
+    "noImplicitAny": true,
     "outDir": "./dist/out-tsc",
     "forceConsistentCasingInFileNames": true,
     "noImplicitOverride": true,
@@ -14,15 +17,12 @@
     "importHelpers": true,
     "esModuleInterop": true,
     "target": "ES2022",
-    "module": "ES2022",
+    "module": "Preserve",
     "useDefineForClassFields": false,
     "resolveJsonModule": true,
-    "typeRoots": [
-      "node_modules/@types"
-    ],
     "lib": [
       "ES2024",
-      "dom",
+      "dom"
     ],
     "paths": {
       "@common/*": [
@@ -40,5 +40,19 @@
     "strictInputAccessModifiers": true,
     "strictTemplates": true,
     "preserveWhitespaces": false
+  },
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/customer-hub/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/customer-hub/tsconfig.spec.json"
   }
+  ]
 }

@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   ElementRef,
   forwardRef,
@@ -27,7 +26,6 @@ import {MatInput} from '@angular/material/input';
   selector: 'sm-duration-input',
   templateUrl: './duration-input.component.html',
   styleUrls: ['./duration-input.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
     MatIconButton,
@@ -59,14 +57,14 @@ export class DurationInputComponent implements ControlValueAccessor  {
   public inEdit = signal(false);
   private epoch: number;
 
-  onChange: (any) => void;
-  onTouch: (any) => void;
+  onChange: (value: number) => void;
+  onTouch: (value?: unknown) => void;
 
   writeValue(epoch: number): void {
     this.epoch = epoch;
     this.msToHMSMS(epoch);
   }
-  registerOnChange(fn: (any) => void) {
+  registerOnChange(fn: (value: number) => void) {
     this.onChange = fn;
   }
 
@@ -75,7 +73,7 @@ export class DurationInputComponent implements ControlValueAccessor  {
   }
 
   @HostListener('document:click', ['$event'])
-  clickOut(event) {
+  clickOut(event: MouseEvent) {
     if (!this.eRef.nativeElement.contains(event.target)) {
       this.msToHMSMS(this.epoch);
     }

@@ -1,5 +1,6 @@
 <sm-result-line
   class="pointer"
+  data-id="queueSearchResultRow"
   (click)="queueSelected.emit(entity())"
   [fontIcon]="'al-ico-manage-queue'"
   [label]="entity().display_name || entity().name"
@@ -8,12 +9,28 @@
   [tags]="entity().tags"
 >
   <ng-container subtitle>
+    @if (entity().entries_count || entity().workers || autoscaler() || budgetState()) {
         <span class="d-flex sub-title">
-          <span class="project ellipsis">{{ entity().entries_count ?? 0 }} in queue</span>
+          @if (autoscaler()) {
+            <span class="autoscaler" data-id="searchResultAutoscaler">
+              <mat-icon fontSet="al" fontIcon="al-ico-autoscalers"></mat-icon>Autoscaler
+            </span>
+            <span class="dot">●</span>
+          }
+          <span class="project ellipsis" data-id="searchResultQueueCount">{{ entity().entries_count ?? 0 }} in queue</span>
           <span class="dot">●</span>
-          <span class="project ellipsis">{{ entity().workers?.length ?? 0 }} workers</span>
+          <span class="project ellipsis" data-id="searchResultWorkersCount">{{ entity().workers?.length ?? 0 }} workers</span>
           <span class="dot">●</span>
-          <span title="Updated" class="sub-item">{{ entity().last_update | timeAgo }}</span>
+          <span title="Updated" class="sub-item" data-id="searchResultDate">{{ entity().last_update | timeAgo }}</span>
+          @switch (budgetState()) {
+            @case ('exceeded') {
+              <sm-budget-exceeded-badge class="budget-badge" data-id="searchResultBudgetExceeded"></sm-budget-exceeded-badge>
+            }
+            @case ('near') {
+              <sm-near-budget-badge class="budget-badge" data-id="searchResultNearBudget"></sm-near-budget-badge>
+            }
+          }
         </span>
+    }
   </ng-container>
 </sm-result-line>

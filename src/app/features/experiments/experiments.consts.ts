@@ -27,7 +27,7 @@ export const infoTabLinks = [
   {name: 'debug samples', url: ['debugImages'], output: true}
 ];
 
-export const FILTERED_EXPERIMENTS_STATUS_OPTIONS = (isDataset) => Object.entries(EXPERIMENTS_STATUS_LABELS)
+export const FILTERED_EXPERIMENTS_STATUS_OPTIONS = (isDataset: boolean) => Object.entries(EXPERIMENTS_STATUS_LABELS)
   .filter(([key]: [TaskStatusEnum, string]) => key !== TaskStatusEnum.Closed)
   .map(([key, val]) => ({label: isDataset && DATASETS_STATUS_LABEL[key] || val, value: key}));
 

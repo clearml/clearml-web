@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, inject, viewChild} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, inject, viewChild} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {
   selectExperimentHyperParamsSelectedSectionFromRoute,
@@ -8,7 +8,8 @@ import {
   selectSplitSize,
 } from '../../reducers';
 import {selectBackdropActive} from '@common/core/reducers/view.reducer';
-import {selectIsExperimentEditable} from '~/features/experiments/reducers';
+import {selectIsExperimentEditable, selectSelectedExperiment} from '~/features/experiments/reducers';
+import {homeArgumentAsShown} from '@common/shared/utils/home-project';
 import {
   activateEdit,
   cancelExperimentEdit,
@@ -35,7 +36,6 @@ import {UpperCasePipe} from '@angular/common';
   selector: 'sm-experiment-info-hyper-parameters-form-container',
   templateUrl: './experiment-info-hyper-parameters-form-container.component.html',
   styleUrls: ['./experiment-info-hyper-parameters-form-container.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ExperimentExecutionParametersComponent,
     EditableSectionComponent,
@@ -62,7 +62,24 @@ export class ExperimentInfoHyperParametersFormContainerComponent {
     design: 'General'
   };
 
-  protected selectedSectionHyperParams = this.store.selectSignal(selectExperimentHyperParamsSelectedSectionParams);
+  private sectionHyperParams = this.store.selectSignal(selectExperimentHyperParamsSelectedSectionParams);
+  private editable = this.store.selectSignal(selectIsExperimentEditable);
+  private selectedExperiment = this.store.selectSignal(selectSelectedExperiment);
+  /**
+   * The section as shown. An app instance's `project` argument is stored as its owner launched it,
+   * 'Home' for their own Home: to anyone else it reads as the task's project does, 'Home (<owner
+   * name>)' (DAG-21115). Only while the section is read-only, so the shown name is never saved.
+   */
+  protected selectedSectionHyperParams = computed(() => {
+    const params = this.sectionHyperParams();
+    const projectName = this.selectedExperiment()?.project?.name;
+    if (this.selectedSection() !== 'Args' || this.editable() || !params) {
+      return params;
+    }
+    return params.map(param => param.name === 'project' && typeof param.value === 'string'
+      ? {...param, value: homeArgumentAsShown(param.value, projectName)}
+      : param);
+  });
   protected editable$ = this.store.select(selectIsExperimentEditable);
   protected saving$ = this.store.select(selectIsExperimentSaving);
   protected backdropActive$ = this.store.select(selectBackdropActive);

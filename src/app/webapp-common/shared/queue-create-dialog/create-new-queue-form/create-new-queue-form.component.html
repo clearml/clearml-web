@@ -1,9 +1,9 @@
 <form class="create-queue-form" [formGroup]="queueForm">
   <mat-form-field class="mb-3">
     <mat-label>Name</mat-label>
-    <input matInput type="text" formControlName="name">
+    <input matInput type="text" data-id="queueNameInput" formControlName="name">
     @if (queueForm.controls.name.invalid && queueForm.controls.name?.errors; as errors) {
-      <mat-error>
+      <mat-error data-id="queueNameError">
       @if (errors?.required) {
         Required
       } @else if (errors?.minlength) {
@@ -20,9 +20,9 @@
   </mat-form-field>
   <mat-form-field>
     <mat-label>Display Name</mat-label>
-    <input matInput type="text" formControlName="display_name">
+    <input matInput type="text" data-id="queueDisplayNameInput" formControlName="display_name">
     @if (queueForm.controls.display_name.invalid && queueForm.controls.display_name?.errors; as errors) {
-      <mat-error>
+      <mat-error data-id="queueDisplayNameError">
         @if (errors?.minlength) {
           Display name should contain at least 3 characters
         } @else if (errors?.uniqueName) {
@@ -33,7 +33,7 @@
   </mat-form-field>
 </form>
   <mat-dialog-actions>
-    <button mat-flat-button [disabled]="queueForm.invalid || (isEdit() && queueForm.pristine)" (click)="send()">
+    <button mat-flat-button data-id="createQueueButton" [disabled]="queueForm.invalid || (isEdit() && queueForm.pristine)" (click)="send()">
       {{isEdit() ? 'UPDATE' : 'CREATE'}}
     </button>
   </mat-dialog-actions>

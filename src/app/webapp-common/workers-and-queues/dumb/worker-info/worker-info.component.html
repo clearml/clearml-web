@@ -1,31 +1,31 @@
-<button mat-icon-button class="close sm" (click)="this.deselectWorker.emit()">
+<button mat-icon-button class="close sm" (click)="this.deselectWorker.emit()" data-id="closeWorkerInfoButton">
   <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
 </button>
 
 <mat-tab-group [mat-stretch-tabs]="false" mat-align-tabs="center" [dynamicHeight]="true">
-  <mat-tab label="INFO" class="tab-link" bodyClass="h-100">
+  <mat-tab label="INFO" class="tab-link" bodyClass="h-100" data-id="infoTab">
     <div class="worker-info-container">
       <div class="info-column">
-        <sm-vertical-labeled-row label="Worker Name" [tooltip]="selectedWorker()?.name">{{selectedWorker()?.name ?? '—' }}</sm-vertical-labeled-row>
-        <sm-vertical-labeled-row label="Update Time">{{selectedWorker()?.last_report_time | timeAgo}}</sm-vertical-labeled-row>
-        <sm-vertical-labeled-row label="Current Task" [tooltip]="selectedWorker()?.task?.name">
+        <sm-vertical-labeled-row label="Worker Name" [tooltip]="selectedWorker()?.name" data-id="workerNameValue">{{selectedWorker()?.name ?? '—' }}</sm-vertical-labeled-row>
+        <sm-vertical-labeled-row label="Update Time" data-id="workerUpdateTimeValue">{{selectedWorker()?.last_report_time | timeAgo}}</sm-vertical-labeled-row>
+        <sm-vertical-labeled-row label="Current Task" [tooltip]="selectedWorker()?.task?.name" data-id="workerCurrentTaskValue">
           @if (selectedWorker()?.task?.name ) {
-            <a [href]="'/projects/'+ ($any(selectedWorker()?.task)?.project?.id ?? '*') + '/tasks/' + selectedWorker()?.task?.id"
-               target="_blank">{{selectedWorker()?.task?.name}}</a>
+            <a [href]="'/projects/' + ($any(selectedWorker()?.task)?.project?.id ?? '*') + '/tasks/' + selectedWorker()?.task?.id"
+               (click)="openTaskLink($any(selectedWorker()?.task), $event)" data-id="workerCurrentTaskLink">{{selectedWorker()?.task?.name}}</a>
           } @else {
             —
           }
         </sm-vertical-labeled-row>
       </div>
       <div class="info-column">
-        <sm-vertical-labeled-row label="Tasks Run Time">{{selectedWorker()?.task?.running_time ? (selectedWorker()?.task?.running_time  | durationFormater:'ms':'ddhhmmss') : '—'}}</sm-vertical-labeled-row>
-        <sm-vertical-labeled-row label="Tasks Iteration">{{selectedWorker()?.task?.last_iteration ? selectedWorker()?.task?.last_iteration : '—'}}</sm-vertical-labeled-row>
+        <sm-vertical-labeled-row label="Tasks Run Time" data-id="workerRunTimeValue">{{selectedWorker()?.task?.running_time ? (selectedWorker()?.task?.running_time  | durationFormater:'ms':'ddhhmmss') : '—'}}</sm-vertical-labeled-row>
+        <sm-vertical-labeled-row label="Tasks Iteration" data-id="workerIterationValue">{{selectedWorker()?.task?.last_iteration ? selectedWorker()?.task?.last_iteration : '—'}}</sm-vertical-labeled-row>
       </div>
     </div>
   </mat-tab>
-  <mat-tab label="QUEUES" class="tab-link">
+  <mat-tab label="QUEUES" class="tab-link" data-id="queuesTab">
     @if (selectedWorker()?.queues.length === 0) {
-      <div class="empty-state">No queues currently assigned to this worker</div>
+      <div class="empty-state" data-id="queuesEmptyState">No queues currently assigned to this worker</div>
     } @else {
       <div class="queues-table-container">
         <sm-simple-table-2 [cols]="cols" [rowsData]="selectedWorker()?.queues">
@@ -38,21 +38,23 @@
                    [queryParams]="{id: row.id}"
                    [smTooltip]="row?.display_name || row.name"
                    [matTooltipShowDelay]="500"
-                   smShowTooltipIfEllipsis>{{row?.display_name || row.name}}</a>
+                   smShowTooltipIfEllipsis
+                   data-id="queueNameLink">{{row?.display_name || row.name}}</a>
                 <sm-copy-clipboard
                   [smallIcon]="true"
                   class="copy-btn"
                   [label]="''"
                   [tooltipText]="'Copy Queue ID'"
                   [clipboardText]="row?.id"
+                  data-id="copyQueueIdButton"
                 ></sm-copy-clipboard>
               </div>
 
               <!--NEXT EXPERIMENT-->
-              <div class="ellipsis" [smTooltip]="row?.next_task?.name" [matTooltipShowDelay]="500" smShowTooltipIfEllipsis>{{row?.next_task?.name}}</div>
+              <div class="ellipsis" [smTooltip]="row?.next_task?.name" [matTooltipShowDelay]="500" smShowTooltipIfEllipsis data-id="nextTaskValue">{{row?.next_task?.name}}</div>
 
               <!--IN QUEUE-->
-              <div>{{row?.num_tasks}}</div>
+              <div data-id="queueTaskCountValue">{{row?.num_tasks}}</div>
             </div>
           </ng-template>
         </sm-simple-table-2>

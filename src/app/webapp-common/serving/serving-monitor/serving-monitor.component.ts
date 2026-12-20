@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild} from '@angular/core';
+import {Component, computed, ElementRef, inject, signal, viewChild} from '@angular/core';
 import {MatDrawer, MatDrawerContainer, MatDrawerContent} from '@angular/material/sidenav';
 import {Store} from '@ngrx/store';
 import {AngularSplitModule} from 'angular-split';
@@ -24,7 +24,6 @@ import {GroupedList} from '@common/tasks/tasks.model';
     selector: 'sm-serving-monitor',
     templateUrl: './serving-monitor.component.html',
     styleUrl: './serving-monitor.component.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatDrawerContent,
         MatDrawerContainer,
@@ -70,7 +69,7 @@ export class ServingMonitorComponent {
     {label: 'NETWORK THROUGHPUT TX (MBps)', value: MetricTypeEnum.NetworkTx}
   ];
 
-  chartsList: GroupedList = this.chartParamOptions.reduce((acc, curr) => {
+  chartsList: GroupedList = this.chartParamOptions.reduce<GroupedList>((acc, curr) => {
     acc[curr.label] = {};
     return acc;
   }, {});
@@ -95,7 +94,7 @@ export class ServingMonitorComponent {
     }));
   }
 
-  timeFrameChange(event) {
+  timeFrameChange(event: string) {
     this.store.dispatch(ServingActions.setStatsTimeframe({timeFrame: event}));
   }
 }

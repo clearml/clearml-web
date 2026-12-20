@@ -1,0 +1,16 @@
+:host {
+  display: inline-flex;
+}
+
+.tier-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.9;
+}

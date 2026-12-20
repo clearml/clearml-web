@@ -1,24 +1,42 @@
 import {DIGITS_AFTER_DECIMAL} from '~/features/experiments/shared/experiments.const';
 import {ITableExperiment} from '@common/experiments/shared/common-experiment-model.model';
+import {TaskStatusEnum} from '~/business-logic/model/tasks/taskStatusEnum';
+import {TasksStopManyResponseSucceeded} from '~/business-logic/model/tasks/tasksStopManyResponseSucceeded';
 
-export const convertStopToComplete = (tasks) => tasks.map(task => {
+export const convertStopToCompleteForResponse = (susccss: TasksStopManyResponseSucceeded[]) => susccss.map((item: TasksStopManyResponseSucceeded) => {
+  const fields = item.fields as unknown as {status: string, status_message: string};
+  if (fields.status === 'closed') {
+    fields.status = 'completed';
+  }
+
+  if (fields.status === 'in_progress' && fields.status_message === 'stopping') {
+    fields.status = TaskStatusEnum.aborting;
+  }
+  return item;
+});
+
+export const convertStopToComplete = (tasks: ITableExperiment[]) => tasks.map((task: ITableExperiment) => {
   if (task.status === 'closed') {
     task.status = 'completed';
+  }
+
+  if (task.status === 'in_progress' && task.status_message === 'stopping') {
+    task.status = TaskStatusEnum.aborting;
   }
   return task;
 });
 
-export const filterArchivedExperiments = (experiments, showArchived): ITableExperiment[] => {
+export const filterArchivedExperiments = (experiments: ITableExperiment[], showArchived: boolean): ITableExperiment[] => {
   if (showArchived) {
-    return experiments.filter(ex => ex?.system_tags?.includes('archived'));
+    return experiments.filter((ex: ITableExperiment) => ex?.system_tags?.includes('archived'));
   } else {
-    return experiments.filter(ex => !(ex?.system_tags?.includes('archived')));
+    return experiments.filter((ex: ITableExperiment) => !(ex?.system_tags?.includes('archived')));
   }
 };
 
 export const getRoundedNumber = (value: number) => Math.round(value * Math.pow(10, DIGITS_AFTER_DECIMAL)) / Math.pow(10, DIGITS_AFTER_DECIMAL);
 
-export const downloadObjectAsJson = (exportObj, exportName, prettyPrint = false) => {
+export const downloadObjectAsJson = (exportObj: unknown, exportName: string, prettyPrint = false) => {
   const jsonString = prettyPrint ? JSON.stringify(exportObj, null, 2) : JSON.stringify(exportObj);
   const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(jsonString);
   const downloadAnchorNode = document.createElement('a');

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, output} from '@angular/core';
+import {Component, computed, ElementRef, inject, input, model, output} from '@angular/core';
 import {ColorHashService} from '../../../services/color-hash/color-hash.service';
 import {FORCED_COLORS_FOR_STRING} from '../../../services/color-hash/color-hash-constants';
 import {getCssTheme} from '../../../utils/shared-utils';
@@ -17,7 +17,6 @@ import {ChooseColorDirective} from '@common/shared/ui-components/directives/choo
   selector: 'sm-chips',
   templateUrl: './chips.component.html',
   styleUrls: ['./chips.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TooltipDirective,
     ShowTooltipIfEllipsisDirective,
@@ -35,13 +34,15 @@ export class ChipsComponent {
   isDarkBackground = model(true);
   maxWidth = input('100%');
   allowRemove = input(false);
+  /** Show the color dot and let the user override this label's hashed color. Off for chips whose color isn't tied to anything (e.g. ai-usage filter chips, which have no legend/plot color to sync). */
+  allowColorChange = input(true);
   remove = output<MouseEvent>();
 
-  protected forcedColor = computed(() => FORCED_COLORS_FOR_STRING[this.label()]);
+  protected forcedColor = computed(() => FORCED_COLORS_FOR_STRING[this.label() as keyof typeof FORCED_COLORS_FOR_STRING]);
   private labelColor = computed(() => {
     const forcedColor = this.forcedColor();
     if (forcedColor) {
-      return this.isDarkBackground() ? invertRgb(forcedColor) : forcedColor;
+      return this.isDarkBackground() ? invertRgb(forcedColor as [number, number, number]) : forcedColor;
     }
     return this.#colorHash.initColor(this.label());
   });

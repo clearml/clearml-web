@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   Input,
   OnDestroy,
@@ -29,7 +28,6 @@ interface LogRow {
     selector: 'sm-experiment-log-info',
     templateUrl: './experiment-log-info.component.html',
     styleUrls: ['./experiment-log-info.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         CdkVirtualScrollViewport,
         CdkVirtualForOf,
@@ -199,7 +197,7 @@ export class ExperimentLogInfoComponent implements OnDestroy, AfterViewInit {
       .filter((row) => !this.hasFilter || this.regex.test(row?.msg ?? ''))
       .forEach(logItem => {
         if (!logItem.msg) {
-          this.lines.push({timestamp: logItem['timestamp'] || logItem['@timestamp'], entry: '', hasAnsi: false, separator: true});
+          this.lines.push({timestamp: logItem['timestamp'] || (logItem as Record<string, any>)['@timestamp'], entry: '', hasAnsi: false, separator: true});
           return;
         }
         logItem.msg
@@ -209,7 +207,7 @@ export class ExperimentLogInfoComponent implements OnDestroy, AfterViewInit {
             const msgHasAnsi = this.hasAnsi(msg);
             const converted = msg ? (msgHasAnsi ? this.convert.toHtml(msg) : msg) : '';
             if (!index) {
-              this.lines.push({timestamp: logItem['timestamp'] || logItem['@timestamp'], entry: converted, hasAnsi: msgHasAnsi});
+              this.lines.push({timestamp: logItem['timestamp'] || (logItem as Record<string, any>)['@timestamp'], entry: converted, hasAnsi: msgHasAnsi});
             } else {
               this.lines.push({entry: converted, hasAnsi: msgHasAnsi});
             }

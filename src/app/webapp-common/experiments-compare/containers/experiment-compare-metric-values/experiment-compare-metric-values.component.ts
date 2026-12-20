@@ -1,10 +1,10 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   inject,
   OnDestroy,
   OnInit,
+  TrackByFunction,
   viewChild
 } from '@angular/core';
 import {selectRouterConfig, selectRouterParams} from '@common/core/reducers/router-reducer';
@@ -25,7 +25,7 @@ import {ColorHashService} from '@common/shared/services/color-hash/color-hash.se
 import {rgbList2Hex} from '@common/shared/services/color-hash/color-hash.utils';
 import {mkConfig, download, generateCsv} from 'export-to-csv';
 import {setExportTable} from '@common/experiments-compare/actions/compare-header.actions';
-import {Table, TableModule} from 'primeng/table';
+import {MatTableModule} from '@angular/material/table';
 import {ExperimentCompareSettings} from '@common/experiments-compare/reducers/experiments-compare-charts.reducer';
 import {GroupedList} from '@common/tasks/tasks.model';
 import {sortMetricsList} from '@common/tasks/tasks.utils';
@@ -45,6 +45,9 @@ import {MatIconButton} from '@angular/material/button';
 import {MatInput} from '@angular/material/input';
 import {PushPipe} from '@ngrx/component';
 import {MatIconModule} from '@angular/material/icon';
+import {
+  CompareMetricValuesChartComponent
+} from '@common/experiments-compare/dumbs/compare-metric-values-chart/compare-metric-values-chart.component';
 
 interface ValueMode {
   key: string;
@@ -98,10 +101,9 @@ interface ExtTask extends Task {
   host: {
     '(window:beforeunload)': 'saveSettingsState()'
   },
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SelectableGroupedFilterListComponent,
-    TableModule,
+    MatTableModule,
     MatIconModule,
     MatFormField,
     MatDrawer,
@@ -114,7 +116,8 @@ interface ExtTask extends Task {
     ShowTooltipIfEllipsisDirective,
     MatIconButton,
     MatInput,
-    PushPipe
+    PushPipe,
+    CompareMetricValuesChartComponent
   ]
 })
 export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy {
@@ -142,9 +145,18 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
   private selectExportTable$: Observable<boolean>;
   public showFilterTooltip = false;
 
-  table = viewChild(Table);
-  private scrollContainer: HTMLDivElement;
+  /** The drawer content is the scrolling element - the table scrolls both ways inside it. */
+  private drawerContent = viewChild(MatDrawerContent);
+  private scrollContainer: HTMLElement;
   public scrolled: boolean;
+
+  /**
+   * The header row declares one fewer column than the body rows: its first cell carries
+   * `colspan="2"` to span the frozen metric + variant pair, the way PrimeNG's `[colSpan]` did.
+   * Recomputed whenever the compared experiments change.
+   */
+  public headerColumns: string[] = ['filterHeader'];
+  public bodyColumns: string[] = ['metric', 'variant'];
   public filterValue: string;
   public settings: ExperimentCompareSettings = null;
   private initialSettings = {
@@ -169,7 +181,8 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
         distinctUntilChanged()
       )
       .subscribe((valuesMode) => {
-        this.valuesMode = VALUE_MODES[valuesMode] || VALUE_MODES['values'];
+        this.valuesMode = VALUE_MODES[valuesMode as keyof ValueModes] || VALUE_MODES['values'];
+        this.publishChartData();
         this.changeDetection.markForCheck();
       }));
 
@@ -193,7 +206,7 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
         filter(exp => !!exp),
         distinctUntilChanged(),
         tap(experiments => {
-          const nameRepetitions = experiments.reduce((acc, exp) => {
+          const nameRepetitions = experiments.reduce<Record<string, number>>((acc, exp) => {
             acc[exp.name] = (acc[exp.name] ?? 0) + 1;
             return acc;
           }, {});
@@ -230,6 +243,7 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
           acc[exp.id] = rgbList2Hex(this.colorHash.initColor(`${exp.orgName ?? exp.name}-${exp.id}`));
           return acc;
         }, {} as Record<string, string>);
+        this.publishChartData();
         this.changeDetection.detectChanges();
       }));
 
@@ -247,13 +261,22 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
   }
 
   private startTableScrollListener() {
-    this.scrollContainer = this.table()?.el.nativeElement.getElementsByClassName('p-scroller')[0] ?? this.table()?.el.nativeElement.getElementsByClassName('p-datatable-table-container')[0] as HTMLDivElement;
-    if (this.scrollContainer) {
-      fromEvent(this.scrollContainer, 'scroll').pipe(throttleTime(150, undefined, {leading: true, trailing: true})).subscribe((e: Event) => {
-        this.scrolled = (e.target as HTMLDivElement).scrollLeft > 10;
-        this.changeDetection.detectChanges();
-      });
+    // `mat-drawer-content` carries the `overflow`, so it is the element that scrolls and the only
+    // one with a `scrollLeft` to read. This runs after every rebuild of the table, hence the
+    // guard: the listener is wanted once per element, not once per emission.
+    const container = this.drawerContent()?.getElementRef().nativeElement;
+    if (!container || container === this.scrollContainer) {
+      return;
     }
+    this.scrollContainer = container;
+    this.subs.add(fromEvent(container, 'scroll')
+      .pipe(throttleTime(150, undefined, {leading: true, trailing: true}))
+      .subscribe(() => {
+        // Drives `.freeze-divider` on the two frozen columns - they only need the divider once a
+        // value column has slid underneath them.
+        this.scrolled = container.scrollLeft > 10;
+        this.changeDetection.detectChanges();
+      }));
   }
 
   ngOnDestroy(): void {
@@ -263,6 +286,11 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
   }
 
   buildTableData(experiments: Task[]) {
+    // One column per compared experiment; keep the header/body lists in step with them.
+    const experimentIds = (experiments ?? []).map(exp => exp.id);
+    this.headerColumns = ['filterHeader', ...experimentIds];
+    this.bodyColumns = ['metric', 'variant', ...experimentIds];
+
     if (experiments?.length > 0) {
       const lastMetrics = experiments.map(exp => exp.last_metrics);
       let allMetricsVariants: Task['last_metrics'] = {};
@@ -270,7 +298,7 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
 
       this.metricVariantList = {};
       this.dataTable = sortMetricsList(Object.keys(allMetricsVariants)).map((metricId) => Object.keys(allMetricsVariants[metricId]).map(variantId => {
-        let metric, variant;
+        let metric: string, variant: string;
         return {
           metricId,
           variantId,
@@ -296,7 +324,7 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
               min: acc.min ? Math.min(acc.min, exp.last_metrics[metricId]?.[variantId]?.[this.valuesMode.key] ?? acc.min) : exp.last_metrics[metricId]?.[variantId]?.[this.valuesMode.key],
               max: acc.max ? Math.max(acc.max, exp.last_metrics[metricId]?.[variantId]?.[this.valuesMode.key] ?? acc.max) : exp.last_metrics[metricId]?.[variantId]?.[this.valuesMode.key]
             };
-          }, {values: {}} as { metric, variant, firstMetricRow: boolean, lastInGroup: boolean, min: number, max: number, values: Record<string, Task['last_metrics']> })
+          }, {values: {}} as { metric: string, variant: string, firstMetricRow: boolean, lastInGroup: boolean, min: number, max: number, values: Record<string, Task['last_metrics']> })
         };
       })).flat(1);
 
@@ -308,7 +336,7 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
       if (!this.settings.selectedMetricsScalar || this.settings.selectedMetricsScalar?.length === 0) {
         this.settings.selectedMetricsScalar = this.getFirstMetrics(10);
       } else {
-        const newVariantsToSelect = [];
+        const newVariantsToSelect: string[] = [];
         Object.entries(this.metricVariantList).forEach(([metric, variant]) => {
           if (this.settings.selectedMetricsScalar.includes(metric) && this.settings.selectedMetricsScalar.filter(a => a.startsWith(metric)).length === 1) {
             Object.keys(variant).map(variantName => metric + variantName).forEach(variantPath => {
@@ -337,7 +365,36 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
       row.firstMetricRow = row.metric !== this.dataTableFiltered[i - 1]?.metric;
       row.lastInGroup = row.metric !== this.dataTableFiltered[i + 1]?.metric;
     });
+    this.publishChartData();
   };
+
+  /**
+   * Publishes the rows currently on screen to the store, where the grouped bar chart above the table
+   * reads them, so the chart follows the metric selection, the search filter and the value mode.
+   */
+  private publishChartData() {
+    if (!this.experiments?.length || !this.dataTableFiltered) {
+      this.store.dispatch(metricsValuesActions.setMetricValuesChartData({data: null}));
+      return;
+    }
+    const valueKey = this.valuesMode.key;
+    this.store.dispatch(metricsValuesActions.setMetricValuesChartData({
+      data: {
+        tasks: this.experiments.map(exp => ({id: exp.id, name: exp.name})),
+        colors: this.experimentsColor ?? {},
+        valueName: this.valuesMode.name,
+        groups: this.dataTableFiltered.map(row => ({
+          metric: row.metric,
+          variant: row.variant,
+          values: this.experiments.reduce((acc, exp) => {
+            const value = row.values[exp.id]?.[valueKey] as unknown;
+            acc[exp.id] = typeof value === 'number' && Number.isFinite(value) ? value : null;
+            return acc;
+          }, {} as Record<string, number>)
+        }))
+      }
+    }));
+  }
 
   private getExperimentIdsParams(experiments: { id?: string }[]): string {
     return experiments ? experiments.map(e => e.id).toString() : '';
@@ -368,7 +425,7 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
       return {
         Metric: row.metric,
         Variant: row.variant,
-        ...headers.reduce((acc, header, i) => {
+        ...headers.reduce<Record<string, unknown>>((acc, header, i) => {
           acc[header] = typeof values[i]=== 'string' ?
             sanitizeCSVCell(values[i].replace(/\r?\n|\r/g, '')) :
             values[i];
@@ -379,9 +436,15 @@ export class ExperimentCompareMetricValuesComponent implements OnInit, OnDestroy
     download(options)(csv);
   }
 
-  trackByFunction(index: number, item) {
+  trackByFunction(index: number, item: tableRow & {id?: string; name?: string}) {
     return item?.id || item?.name || index;
   }
+
+  /**
+   * Row identity for the metric-values table. The old `rowTrackBy` looked for `id`/`name`, which
+   * `tableRow` never has, so it silently fell back to the index; metric + variant is the actual key.
+   */
+  protected trackRow: TrackByFunction<tableRow> = (_index, row) => `${row.metricId}${row.variantId}`;
 
   showAll() {
     const firstSelectedMetrics = this.getFirstMetrics(10);

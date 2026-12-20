@@ -1,11 +1,11 @@
 <sm-dialog-template header="MOVE TO PROJECT" [iconClass]="'al-ico-move-to'">
   <div class="message">
     @if (reference) {
-      <b [smTooltip]="reference.length > 80 ? reference : undefined"> {{ reference.length > 80 ? (reference | slice:0:77) + '...' : reference }} </b>
+      <b data-id="moveDialogReference" [smTooltip]="reference.length > 80 ? reference : undefined"> {{ reference.length > 80 ? (reference | slice:0:77) + '...' : reference }} </b>
     } will be moved
     @if (currentProjectInstance()) {
       <span> from
-          <b [smTooltip]="currentProjectInstance().name.length > 80 ? data.currentProjects[0] : undefined">
+          <b data-id="currentProjectName" [smTooltip]="currentProjectInstance().name.length > 80 ? data.currentProjects[0] : undefined">
             {{ currentProjectInstance().name.length > 80 ? (currentProjectInstance().name | slice:0:77) + '...' : currentProjectInstance().name }}
           </b>
         </span>
@@ -28,23 +28,23 @@
     @if (!moveProjectForm.controls.project.untouched && moveProjectForm.controls.project.errors || moveProjectForm.errors; as errors) {
       <div class="extra-errors">
         @if (errors?.required) {
-          <mat-error>Please provide a Project</mat-error>
+          <mat-error data-id="projectRequiredError">Please provide a Project</mat-error>
         }
         @else if (errors?.emptyName) {
-          <mat-error>Name can't contain only spaces.</mat-error>
+          <mat-error data-id="projectNameSpacesError">Name can't contain only spaces.</mat-error>
         }
         @else if (errors?.sameProject) {
-          <mat-error>
+          <mat-error data-id="sameProjectError">
             Can't move the {{data.type ?? 'item'}} to its current location
           </mat-error>
         }
         @else if (errors?.exampleProject) {
-          <mat-error>
+          <mat-error data-id="exampleProjectError">
             Please provide a different name as this project name is taken as an Example project
           </mat-error>
         }
         @else if (errors?.[data.asyncValidator?.errorName]) {
-          <mat-error>
+          <mat-error data-id="asyncValidatorError">
             {{data.asyncValidator?.errorMessage}}
           </mat-error>
         }

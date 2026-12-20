@@ -1,0 +1,128 @@
+<sm-dialog-template iconClass="al-ico-upload" [header]="config.title" [closeOnX]="false" (xClicked)="close()">
+  @if (installed(); as result) {
+    <div class="upload-result">
+      @if (result.length) {
+        <div class="result-summary" data-id="skillImportResultSummary">{{ result.length }} skill{{ result.length > 1 ? 's' : '' }} imported</div>
+        <ul class="result-list">
+          @for (entry of result; track entry.name) {
+            <li>
+              <span class="result-name" data-id="skillImportResultName">{{ entry.name }}</span>
+              <span class="result-version" data-id="skillImportResultVersion">v{{ entry.version }}</span>
+              @if (!entry.created) {
+                <span class="result-overridden" data-id="skillImportResultOverridden">
+                  replaced{{ entry.previous_version ? ' v' + entry.previous_version : '' }}
+                </span>
+              }
+            </li>
+          }
+        </ul>
+        <div class="result-note">
+          Agents pick the new version up on their next catalog fetch. Copies already installed
+          stay on an agent's machine until it refreshes them.
+        </div>
+      } @else {
+        <div class="result-summary" data-id="skillImportResultSummary">Nothing was imported.</div>
+      }
+    </div>
+
+    <div class="buttons">
+      <button mat-flat-button data-id="skillUploadDoneButton" (click)="close()">DONE</button>
+    </div>
+  } @else {
+    <!-- Radios rather than tabs: the two sources are exclusive — one upload
+         sends either the picked files or the pasted text, never both — and a
+         tab bar reads as two views of one thing. -->
+    @if (config.paste) {
+      <mat-radio-group class="source-selector"
+                       data-id="skillUploadSource"
+                       aria-label="How to add the skill"
+                       [value]="tab()"
+                       [disabled]="uploading()"
+                       (change)="selectTab($event.value)">
+        <mat-radio-button value="upload" data-id="skillUploadFileOption">Upload a file</mat-radio-button>
+        <mat-radio-button value="paste" data-id="skillUploadPasteOption">Paste text</mat-radio-button>
+      </mat-radio-group>
+    }
+
+    <!-- Both panes share one min-height, so switching source does not resize
+         the dialog under the pointer. -->
+    <div class="tab-pane">
+      @if (pasting()) {
+        <div class="paste-label" data-id="skillUploadPasteLabel">{{ config.paste.label }}</div>
+        <textarea class="paste-box"
+                  data-id="skillUploadPasteBox"
+                  spellcheck="false"
+                  [attr.aria-label]="config.paste.label"
+                  [attr.placeholder]="config.paste.placeholder"
+                  [disabled]="uploading()"
+                  [value]="pasted()"
+                  (input)="pasteChanged($any($event.target).value)"></textarea>
+      } @else {
+        <!-- `hint` and `hintPoints` describe PICKING A FILE - what packages are
+             accepted, the per-upload count and size limits. They now ride in
+             the zone's info tooltip rather than as a block of text above it:
+             they are read once and in the way thereafter, and the space they
+             took is what the drop target needs. `uploadInfo` joins them with
+             their line breaks intact. On the paste pane none of it applies, so
+             there is no icon there either. -->
+        <sm-file-drop-zone
+          [files]="files()"
+          [accept]="config.accept"
+          [multiple]="!!config.multiple"
+          [label]="config.multiple ? 'Drop files here' : 'Drop a file here'"
+          [browseFileLabel]="config.multiple ? 'SELECT FILES' : 'SELECT A FILE'"
+          [info]="uploadInfo()"
+          [disabled]="uploading()"
+          [dataIds]="dataIds"
+          [fileErrors]="errorsByFile()"
+          (filesPicked)="filesPicked($event)"
+          (fileRemoved)="removeFile($event)"
+          (cleared)="filesPicked([])">
+        </sm-file-drop-zone>
+
+        <!-- Carries the SAME data-id as the in-zone browse button it replaces:
+             the two are mutually exclusive, and before the zone existed one
+             button under this id served both states. -->
+        @if (files().length && !uploading()) {
+          <div class="d-flex"><button mat-stroked-button class="select-button" data-id="skillUploadSelectButton" (click)="browse()">
+            CHANGE SELECTION
+          </button></div>
+        }
+      }
+    </div>
+
+    @if (uploading()) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+      <div class="uploading-label" data-id="skillUploadingLabel">Uploading…</div>
+    }
+
+    @if (hasErrors()) {
+      <div class="upload-errors">
+        <div class="errors-title" data-id="skillUploadErrorsTitle">
+          {{ rejected() ? 'Upload rejected — nothing was imported' : "These files can't be uploaded" }}
+        </div>
+        @if (generalErrors().length) {
+          <ul>
+            @for (error of generalErrors(); track $index) {
+              <li>
+                @if (error.file) {
+                  <span class="error-file" data-id="skillUploadErrorFile">{{ error.file }}:</span>
+                }
+                <span class="error-message" data-id="skillUploadErrorMessage">{{ error.message }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="errors-hint">See the files marked above.</div>
+        }
+      </div>
+    }
+
+    <div class="buttons">
+      <button mat-stroked-button data-id="skillUploadCancelButton" [disabled]="uploading()" (click)="close()">CANCEL</button>
+      <button mat-flat-button data-id="skillUploadButton"
+              [disabled]="!ready() || uploading() || preflightErrors().length > 0"
+              (click)="upload()">UPLOAD</button>
+    </div>
+  }
+</sm-dialog-template>

@@ -113,12 +113,25 @@ export class ExperimentOutputLogComponent {
     });
 
     effect(() => {
-      if (this.currExperimentStartedTime() && !this.prevStartedTime) {
-        this.prevStartedTime = this.currExperimentStartedTime();
-      } else if (this.prevStartedTime && this.currExperimentStartedTime() && this.currExperimentStartedTime() !== this.prevStartedTime) {
+      // `started` is cleared by tasks.reset and rewritten by a re-run, so a change to it means
+      // "the log we are showing is no longer this task's log". Normalising to null matters: a
+      // reset drops the field, and the previous `&& currExperimentStartedTime()` guard turned
+      // exactly that case into a no-op, leaving the killed run's log on screen (DAG-20264).
+      const startedTime = this.currExperimentStartedTime() ?? null;
+      if (!this.prevStartedTime) {
+        // Nothing to compare against yet - the id effect above has already fetched for this task.
+        this.prevStartedTime = startedTime;
+      } else if (!startedTime) {
+        untracked(() => {
+          this.discardResetLog();
+          this.prevStartedTime = null;
+        });
+      } else if (startedTime !== this.prevStartedTime) {
+        // re-run: there is a new run to read, and its events are written, not deleted, so the
+        // backend has them by the time it answers
         untracked(() => {
           this.fetchLog(this.currExperimentId());
-          this.prevStartedTime = this.currExperimentStartedTime();
+          this.prevStartedTime = startedTime;
         });
       }
     });
@@ -146,6 +159,18 @@ export class ExperimentOutputLogComponent {
     this.store.dispatch(resetOutput());
     this.dispatcher.getLogs({id, direction: null});
     this.logRef()?.reset();
+  }
+
+  /**
+   * `started` went away, which only happens on tasks.reset. Deliberately does not re-read
+   * events.get_task_log: the backend deletes the run's events asynchronously, so a fetch issued now
+   * races that delete and usually returns the very log we are trying to drop. We already know the
+   * answer - a task that has been reset has no log - so empty it locally, the way the scalars,
+   * plots and debug-samples panes already do off resetOutput() (DAG-20264).
+   */
+  private discardResetLog() {
+    this.store.dispatch(resetOutput());
+    this.dispatcher.setLogEmpty();
   }
 
   public filterLog(event: KeyboardEvent) {

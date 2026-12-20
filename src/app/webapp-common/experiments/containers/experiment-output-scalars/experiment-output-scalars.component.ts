@@ -19,7 +19,7 @@ import {
 } from '../../reducers';
 import {Observable, Subscription} from 'rxjs';
 import {Store} from '@ngrx/store';
-import {debounceTime, distinctUntilChanged, filter} from 'rxjs/operators';
+import {debounceTime, distinctUntilChanged, filter, pairwise} from 'rxjs/operators';
 import {selectRouterParams} from '@common/core/reducers/router-reducer';
 import {ActivatedRoute, Params} from '@angular/router';
 import {
@@ -119,7 +119,7 @@ export class ExperimentOutputScalarsComponent implements OnInit, OnDestroy {
   protected entityType: 'task' | 'model' = 'task';
   protected exportForReport = true;
 
-  @ViewChild(ExperimentGraphsComponent) experimentGraphs;
+  @ViewChild(ExperimentGraphsComponent) experimentGraphs: ExperimentGraphsComponent;
   groupByOptions = [
     {
       name: 'Metric',
@@ -131,6 +131,9 @@ export class ExperimentOutputScalarsComponent implements OnInit, OnDestroy {
     }
   ];
   protected selectedMetrics = signal<string[]>(null);
+  // groupBy the currently converted graphs were built with - the charts layout must follow the
+  // data, not the setting, or split plots end up rendered in a one-plot-per-metric layout
+  protected appliedGroupBy = signal<GroupByCharts>(null);
   private originalScalarList: { metric: string; variant: string }[];
   private firstTime = true;
   protected xAxisEffectRef: EffectRef;
@@ -155,9 +158,19 @@ export class ExperimentOutputScalarsComponent implements OnInit, OnDestroy {
 
     this.mainEffectRef2 = explicitEffect(
       [this.groupBy, this.scalars, this.xAxisType], ([groupBy, scalars, xAxisType]) => {
-        if (groupBy && scalars &&
-          // prevent rendering chart with misfit x-axis type and data
-          (Object.values(scalars || {}).length === 0 ||
+        if (!scalars) {
+          // The store dropped this task's scalars - resetOutput() on a task reset, or the
+          // "restarted" path in common-experiments-info.effects. `graphs` holds charts we
+          // already converted, so without clearing it the wiped run keeps rendering until
+          // the page is reloaded (DAG-20264).
+          this.clearGraphs();
+          return;
+        }
+        if (groupBy &&
+          // a groupBy change always has to re-convert, the x-axis fit check below must not defer it
+          (this.appliedGroupBy() !== groupBy ||
+            // prevent rendering chart with misfit x-axis type and data
+            Object.values(scalars || {}).length === 0 ||
             !this.graphs() ||
             (xAxisType !== 'iter' && Object.values(Object.values(scalars || {})[0] || {})?.[0]?.x?.[0] > 1600000000000) ||
             (xAxisType === 'iter' && Object.values(Object.values(scalars || {})[0] || {})?.[0]?.x?.[0] < 1600000000000))
@@ -176,7 +189,15 @@ export class ExperimentOutputScalarsComponent implements OnInit, OnDestroy {
 
   }
 
-  protected dataHandler(scalars, hiddenList, groupBy, skipCalc) {
+  private clearGraphs() {
+    this.originalScalarList = [];
+    this.graphs.set(undefined);
+    this.scalarList.set({});
+    this.selectedMetrics.set(null);
+    this.appliedGroupBy.set(null);
+  }
+
+  protected dataHandler(scalars: GroupedList, hiddenList: string[], groupBy: string, skipCalc: unknown) {
     this.refreshDisabled = false;
     this.originalScalarList = [
       ...(this.hasSingleValueData() ? [{metric: singleValueChartTitle, variant: null}] : []),
@@ -215,6 +236,21 @@ export class ExperimentOutputScalarsComponent implements OnInit, OnDestroy {
       .subscribe(() => this.refresh())
     );
 
+    if (this.entityType === 'task') {
+      this.subs.add(this.store.select(selectSelectedExperiment)
+        .pipe(
+          filter(experiment => !!experiment),
+          distinctUntilChanged((prev, curr) => prev.id === curr.id && (prev.started ?? null) === (curr.started ?? null)),
+          pairwise(),
+          filter(([prev, curr]) => prev.id === curr.id)
+        )
+        // `started` is cleared by tasks.reset and replaced by a new run - either way the scalars on
+        // screen are not this run's any more, so re-read them. What the backend answers is shown
+        // as is: a reset's events are deleted asynchronously, and the next refresh tick drops them
+        // once they are gone (DAG-20264).
+        .subscribe(() => this.refresh()));
+    }
+
     this.subs.add(this.routerParams$
       .subscribe(params => {
         if (!this.experimentId() || ![params.experimentId, params.modelId].includes(this.experimentId())) {
@@ -242,6 +278,7 @@ export class ExperimentOutputScalarsComponent implements OnInit, OnDestroy {
     if (scalars) {
       const taskId = this.experiment()?.id ?? this.experimentId();
       this.scalarList.set({...(this.hasSingleValueData() && {[singleValueChartTitle]: {}}), ...this.prepareScalarList(scalars)});
+      this.appliedGroupBy.set(this.groupBy());
       this.graphs.set(this.groupBy() === 'metric' ? convertScalars(scalars, taskId) : convertSplitScalars(scalars, taskId));
       // this.changeDetection.markForCheck();
     }
@@ -252,7 +289,7 @@ export class ExperimentOutputScalarsComponent implements OnInit, OnDestroy {
     this.resetMetrics();
   }
 
-  metricSelected(id) {
+  metricSelected(id: string) {
     this.experimentGraphs?.scrollToGraph(id);
   }
 
@@ -291,7 +328,7 @@ export class ExperimentOutputScalarsComponent implements OnInit, OnDestroy {
 
   //lala No need to prepare list
   prepareScalarList = (metricsScalar: GroupedList): GroupedList =>
-    sortMetricsList(Object.keys(metricsScalar || [])).reduce((acc, curr) => {
+    sortMetricsList(Object.keys(metricsScalar || [])).reduce<GroupedList>((acc, curr) => {
           acc[curr] = metricsScalar[curr];
       return acc;
     }, {});

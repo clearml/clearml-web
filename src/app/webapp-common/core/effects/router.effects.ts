@@ -75,10 +75,11 @@ export class RouterEffects {
 
   getRouterConfig(): string[] {
     let route = this.route.snapshot.firstChild;
-    let config = [];
+    let config: string[] = [];
 
     while (route) {
-      const path = route.routeConfig.path.split('/').filter((item) => !!item);
+      // Routes defined with a `matcher` (the app areas) and componentless wrappers have no path
+      const path = (route.routeConfig?.path ?? '').split('/').filter((item) => !!item);
       config = config.concat(path);
       route = route.firstChild;
     }

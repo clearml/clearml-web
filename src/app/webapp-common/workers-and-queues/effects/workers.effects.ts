@@ -86,7 +86,7 @@ export class WorkersEffects {
     ]),
     switchMap(([action, currentStats, selectedRange, params, worker]) => {
       const now = Math.floor((new Date()).getTime() / 1000);
-      const keys = params.split(';').map(val => ({key: val}));
+      const keys = params.split(';').map((val: string) => ({key: val}));
       const range = parseInt(selectedRange, 10);
       const granularity = Math.max(Math.floor(range / action.maxPoints), worker ? 10 : 40);
       let timeFrame: number;

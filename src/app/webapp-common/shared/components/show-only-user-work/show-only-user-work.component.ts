@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {setFilterByUser} from '@common/core/actions/users.actions';
 import {Store} from '@ngrx/store';
 import {selectShowOnlyUserWork} from '@common/core/reducers/users-reducer';
@@ -17,7 +17,6 @@ import {selectActiveSearch} from '@common/dashboard-search/dashboard-search.redu
   selector: 'sm-show-only-user-work',
   templateUrl: './show-only-user-work.component.html',
   styleUrls: ['./show-only-user-work.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ShowOnlyUserWorkMenuComponent
   ]

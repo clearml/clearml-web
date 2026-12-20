@@ -1,8 +1,8 @@
-import {AfterViewInit, Directive, ElementRef, EventEmitter, Input, OnDestroy, Output} from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, EventEmitter, Input, OnDestroy, Output, inject } from '@angular/core';
 import {fromEvent, Subscription} from 'rxjs';
 import {debounceTime} from 'rxjs/operators';
 
-const isElementOverflow = ({clientWidth, clientHeight, scrollWidth, scrollHeight}) =>
+const isElementOverflow = ({clientWidth, clientHeight, scrollWidth, scrollHeight}: Element) =>
   Math.abs(scrollHeight - clientHeight) > 10 || Math.abs(scrollWidth - clientWidth) > 10;
 
 @Directive({
@@ -13,15 +13,17 @@ export class OverflowsDirective implements AfterViewInit, OnDestroy {
 
   @Input() overflowDelay = 100;
 
-  @Input() set overflowTrigger(name) {
+  @Input() set overflowTrigger(name: unknown) {
     this.isEllipsis();
   }
 
   private sub = new Subscription();
   private readonly host: Element;
-  public lastResult;
+  public lastResult: boolean;
 
-  constructor(_host: ElementRef) {
+  constructor() {
+    const _host = inject(ElementRef);
+
     this.host = _host.nativeElement;
   }
 

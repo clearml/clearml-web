@@ -174,7 +174,7 @@ export abstract class BaseExperimentOutputComponent implements OnInit, OnDestroy
     this.store.dispatch(toggleMetricValuesView());
   }
 
-  updateExperimentName(name) {
+  updateExperimentName(name: string) {
     if (name.trim().length > 2) {
       this.store.dispatch(experimentDetailsUpdated({id: this.selectedExperiment().id, changes: {name}}));
     } else {
@@ -189,7 +189,7 @@ export abstract class BaseExperimentOutputComponent implements OnInit, OnDestroy
     this.store.dispatch(headerActions.reset());
   }
 
-  onActivate(e, scrollContainer) {
+  onActivate(e: unknown, scrollContainer: HTMLElement) {
     scrollContainer.scrollTop = 0;
   }
 

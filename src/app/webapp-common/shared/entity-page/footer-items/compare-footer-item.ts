@@ -1,7 +1,7 @@
 import {IconNames, ICONS} from '@common/constants';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {MenuItems} from '../items.utils';
-import { ItemFooterModel} from './footer-items.models';
+import { IFooterState, ItemFooterModel} from './footer-items.models';
 export const compareLimitations = 100;
 export class CompareFooterItem extends ItemFooterModel  {
   override id = MenuItems.compare;
@@ -14,7 +14,7 @@ export class CompareFooterItem extends ItemFooterModel  {
     super();
     this.disableDescription = `${compareLimitations} or fewer ${this.entitiesType}s can be compared`;
   }
-  getItemState(state) {
+  getItemState(state: IFooterState<{id: string}>) {
     return {
       disable: state.selected.length > compareLimitations || state.selected?.length <2,
     };

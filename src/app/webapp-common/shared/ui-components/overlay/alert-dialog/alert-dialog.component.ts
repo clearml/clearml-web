@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {Component, computed, inject, signal} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogModule} from '@angular/material/dialog';
 import {isAnnotationTask} from '../../../utils/shared-utils';
 import {DialogTemplateComponent} from '@common/shared/ui-components/overlay/dialog-template/dialog-template.component';
@@ -9,7 +9,6 @@ import {MatButton} from '@angular/material/button';
   selector: 'sm-alert-dialog',
   templateUrl: './alert-dialog.component.html',
   styleUrls: ['./alert-dialog.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogTemplateComponent,
     MatDialogModule,
@@ -36,7 +35,7 @@ export class AlertDialogComponent {
     this.resultMessage.set(resultMessage);
   }
 
-  gotoUrl(entity, entityName) {
+  gotoUrl(entity: Record<string, any>, entityName: string) {
     let url;
     if (entityName === 'datasets') {
       url = `/datasets/${entity.id}`;

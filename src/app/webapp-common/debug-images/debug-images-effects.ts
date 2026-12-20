@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {concatLatestFrom} from '@ngrx/operators';
 import {catchError, mergeMap, map, switchMap, filter} from 'rxjs/operators';
@@ -12,6 +12,7 @@ import {Action, Store} from '@ngrx/store';
 import {selectDebugImages, selectSelectedMetricForTask} from './debug-images-reducer';
 import {EventsDebugImagesResponse} from '~/business-logic/model/events/eventsDebugImagesResponse';
 import {EventsGetTaskMetricsResponse} from '~/business-logic/model/events/eventsGetTaskMetricsResponse';
+import {TaskMetricVariants} from '~/business-logic/model/events/taskMetricVariants';
 import {COMPARE_DEBUG_IMAGES_ONLY_FIELDS} from '../experiments-compare/experiments-compare.constants';
 import {selectActiveWorkspaceReady} from '~/core/reducers/view.reducer';
 import {setBeginningOfTime} from '@common/shared/debug-sample/debug-sample.actions';
@@ -19,7 +20,7 @@ import {MESSAGES_SEVERITY} from '@common/constants';
 
 export const ALL_IMAGES = '-- All --';
 
-export const removeAllImagesFromPayload = (payload, selectedMetric?: string ) => {
+export const removeAllImagesFromPayload = (payload: {metric?: string; [key: string]: any}, selectedMetric?: string ) => {
   const metric =  selectedMetric ?? payload.metric
   return ({...payload, metric: metric === ALL_IMAGES ? null : metric});
 }
@@ -41,12 +42,11 @@ export const removeAllImagesFromPayload = (payload, selectedMetric?: string ) =>
 
 @Injectable()
 export class DebugImagesEffects {
+  private actions$ = inject(Actions);
+  private apiTasks = inject(ApiTasksService);
+  private eventsApi = inject(ApiEventsService);
+  private store = inject(Store);
 
-  constructor(
-    private actions$: Actions, private apiTasks: ApiTasksService,
-    private eventsApi: ApiEventsService, private store: Store
-  ) {
-  }
 
   activeLoader = createEffect(() => this.actions$.pipe(
     ofType(debugActions.fetchExperiments, debugActions.refreshMetric, debugActions.refreshDebugImagesMetrics),
@@ -61,7 +61,7 @@ export class DebugImagesEffects {
     mergeMap(([action, debugImages, selectedMetricForTask ]) =>
        this.eventsApi.eventsDebugImages({
         /* eslint-disable @typescript-eslint/naming-convention */
-        metrics: [removeAllImagesFromPayload(action.payload, selectedMetricForTask[action.payload.task])],
+        metrics: [removeAllImagesFromPayload(action.payload, selectedMetricForTask[action.payload.task]) as unknown as TaskMetricVariants],
         iters: 3,
         scroll_id: (action.type !== debugActions.setSelectedMetric.type && debugImages?.[action.payload.task]) ?
           debugImages[action.payload.task].scroll_id :

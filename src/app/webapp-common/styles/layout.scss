@@ -30,7 +30,6 @@
   .recent-title {
     display: flex;
     align-items: center;
-    font-size: 12px;
     gap: 12px;
 
     & > .menu {
@@ -46,6 +45,13 @@
   align-items: center;
   padding: 0 24px;
   height: layout.$project-header-height;
+}
+
+.dialog-close {
+  position: absolute !important;
+  z-index: 1 !important;
+  top: 16px;
+  right: 16px;
 }
 
 .stick-to-corner {
@@ -86,6 +92,11 @@
   justify-content: center;
   height: 100%;
   width: 100%;
+}
+
+.is-stuck {
+  // apply on sticky header
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
 .page-header {

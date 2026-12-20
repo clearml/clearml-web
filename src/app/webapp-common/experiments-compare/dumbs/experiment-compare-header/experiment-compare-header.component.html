@@ -26,6 +26,7 @@
         <mat-select
           class="view-mode"
           panelClass="light-theme"
+          data-id="viewModeSelector"
           [value]="viewMode"
           [disableOptionCentering]="true"
           (selectionChange)="changeView($event)"
@@ -51,29 +52,29 @@
             }
           </mat-select-trigger>
           @if (currentPage === 'scalars') {
-            <mat-option value="values" class="compare-mat-option">
+            <mat-option value="values" class="compare-mat-option" data-id="lastValuesOption">
               <mat-icon fontSet="al" fontIcon="al-ico-description" class="me-2"></mat-icon>Last Values
             </mat-option>
             @if (currentPage === 'scalars') {
-              <mat-option value="min-values" class="compare-mat-option">
+              <mat-option value="min-values" class="compare-mat-option" data-id="minValuesOption">
                 <mat-icon fontSet="al" fontIcon="al-ico-description" class="me-2"></mat-icon>Min Values
               </mat-option>
             }
             @if (currentPage === 'scalars') {
-              <mat-option value="max-values" class="compare-mat-option">
+              <mat-option value="max-values" class="compare-mat-option" data-id="maxValuesOption">
                 <mat-icon fontSet="al" fontIcon="al-ico-description" class="me-2"></mat-icon>Max Values
               </mat-option>
             }
           } @else {
-            <mat-option value="values" class="compare-mat-option">
+            <mat-option value="values" class="compare-mat-option" data-id="valuesOption">
               <mat-icon fontSet="al" fontIcon="al-ico-description" class="me-2"></mat-icon>Values
             </mat-option>
           }
-          <mat-option value="graph" class="compare-mat-option">
+          <mat-option value="graph" class="compare-mat-option" data-id="graphOption">
             <mat-icon fontSet="al" fontIcon="al-ico-charts-view" class="me-2"></mat-icon>{{ currentPage === 'hyper-params' ? 'Parallel Coordinates' : 'Graph' }}
           </mat-option>
           @if (currentPage === 'hyper-params') {
-            <mat-option value="scatter" class="compare-mat-option">
+            <mat-option value="scatter" class="compare-mat-option" data-id="scatterOption">
               <mat-icon fontSet="al" fontIcon="al-ico-scatter-view" class="me-2"></mat-icon>Scatter Plot
             </mat-option>
           }
@@ -85,6 +86,7 @@
 
     @if (['hyper-params', 'details', 'models-details', 'network'].includes(currentPage)) {
       <mat-slide-toggle
+        data-id="hideIdenticalFieldsToggle"
         (change)="hideIdenticalFieldsToggled($event)"
         [checked]="selectHideIdenticalFields$ | ngrxPush">Hide Identical {{ (viewMode === 'graph' || viewMode === 'scatter') ? 'Parameters' : 'Fields' }}
       </mat-slide-toggle>
@@ -92,8 +94,14 @@
 
     @if (['scalars'].includes(currentPage) && viewMode !== 'graph') {
       <mat-slide-toggle color="primary"
+        data-id="showRowExtremesToggle"
         (change)="showExtremesToggled($event)"
         [checked]="selectShowRowExtremes$ | ngrxPush">Show row extremes
+      </mat-slide-toggle>
+      <mat-slide-toggle color="primary" class="ms-4"
+        data-id="showValuesChartToggle"
+        (change)="showValuesChartToggled($event)"
+        [checked]="selectShowMetricValuesChart$ | ngrxPush">Show graph
       </mat-slide-toggle>
     }
 
@@ -105,6 +113,7 @@
     @if (['scalars'].includes(currentPage) && viewMode !== 'graph') {
       <button
       mat-icon-button
+        data-id="exportCsvButton"
         (click)="exportCSV()"
         smTooltip="Export to CSV">
         <mat-icon fontSet="al" fontIcon="al-ico-download"></mat-icon>

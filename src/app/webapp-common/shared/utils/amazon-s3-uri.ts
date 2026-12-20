@@ -1,5 +1,3 @@
-import {parse, UrlWithStringQuery} from 'url';
-
 const ENDPOINT_PATTERN = /^(.+\.)?s3[.-]([a-z0-9-]+)\./;
 export const DEFAULT_REGION = 'us-east-1';
 
@@ -20,7 +18,7 @@ export const DEFAULT_REGION = 'us-east-1';
  * @throws {TypeError|Error}
  */
 export class AmazonS3URI {
-  private uri: UrlWithStringQuery;
+  private uri: URL;
   bucket: string;
   key: string;
   region: string;
@@ -33,13 +31,15 @@ export class AmazonS3URI {
   isPathStyle = false;
 
   constructor(uri: string) {
-    this.uri = parse(uri);
+    // WHATWG URL instead of Node's url.parse() - the 'url' polyfill (and its qs/punycode deps) is ~36K in the initial bundle.
+    this.uri = new URL(uri);
     this.parse(uri);
   }
 
   private parse(uri: string) {
     if (this.uri.protocol === 's3:') {
-      this.bucket = this.uri.host;
+      // url.parse() lowercased the host; URL keeps it as-is for non-special schemes like s3:
+      this.bucket = this.uri.host.toLowerCase();
 
       if (!this.bucket) {
         throw new Error(`Invalid S3 URI: no bucket: ${uri}`);

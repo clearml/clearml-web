@@ -1,5 +1,5 @@
 import {Component, computed, inject, OnDestroy} from '@angular/core';
-import {ActivatedRoute, Router, RouterOutlet} from '@angular/router';
+import {ActivatedRoute, Params, Router, RouterOutlet} from '@angular/router';
 import {selectRouterConfig, selectRouterParams} from '@common/core/reducers/router-reducer';
 import {Store} from '@ngrx/store';
 import * as infoActions from '../../actions/models-info.actions';
@@ -176,7 +176,7 @@ export class ModelInfoComponent implements OnDestroy {
     }
   }
 
-  public getReadyStatus(ready) {
+  public getReadyStatus(ready: boolean | null) {
     if (ready === null) {
       return null;
     }
@@ -250,8 +250,8 @@ export class ModelInfoComponent implements OnDestroy {
       });
   }
 
-  getMinimizeURL(params, config): string {
-    return  config.map(item => {
+  getMinimizeURL(params: Params, config: string[]): string {
+    return  config.map((item: string) => {
       switch (item) {
         case ':projectId':
           return params.projectId;
@@ -260,7 +260,7 @@ export class ModelInfoComponent implements OnDestroy {
           default:
             return item
       }
-    }).filter(item => item!=='output').join('/');
+    }).filter((item: string) => item!=='output').join('/');
   }
 
   toggleTableView() {

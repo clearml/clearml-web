@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   computed,
@@ -57,6 +56,8 @@ export interface IBreadcrumbsLink {
   isProject?: boolean;
   type?: CrumbTypeEnum;
   hidden?: boolean;
+  /** A user's Home project (DAG-20977), shown with its own icon. */
+  home?: boolean;
   collapsable?: boolean;
   example?: boolean;
   id?: string;
@@ -64,6 +65,8 @@ export interface IBreadcrumbsLink {
   badge?: string;
   badgeWarn?: boolean;
   badgeTooltip?: string;
+  /** Icon font name rendered inside the badge, e.g. 'al-ico-compacted' */
+  badgeIcon?: string;
   onlyWithProject?: boolean;
 }
 
@@ -86,7 +89,6 @@ export interface IBreadcrumbsOptions {
     selector: 'sm-breadcrumbs',
     templateUrl: './breadcrumbs.component.html',
     styleUrls: ['./breadcrumbs.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatMenuModule,
     TooltipDirective,

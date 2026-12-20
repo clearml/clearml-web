@@ -15,7 +15,7 @@ export interface RequestParam {
 }
 
 const defaultMaxValHandler = {
-  get: function (target: object, name: string) {
+  get: function (target: Record<string, number>, name: string) {
     if (!Object.hasOwn(target,name)) {
       target[name] = maxInArray([...Object.values(target) as number[], 0]) + 1;
     }
@@ -23,7 +23,7 @@ const defaultMaxValHandler = {
   }
 };
 
-export function addStats(current: Topic[], data, maxPoints: number,
+export function addStats(current: Topic[], data: any[], maxPoints: number,
   requestedKeys: RequestParam[],
   entityParamName: string,
   paramInfo: Record<string, {
@@ -31,7 +31,7 @@ export function addStats(current: Topic[], data, maxPoints: number,
       multiply: number;
       suffix?: string;
     }>) {
-  const topicIDs = new Proxy({}, defaultMaxValHandler);
+  const topicIDs = new Proxy({}, defaultMaxValHandler) as Record<string, number>;
   let dataByTopic: Topic[];
   if (current) {
     current.forEach(topicObj => topicIDs[topicObj.topicID] = topicObj.topic);
@@ -41,23 +41,23 @@ export function addStats(current: Topic[], data, maxPoints: number,
   }
 
   const shouldAddEntity = data.length > 1;
-  data.forEach(entityData => {
+  data.forEach((entityData: any) => {
     const entity = entityData[entityParamName];
     requestedKeys.forEach(reqKey => {
-      const paramData = entityData.metrics.find(metric => metric.metric === reqKey.key);
+      const paramData = entityData.metrics.find((metric: any) => metric.metric === reqKey.key);
       if (!paramData) {
         return;
       }
       const param = paramData.metric;
-      const stats = paramData.stats.reduce((acc, obj) => {
+      const stats = paramData.stats.reduce((acc: any[], obj: any) => {
         acc.push({...obj}); // Push the main object
         if (Array.isArray(obj.resource_series)) {
-          acc.push(...obj.resource_series.map(item => ({ ...item, aggregation: item.name, isSingleResource: true, dates: obj.dates }))); // Push nested objects
+          acc.push(...obj.resource_series.map((item: any) => ({ ...item, aggregation: item.name, isSingleResource: true, dates: obj.dates }))); // Push nested objects
         }
         return acc;
       }, []);
       let dates: number[] = paramData.dates;
-      stats.forEach(aggData => {
+      stats.forEach((aggData: any) => {
         if (aggData.dates){
           dates= aggData.dates;
         }

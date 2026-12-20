@@ -1,0 +1,526 @@
+// Row, cell and card styling for sm-table. These rules moved here from table.component.scss
+// when the <table> was factored into this child component — view encapsulation means the
+// parent's styles no longer reach these elements.
+//
+// Material's own table defaults (cell borders, 52/56px row heights, 16px cell padding) are
+// neutralised first so the existing ClearML look wins.
+
+:host {
+  display: contents;
+}
+
+table.sm-table-table {
+  width: 100%;
+  background: transparent;
+  border-collapse: collapse;
+
+  // ── neutralise Material defaults ──────────────────────────────────────────────────────────
+  // Body rows get an explicit inline height from the template, so `auto` just clears Material's
+  // 52px default.
+  .mat-mdc-row {
+    height: auto;
+  }
+
+  // The header must be set here, not only via `tr.header` below: this selector is more specific,
+  // so a blanket `height: auto` would win and collapse the header to its content height (~24px)
+  // while the body rows kept their inline 48px.
+  .mat-mdc-header-row {
+    height: var(--table-row-height, 48px);
+  }
+
+  // Material draws its own cell border from this token. Zeroing the token rather than setting
+  // `border-bottom: none` matters: a declaration here would out-specify any consumer's
+  // `::ng-deep` rule and silently prevent tables that want cell borders from having them.
+  --mat-table-row-item-outline-width: 0;
+
+  .mat-mdc-cell,
+  .mat-mdc-header-cell,
+  .mat-mdc-footer-cell {
+    letter-spacing: normal;
+  }
+
+  .mat-mdc-header-cell {
+    color: inherit;
+    font-weight: 500;
+  }
+}
+
+// NOTE: a `thead { z-index: 20; .has-header &:after { …header band… } }` block used to sit here.
+// It was dead for the reason described below — `<thead>` is created by CdkTable, not by this
+// template, so it carries no encapsulation attribute and `thead[_ngcontent-…]` matched nothing.
+// The header band and its stacking come from `tr.header th` and CDK's inline sticky z-index.
+
+// ── floating row actions ────────────────────────────────────────────────────────────────────
+// `alignFrozen: 'right'` does not mean "a frozen data column" in this codebase — all 22 uses are
+// row-action columns, and the intent is buttons floating over the row at the right edge of the
+// visible area, with the row's own colour showing through. The column still reserves its declared
+// width, so the actions never overlap the last column's content.
+//
+// Two things make that non-obvious under Material, and both silently broke the ported rule:
+//
+//   * CDK writes the sticky offset and z-index as INLINE styles (`StickyStyler._addStickyStyle`
+//     sets `element.style[dir]`), so a stylesheet `right: 24px` / `z-index: 2` can never win.
+//     The 24px inset — which mirrors the 24px left gutter on the first cell — is applied as a
+//     transform instead, which composes with whatever offset CDK computes rather than fighting
+//     it. Padding would not do: consumers align the action content differently (`flex-end` in
+//     some, default in others), and only shifting the box moves all of them alike.
+//
+//   * The opaque backdrop below is exactly what left-frozen columns need and what these must not
+//     have — an opaque cell paints `--row-default-color` over a selected or checked row and reads
+//     as a separate sticky slab. It is excluded with `:not()` rather than overridden, because a
+//     competing `background: transparent` loses both on specificity and to the hover `!important`.
+//
+// Scoped through `tr`, never `tbody`: CdkTable builds the section elements imperatively
+// (`_applyNativeTableSections`), so they carry no encapsulation attribute and any `tbody …`
+// selector in this stylesheet silently matches nothing. `tr` comes from the template and does.
+tr td.sm-frozen-column-right {
+  background-color: transparent;
+  transform: translateX(-24px);
+}
+
+// `left` is likewise owned by CDK's inline sticky styles; only the backdrop is ours to set.
+.sm-frozen-column-left {
+  background-color: inherit;
+}
+
+.selected-col-header {
+  pointer-events: none;
+}
+
+// ── column reorder feedback ─────────────────────────────────────────────────────────────────
+// An insertion line on the edge the column would drop against, plus a dimmed source column.
+// `pointer-events: none` matters: an indicator that captured the pointer would fire spurious
+// dragleave/dragover events and make the drop target flicker.
+th.drop-target-before,
+th.drop-target-after {
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--color-primary);
+    pointer-events: none;
+    z-index: 3;
+  }
+}
+
+th.drop-target-before::before {
+  left: 0;
+}
+
+th.drop-target-after::before {
+  right: 0;
+}
+
+th.column-dragging {
+  opacity: 0.5;
+}
+
+th[draggable="true"]:not(.disable-drag) {
+  cursor: grab;
+}
+
+// Grab handle injected by ResizableColumnDirective. PrimeNG's stylesheet used to size and
+// position `.p-datatable-column-resizer`; with PrimeNG gone the directive's handle needs its own
+// geometry, otherwise it collapses to 0×0 and the drag target is unhittable.
+.sm-table-column-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 6px;
+  margin: 0;
+  padding: 0;
+  cursor: col-resize;
+  border: 1px solid transparent;
+  z-index: 1;
+  touch-action: none;
+}
+
+th.resize-disabled .sm-table-column-resizer {
+  cursor: auto;
+  display: none;
+}
+
+// Takes the leftover width when the declared columns do not fill the container, so they keep the
+// widths they were given. Carries no padding of its own so it cannot add width of its own accord.
+.filler-column {
+  padding: 0 !important;
+  min-width: 0;
+}
+
+// ── card-mode header ────────────────────────────────────────────────────────────────────────
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.table-header-title {
+  font-weight: 500;
+  text-transform: uppercase;
+  padding-left: 8px;
+  margin-right: 12px;
+}
+
+.collapse-button {
+  cursor: pointer;
+  margin-right: auto;
+  margin-top: -2px;
+
+  &.active {
+    color: var(--color-tertiary);
+  }
+
+  &:hover:not(.active) {
+    color: var(--color-primary);
+  }
+}
+
+.table-actions {
+  padding-top: 1px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-right: 6px;
+}
+
+// ── no data ─────────────────────────────────────────────────────────────────────────────────
+.no-data-row {
+  height: 60px !important;
+}
+
+.no-data-wrapper {
+  display: flex;
+  position: absolute;
+  width: calc(100% - 32px);
+
+  span {
+    position: sticky;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--color-empty-state);
+  }
+}
+
+.card-view .no-data-wrapper {
+  justify-content: center;
+
+  span {
+    position: static;
+    left: unset;
+    transform: none;
+  }
+}
+
+// ── expansion detail ────────────────────────────────────────────────────────────────────────
+// A row definition is exactly one <tr>, so consumer expansion templates (which emit N sibling
+// <tr class="expanded-row">) are nested in this inner table. The colgroup mirrors the outer
+// column widths, falling back to the header cell's actual rendered width (tracked via
+// `ngxResize` on each <th>, see table.component.ts's headerCellWidth) for columns with no
+// explicit `col.style.width` of their own.
+td.expansion-cell {
+  padding: 0 !important;
+  overflow: visible;
+}
+
+table.expansion-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+
+  // Expansion rows are projected from the consumer's template, so they carry the consumer's
+  // encapsulation attribute and ordinary scoped selectors cannot reach them — PrimeNG only styled
+  // them because its theme CSS was global. `::ng-deep` restores the row separator. Consumers that
+  // want a different colour set --sm-expanded-row-border-color.
+  ::ng-deep tr {
+    border-bottom: 1px solid var(--sm-expanded-row-border-color, var(--row-border-color));
+  }
+
+  // Firefox paints no collapsed border at all inside this nested table — verified by trying each
+  // option in the browser: a border on the row and a border on the cell are both dropped, while an
+  // `::after` overlay and an inset box-shadow are both painted. (The outer table works around the
+  // same family of quirk with the `::after` overlay further down.) The shadow is preferred over a
+  // pseudo-element here because these cells are projected consumer content: `::after` could
+  // collide with one the consumer already uses, and would need `position` forced onto their cells.
+  // An inset shadow draws over the cell's bottom edge and changes no layout.
+  @supports (-moz-appearance: none) {
+    ::ng-deep tr > td {
+      box-shadow: inset 0 -1px 0 0 var(--sm-expanded-row-border-color, var(--row-border-color));
+    }
+  }
+}
+
+// ── rows ────────────────────────────────────────────────────────────────────────────────────
+tr:not(.cards-table) {
+  &:not(.no-data-row):not(.expanded-row-container) {
+    border-bottom: 1px solid var(--row-border-color);
+  }
+
+  &:not(.header):not(.selected):not(.checked):not(.no-data-row):not(.simple):not(.expanded-row-container) {
+    background-color: var(--row-default-color);
+
+    &:hover, &.context-menu-opened, &.context-menu-opened-row {
+      background-color: var(--row-default-hover-color);
+      border-bottom: 1px solid var(--row-border-color);
+
+      // Right-frozen (floating action) cells stay transparent so the row's hover colour runs
+      // underneath them uninterrupted — see the note by `tr td.sm-frozen-column-right`.
+      .sm-frozen-column:not(.sm-frozen-column-right) {
+        background-color: var(--row-default-hover-color) !important;
+        z-index: 1;
+      }
+    }
+  }
+
+  &.checked:not(.header):not(.selected):not(.no-data-row):not(.simple) {
+    background-color: var(--row-selection-color);
+    color: var(--row-selection-text-color);
+
+    .card-wrapper {
+      border-bottom: none;
+    }
+
+    &:hover, &.context-menu-opened, &.context-menu-opened-row {
+      &:not(.cards-table) {
+        background-color: var(--row-selection-hover-color);
+      }
+
+      .card-wrapper {
+        background-color: var(--row-selection-hover-color);
+      }
+    }
+  }
+
+  &.selected {
+    background-color: var(--row-selected-color);
+    color: var(--row-selected-text-color);
+
+    --mat-checkbox-unselected-icon-color: var(--color-on-surface);
+
+    .card-wrapper {
+      border-bottom-color: var(--row-border-color);
+    }
+
+    ::ng-deep mat-checkbox:not(.mat-mdc-checkbox-checked) {
+      .mdc-checkbox:hover .mdc-checkbox__background {
+        background-color: var(--color-surface);
+      }
+    }
+
+    .context-button {
+      border: 1px solid var(--color-on-primary);
+    }
+
+    &:hover {
+      background-color: var(--row-selected-hover-color);
+      color: var(--row-selected-text-color);
+    }
+  }
+}
+
+tr {
+  position: relative;
+  transition: height 0.35s ease-in-out;
+  color: var(--row-default-text-color);
+
+  &.header {
+    height: var(--table-row-height, 48px);
+    background-color: var(--row-header-color);
+  }
+
+  // --row-header-hover-color is only 8% opaque. Replacing the cell's background with it made the
+  // sticky header see-through, so rows scrolling underneath showed through. Layering it as a
+  // background-image keeps the opaque header colour underneath and tints on top of it.
+  &.header th {
+    background-color: var(--row-header-color);
+  }
+
+  &:not(.card-header) th:hover {
+    background-image: linear-gradient(var(--row-header-hover-color), var(--row-header-hover-color));
+  }
+
+  th {
+    border-bottom: none;
+    padding: 0 8px;
+    position: relative;
+
+    &:first-child {
+      padding-left: 24px;
+    }
+
+    &.disable-drag {
+      cursor: initial !important;
+    }
+
+    .col-header {
+      text-align: left;
+      font-size: 12px !important;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    &.sm-frozen-column-right {
+      z-index: 99 !important;
+    }
+  }
+
+  td {
+    align-items: center;
+    font-size: 1rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 8px;
+
+    &:first-child {
+      padding-left: 24px;
+    }
+
+    &.sm-frozen-column:not(.sm-frozen-column-right) {
+      background-color: var(--row-default-color);
+      z-index: 1;
+    }
+  }
+
+  &:hover,
+  &.context-menu-opened {
+    .context-button {
+      opacity: 1;
+    }
+  }
+
+  // Zero-width sticky-end column that hosts the hover context button.
+  .context-column {
+    width: 0;
+    padding: 0 !important;
+    overflow: visible;
+  }
+
+  // Spans the row's full height (the containing block is the row, which is `position: relative`)
+  // so the button can be centred against the row rather than against the cell's text baseline —
+  // anchoring to the zero-height wrapper left it hanging below the row. Horizontal placement is
+  // handled by the sticky-end column this lives in, which Material pins to the right of the
+  // visible area; positioning it by hand overflowed the scroll viewport.
+  .context-button-wrapper {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: 0;
+  }
+
+  .context-button {
+    position: absolute;
+    z-index: 2;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity 0.35s ease-in-out;
+    width: calc(var(--table-row-height) * 0.666);
+    min-width: calc(var(--table-row-height) * 0.666);
+    height: calc(var(--table-row-height) * 0.666);
+  }
+
+  &.cards-table {
+    .card-wrapper {
+      border-bottom: 1px solid var(--row-border-color);
+      background-color: var(--row-default-color);
+      overflow: hidden;
+      animation-name: expand;
+      animation-duration: 0.35s;
+      animation-timing-function: ease-in-out;
+
+      .collapse-animation {
+        transition: max-height 0.35s ease;
+      }
+    }
+
+    &:hover:not(.selected):not(.simple) .card-wrapper {
+      background-color: var(--row-default-hover-color);
+    }
+
+    &.selected {
+      .card-wrapper {
+        background-color: var(--row-selected-color);
+        color: var(--row-selected-text-color);
+      }
+
+      &:hover .card-wrapper {
+        background-color: var(--row-selected-hover-color);
+      }
+    }
+
+    &.checked:not(.selected):not(.simple) {
+      .card-wrapper {
+        background-color: var(--row-selection-color);
+        color: var(--row-selection-text-color);
+      }
+
+      &:hover, &.context-menu-opened, &.context-menu-opened-row {
+        .card-wrapper {
+          background-color: var(--row-selection-hover-color);
+        }
+      }
+    }
+
+    td {
+      border: none;
+    }
+  }
+}
+
+// Firefox paints no bottom border on a body <tr>, so the separator is drawn per cell instead.
+// `border-collapse: collapse` would merge cell borders into one line, but Firefox drops those too
+// (verified in the browser, even with `!important`) — an inset shadow is painted, so that is what
+// the expansion table uses as well.
+//
+// This replaces a `td:first-child::after` overlay that only ever covered the first column. It
+// looked right because `width: 100%` reads as "the row", but Gecko does not treat
+// `position: relative` on a <tr> as establishing a containing block for absolutely positioned
+// descendants, so the overlay anchored to the *cell*: on the dataset version-sources table its
+// resolved width was 60px against a 960px row, leaving a stub under the icon column and no
+// separator across the rest. Per-cell shadows have no containing-block dependency, and the filler
+// column absorbs the slack so the line is continuous across the full row.
+@supports (-moz-appearance: none) {
+  tr:not(.cards-table):not(.no-data-row):not(.expanded-row-container) td {
+    box-shadow: inset 0 -1px 0 0 var(--row-border-color);
+  }
+}
+
+:host-context(.snippets-sources-container) {
+  tr td.sm-frozen-column {
+    background-color: transparent;
+  }
+}
+
+@keyframes expand {
+  from {
+    height: var(--table-row-height);
+  }
+  to {
+    height: var(--card-height, 90px);
+  }
+}
+
+// Leaving the card layout. Switching layouts changes the column set, which makes CdkTable rebuild
+// every row — so the row's `transition: height` has no previous value and never runs. Entering card
+// view still animates because `expand` runs on element creation; this is its counterpart.
+// Scoped to `.layout-switching` (set only for the duration of the switch) so that rows created by
+// loading, sorting or filtering are not animated.
+table.layout-switching tr:not(.cards-table):not(.header):not(.no-data-row) {
+  animation-name: collapse;
+  animation-duration: 0.35s;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes collapse {
+  from {
+    height: var(--card-height, 90px);
+  }
+  to {
+    height: var(--table-row-height, 48px);
+  }
+}

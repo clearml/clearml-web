@@ -1,4 +1,4 @@
-import {Inject, Injectable, forwardRef, InjectionToken} from '@angular/core';
+import {inject, Injectable, InjectionToken} from '@angular/core';
 
 import {NotifierConfig} from '../models/notifier-config.model';
 import {NotifierNotificationOptions} from '../models/notifier-notification.model';
@@ -25,26 +25,12 @@ export class NotifierService {
   /**
    * Notifier queue service
    */
-  private readonly queueService: NotifierQueueService;
+  private readonly queueService = inject(NotifierQueueService);
 
   /**
    * Notifier configuration
    */
-  private readonly config: NotifierConfig;
-
-  /**
-   * Constructor
-   *
-   * @param notifierQueueService Notifier queue service
-   * @param config               Notifier configuration, optionally injected as a dependency
-   */
-  public constructor(
-    notifierQueueService: NotifierQueueService,
-    @Inject(forwardRef(() => NotifierConfigToken)) config: NotifierConfig // The forwardRef is (sadly) required here
-  ) {
-    this.queueService = notifierQueueService;
-    this.config = config;
-  }
+  private readonly config = inject(NotifierConfigToken);
 
   /**
    * Get the notifier configuration

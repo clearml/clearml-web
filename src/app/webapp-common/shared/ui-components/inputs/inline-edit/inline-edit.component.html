@@ -43,6 +43,7 @@
           <textarea class="form-control inline-edit-textarea"
                     [(ngModel)]="inlineValue"
                     name="inline"
+                    data-id="nameField"
                     [pattern]="pattern()"
                     (keydown.tab)="inlineSaved()"
                     (keydown.escape)="inlineCanceled()"

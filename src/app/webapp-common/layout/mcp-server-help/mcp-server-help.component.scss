@@ -1,0 +1,110 @@
+@use "variables";
+
+:host {
+  ::ng-deep .mat-mdc-tab-group {
+    --mat-tab-divider-height: 1px;
+    --mat-tab-divider-color: var(--color-surface-container-high);
+  }
+
+  .mcp-help {
+    width: 100%;
+    max-width: 640px;
+    text-align: start;
+  }
+
+  .intro {
+    margin-bottom: variables.$spacer;
+    color: var(--color-on-surface-variant);
+    line-height: 20px;
+  }
+
+  .section-title {
+    margin: 24px 0 4px;
+    font-weight: 500;
+    color: var(--color-on-surface);
+  }
+
+  // Block, not flex: the icon and the docs link have to sit inline with the
+  // surrounding words, and flex items would swallow the whitespace between them.
+  .sub-note {
+    margin: 8px 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--color-on-surface-variant);
+
+    mat-icon {
+      vertical-align: text-bottom;
+    }
+
+    code {
+      font-family: variables.$font-family-monospace;
+    }
+
+    mat-icon.info {
+      color: var(--color-primary);
+    }
+
+    &.error {
+      color: var(--color-failed);
+
+      mat-icon {
+        color: var(--color-failed);
+      }
+    }
+  }
+
+  .code {
+    position: relative;
+    margin: 1px 0 2px;
+    width: 100%;
+    background-color: var(--color-surface-container-low);
+    border-radius: 4px;
+    border: 1px solid var(--color-outline-variant);
+
+    &:hover {
+      sm-copy-clipboard {
+        visibility: visible;
+      }
+    }
+
+    .content {
+      padding: 14px 16px;
+      overflow: auto;
+      margin-right: 16px;
+      white-space: pre;
+      font-family: variables.$font-family-monospace;
+      font-size: 11px;
+      line-height: 18px;
+    }
+
+    sm-copy-clipboard {
+      visibility: hidden;
+      position: absolute;
+      right: 10px;
+      top: 4px;
+    }
+  }
+
+  // The token itself is never rendered — only copied — so the row shows a mask
+  // and keeps its copy button permanently visible instead of on hover.
+  .code.token-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-right: 8px;
+
+    .content.masked {
+      overflow: hidden;
+      margin-right: 0;
+      letter-spacing: 2px;
+      color: var(--color-on-surface-variant);
+    }
+
+    sm-copy-clipboard {
+      visibility: visible;
+      position: static;
+      flex-shrink: 0;
+    }
+  }
+}

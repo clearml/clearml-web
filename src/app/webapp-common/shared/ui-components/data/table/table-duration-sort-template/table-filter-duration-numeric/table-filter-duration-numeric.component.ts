@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
 } from '@angular/core';
 import {
@@ -32,7 +31,6 @@ const getDurationValue = (value: IDurationThan) => value.checked ? `${value.valu
     selector: 'sm-table-filter-duration-numeric',
     templateUrl: './table-filter-duration-numeric.component.html',
     styleUrls: ['./table-filter-duration-numeric.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         TableFilterDurationErrorComponent,
         DividerComponent,
@@ -73,10 +71,10 @@ export class TableFilterDurationNumericComponent extends TableDurationSortBaseCo
       });
   }
 
-  parseServerDataFunction(data): number {
+  parseServerDataFunction(data: null | string | number): number {
     return +data;
   }
-  prepareDataToServerFunction(data): string | number | null {
+  prepareDataToServerFunction(data: null | string | number): string | number | null {
     return isNil(data) || data === '' ? null : +data ;
   }
 

@@ -1,0 +1,278 @@
+@use "variables" as v;
+
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scalar-graph {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 8px 12px 12px;
+  box-sizing: border-box;
+}
+
+.graph-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 32px;
+
+  .graph-title {
+    width: 100%;
+    padding: 6px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-on-surface);
+
+    .ellipsis {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &.hidden {
+        visibility: hidden;
+      }
+    }
+
+    .title-color {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+  }
+
+  // Keep in sync with TOOLBAR_SLOT_WIDTH in the component: state layer size + gap.
+  .graph-toolbar {
+    width: 100%;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: 2px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.35s ease-in-out;
+
+    &.menu-open {
+      opacity: 1;
+    }
+
+    // Set on the button, not the container: Material declares these tokens on the button element
+    // itself, so an inherited value from an ancestor would lose.
+    button.mdc-icon-button {
+      --mat-icon-button-state-layer-size: 28px;
+      // Must match the icons' actual 16px (mat-icon.sm), not the app-wide 20px default: Material
+      // derives the button's padding from this token, so a mismatch leaves vertical slack that
+      // inline layout resolves off the strut's baseline — and Firefox's font metrics put the icon
+      // 2px below centre there, while Chrome happens to land centred.
+      --mat-icon-button-icon-size: 16px;
+      width: 28px;
+      height: 28px;
+    }
+
+    button.active {
+      mat-icon, .axis-badge {
+        color: var(--color-primary);
+      }
+      .axis-badge {
+        background-color: var(--color-surface-container-highest);
+      }
+    }
+
+
+    // X / Y letter over the icon's top-right corner, telling the two log-scale toggles apart.
+    .axis-badge {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      font-size: 6px;
+      font-weight: 700;
+      pointer-events: none;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--color-surface-container);
+      z-index: 1;
+      line-height: 10px;
+    }
+  }
+}
+
+.scalar-graph:hover .graph-toolbar {
+  opacity: 1;
+}
+
+// The overflow menu renders in the CDK overlay, outside this component's encapsulation.
+::ng-deep .scalar-toolbar-menu mat-icon.active {
+  color: var(--color-primary);
+}
+
+.graph-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+
+  canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .plot-loader {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  // Sits over the placeholder axes drawn for a frame with no samples. Matches the app's other
+  // chart empty states (icon over a 16px caption) so it reads as the panel's message, not a label.
+  .empty-message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+    text-align: center;
+    // Not --color-empty-state: it sits a shade away from the grid lines' --color-outline-variant, so
+    // the notice blended into them. The halo breaks the lines running behind the glyphs, which a
+    // plate would do too — but a plate would have to guess the host panel's background colour.
+    color: var(--color-on-surface);
+    // Halo in the chart's own background token (Plotly gets it as paper_bgcolor), stacked so it
+    // fades the grid lines out right around the glyphs. Deliberately not a plate or a radial
+    // gradient: the token is a shade off the host panels' background, so anything covering an area
+    // shows up as a tinted box or blob, whereas a shadow cast from the glyph outlines does not.
+    filter: drop-shadow(0 0 4px var(--color-surface))
+            drop-shadow(0 0 8px var(--color-surface))
+            drop-shadow(0 0 12px var(--color-surface));
+
+    mat-icon {
+      width: 48px;
+      height: 48px;
+      font-size: 48px;
+      // The glyph is wider than its em box; mat-icon clips by default.
+      overflow: visible;
+      color: var(--color-on-surface-variant);
+    }
+
+    h4 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+  }
+
+  .unified-tooltip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 2;
+    max-width: 320px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+    background-color: var(--color-inverse-surface);
+    color: var(--color-inverse-on-surface);
+
+    .tooltip-title {
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
+    .tooltip-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tooltip-swatch {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .tooltip-label {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tooltip-value {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 8px 4px 0;
+  max-height: 96px;
+  overflow-y: auto;
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--color-on-surface-variant);
+    max-width: 240px;
+
+    &.hidden-series {
+      opacity: 0.4;
+
+      .legend-label {
+        text-decoration: line-through;
+      }
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      padding: 0;
+      background: none;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      cursor: url(../../../../webapp-common/assets/icons/pallete-cursor.svg) 6 0, pointer;
+      &:hover {
+        box-shadow: 0 0 0 1px var(--color-surface), 0 0 0 2px var(--color-outline-variant);
+      }
+    }
+
+    .legend-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: left;
+    }
+  }
+}

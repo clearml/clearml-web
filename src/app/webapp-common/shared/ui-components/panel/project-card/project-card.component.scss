@@ -9,6 +9,12 @@ hr {
   margin-bottom: 8px;
 }
 
+.home-icon {
+  flex-shrink: 0;
+  margin-right: 6px;
+  color: var(--color-primary);
+}
+
 .project-tag {
   @include common.card-header-tag();
   color: var(--color-tertiary);

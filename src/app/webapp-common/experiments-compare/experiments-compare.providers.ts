@@ -25,7 +25,7 @@ export const COMPARE_STORE_KEY = 'experimentsCompare';
 export const COMPARE_CONFIG_TOKEN =
   new InjectionToken<StoreConfig<IExperimentCompareChartsState>>('CompareConfigToken');
 
-export const compareSyncedKeys = [];
+export const compareSyncedKeys: string[] = [];
 
 const localStorageKey = '_saved_compare_state_';
 
@@ -33,7 +33,7 @@ export const getCompareConfig = (userPreferences: UserPreferences) => ({
   metaReducers: [
     (reducer: ActionReducer<any>) => {
       let onInit = true;
-      return (state, action) => {
+      return (state: any, action: any) => {
         const nextStateOrg = reducer(state, action);
         let nextState = nextStateOrg;
         if (onInit) {
@@ -45,7 +45,7 @@ export const getCompareConfig = (userPreferences: UserPreferences) => ({
               ...nextStateOrg,
               charts: {
                 ...nextStateOrg.charts,
-                settingsList: savedState.charts.settingsList.reduce((acc, setting) => {
+                settingsList: savedState.charts.settingsList.reduce((acc: Record<string, any>, setting: any) => {
                   acc[setting.id] = setting;
                   return acc;
                 }, {})
@@ -56,7 +56,7 @@ export const getCompareConfig = (userPreferences: UserPreferences) => ({
           return merge({}, nextState, savedState);
         }
         if (action.type.startsWith('EXPERIMENTS_COMPARE_')) {
-          localStorage.setItem(localStorageKey, JSON.stringify(pick(nextState, ['charts.settingsList', 'charts.scalarsHoverMode', 'compareHeader.hideIdenticalRows'])));
+          localStorage.setItem(localStorageKey, JSON.stringify(pick(nextState, ['charts.settingsList', 'charts.scalarsHoverMode', 'compareHeader.hideIdenticalRows', 'compareHeader.showMetricValuesChart'])));
         }
         return nextState;
       };

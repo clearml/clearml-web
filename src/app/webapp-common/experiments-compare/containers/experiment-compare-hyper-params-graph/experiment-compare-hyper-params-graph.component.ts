@@ -145,12 +145,12 @@ export class ExperimentCompareHyperParamsGraphComponent implements OnDestroy {
       .subscribe(([allParams, hideIdentical]) => {
         this.showIdenticalParamsActive = !hideIdentical;
         this.hyperParams = Object.entries(allParams)
-          .reduce((acc, [sectionKey, params]) => {
+          .reduce<Record<string, Record<string, string>>>((acc, [sectionKey, params]) => {
             const section = Object.keys(params)
               .sort((a, b) => a.toLowerCase() > b.toLowerCase() ? 1 : -1)
-              .reduce((acc2, paramKey) => {
+              .reduce<Record<string, string>>((acc2, paramKey) => {
                 if (!hideIdentical || params[paramKey]) {
-                  acc2[paramKey] = true;
+                  acc2[paramKey] = true as unknown as string;
                 }
                 return acc2;
               }, {});
@@ -194,7 +194,7 @@ export class ExperimentCompareHyperParamsGraphComponent implements OnDestroy {
           this.selectedMetric = undefined;
         }
         if (queryParams.metricVariants !== undefined && flatVariants?.length > 0) {
-          this.selectedMetrics = !queryParams.metricVariants ? [] : queryParams.metricVariants?.split(',').map(path => {
+          this.selectedMetrics = !queryParams.metricVariants ? [] : queryParams.metricVariants?.split(',').map((path: string) => {
             const variant = flatVariants.find(m => path.startsWith(m.path));
             return {
               metric: variant.name.split('/')[0],
@@ -282,7 +282,7 @@ export class ExperimentCompareHyperParamsGraphComponent implements OnDestroy {
     this.updateServer({...$event.variant, valueType: $event.valueType}, this.selectedHyperParams);
   }
 
-  selectedParamsChanged({param}) {
+  selectedParamsChanged({param}: {param: string}) {
     const selected = this.paramDecoder(param);
     const included = this.selectedHyperParams?.some(p => p.name === selected.name && p.section === selected.section);
     if (this.scatter) {
@@ -364,7 +364,7 @@ export class ExperimentCompareHyperParamsGraphComponent implements OnDestroy {
     this.updateServer(null, undefined, false, undefined, []);
   }
 
-  selectedParamsForHoverChanged({param}) {
+  selectedParamsForHoverChanged({param}: {param: string}) {
     const selected = this.paramDecoder(param);
     const included = this.selectedParamsHoverInfo.some(p => p.name === selected.name && p.section === selected.section);
     const newSelectedParamsList = included ?
@@ -384,12 +384,24 @@ export class ExperimentCompareHyperParamsGraphComponent implements OnDestroy {
   }
 
   multiMetricVariantSelected($event: SelectionEvent) {
-    if ($event.valueType) {
-      const selectedVariant = {...$event.variant, valueType: $event.valueType};
-      const newSelectedVariantList = $event.addCol ? [...this.selectedMetrics, selectedVariant] :
-        [...this.selectedMetrics.filter(metricVar => !isEqual(metricVar, selectedVariant))];
-      this.updateServer(null, this.selectedHyperParams, false, undefined, newSelectedVariantList);
+    if (!$event.valueType) {
+      return;
     }
+    const selectedVariant = {...$event.variant, valueType: $event.valueType};
+    // Unchecking a variant emits one event per value type (last/min/max) in the same tick, while
+    // selectedMetrics only comes back asynchronously from the query params. Reduce the list locally
+    // so each event builds on the previous one instead of overwriting its removal.
+    this.selectedMetrics = [
+      ...this.selectedMetrics.filter(metricVar => !this.sameMetricVariant(metricVar, selectedVariant)),
+      ...($event.addCol ? [selectedVariant] : [])
+    ];
+    this.updateServer(null, this.selectedHyperParams, false, undefined, this.selectedMetrics);
+  }
+
+  // Compare by hashes rather than deep equality: the selected variants are rebuilt from the query
+  // params, so their metric/variant names don't survive a '/' inside the metric name.
+  private sameMetricVariant(a: SelectedMetricVariant, b: SelectedMetricVariant) {
+    return a.metric_hash === b.metric_hash && a.variant_hash === b.variant_hash && a.valueType === b.valueType;
   }
 
 

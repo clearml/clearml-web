@@ -1,4 +1,4 @@
-import {AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, Renderer2} from '@angular/core';
+import {afterNextRender, Component, computed, ElementRef, inject, input, output, Renderer2, signal} from '@angular/core';
 
 import {NotifierAnimationData} from '../models/notifier-animation.model';
 import {NotifierAnimationService} from '../services/notifier-animation.service';
@@ -9,6 +9,17 @@ import {NotifierTimerService} from '../services/notifier-timer.service';
 import {NgTemplateOutlet} from '@angular/common';
 import {MatIcon} from '@angular/material/icon';
 import {MatIconButton} from '@angular/material/button';
+import {Action} from '@ngrx/store';
+
+/**
+ * A labelled action link rendered inside a toast (e.g. an "Undo" link). Clicking it
+ * dispatches its NgRx `actions`, which are collected into `actionsClicked` and emitted
+ * to the notification's observer for the layout effect to dispatch.
+ */
+export interface NotifierUserAction {
+  name: string;
+  actions: Action[];
+}
 
 /**
  * Notifier notification component
@@ -17,14 +28,23 @@ import {MatIconButton} from '@angular/material/button';
  * notification, in particular to animate this notification in and out, as well as shift (move) this notification vertically around.
  * Furthermore, the notification component handles all interactions the user has with this notification / component, such as clicks and
  * mouse movements.
+ *
+ * Rendering note: static presentation (type/theme classes, screen-edge offsets, the countdown
+ * timer bar) is driven by host/template bindings. The show / hide / shift transforms stay
+ * imperative because they are performed via the Web Animations API (`element.animate`), which
+ * template bindings cannot express.
  */
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush, // (#perfmatters)
   host: {
     '(click)': 'onNotificationClick()',
     '(mouseout)': 'onNotificationMouseout()',
     '(mouseover)': 'onNotificationMouseover()',
-    class: 'notifier__notification'
+    'class': 'notifier__notification',
+    '[class]': 'hostClasses()',
+    '[style.left]': 'hostLeft',
+    '[style.right]': 'hostRight',
+    '[style.top]': 'hostTop',
+    '[style.bottom]': 'hostBottom',
   },
   providers: [
     // We provide the timer to the component's local injector, so that every notification components gets its own
@@ -39,7 +59,7 @@ import {MatIconButton} from '@angular/material/button';
     MatIconButton,
   ]
 })
-export class NotifierNotificationComponent implements AfterViewInit {
+export class NotifierNotificationComponent {
 
   icons = {
     'info': 'al-ico-info-circle',
@@ -51,45 +71,60 @@ export class NotifierNotificationComponent implements AfterViewInit {
   /**
    * Input: Notification object, contains all details necessary to construct the notification
    */
-  @Input()
-  public notification: NotifierNotification;
+  public readonly notification = input.required<NotifierNotification>();
 
   /**
    * Output: Ready event, handles the initialization success by emitting a reference to this notification component
    */
-  @Output()
-  public ready: EventEmitter<NotifierNotificationComponent>;
+  public readonly ready = output<NotifierNotificationComponent>();
 
   /**
    * Output: Dismiss event, handles the click on the dismiss button by emitting the notification ID of this notification component
    */
-  @Output()
-  public dismiss: EventEmitter<string>;
+  public readonly dismiss = output<string>();
+
+  private readonly renderer = inject(Renderer2);
+  private readonly timerService = inject(NotifierTimerService);
+  private readonly animationService = inject(NotifierAnimationService);
 
   /**
    * Notifier configuration
    */
-  public readonly config: NotifierConfig;
-
-  /**
-   * Notifier timer service
-   */
-  private readonly timerService: NotifierTimerService;
-
-  /**
-   * Notifier animation service
-   */
-  private readonly animationService: NotifierAnimationService;
-
-  /**
-   * Angular renderer, used to preserve the overall DOM abstraction & independence
-   */
-  private readonly renderer: Renderer2;
+  public readonly config: NotifierConfig = inject(NotifierService).getConfig();
 
   /**
    * Native element reference, used for manipulating DOM properties
    */
-  private readonly element: HTMLElement;
+  private readonly element: HTMLElement = inject(ElementRef).nativeElement;
+
+  /**
+   * Type + theme classes applied to the host element.
+   */
+  protected readonly hostClasses = computed(() =>
+    `notifier__notification--${this.notification().type} notifier__notification--${this.config.theme}`);
+
+  // Static screen-edge offsets (from config); null means "leave unset".
+  protected readonly hostLeft = this.config.position.horizontal.position === 'left'
+    ? `${this.config.position.horizontal.distance}px`
+    : (this.config.position.horizontal.position === 'middle' ? '50%' : null);
+  protected readonly hostRight = this.config.position.horizontal.position === 'right'
+    ? `${this.config.position.horizontal.distance}px` : null;
+  protected readonly hostTop = this.config.position.vertical.position === 'top'
+    ? `${this.config.position.vertical.distance}px` : null;
+  protected readonly hostBottom = this.config.position.vertical.position !== 'top'
+    ? `${this.config.position.vertical.distance}px` : null;
+
+  /**
+   * Countdown timer bar duration (ms), derived reactively from the config / per-notification
+   * auto-hide value. Null when the notification does not auto-hide, which also hides the bar
+   * (see the template binding). Running/paused mirror the auto-hide timer.
+   */
+  protected readonly autoHideDurationMs = computed<number | null>(() => {
+    const autoHide = this.getAutoHide(this.config.behaviour, this.notification().type);
+    return this.shouldAutoHide(autoHide) ? autoHide as number : null;
+  });
+  protected readonly timerBarRunning = signal(false);
+  protected readonly timerBarPaused = signal(false);
 
   /**
    * Current notification height, calculated and cached here (#perfmatters)
@@ -104,38 +139,19 @@ export class NotifierNotificationComponent implements AfterViewInit {
   /**
    * Current notification shift, calculated and cached here (#perfmatters)
    */
-  private elementShift: number;
-  public actionsClicked: any[] = [];
+  private elementShift = 0;
+  public actionsClicked: Action[] = [];
 
-  /**
-   * Constructor
-   *
-   * @param elementRef               Reference to the component's element
-   * @param renderer                 Angular renderer
-   * @param notifierService          Notifier service
-   * @param notifierTimerService     Notifier timer service
-   * @param notifierAnimationService Notifier animation service
-   */
-  public constructor(elementRef: ElementRef, renderer: Renderer2, notifierService: NotifierService,
-                     notifierTimerService: NotifierTimerService, notifierAnimationService: NotifierAnimationService) {
-    this.config = notifierService.getConfig();
-    this.ready = new EventEmitter<NotifierNotificationComponent>();
-    this.dismiss = new EventEmitter<string>();
-    this.timerService = notifierTimerService;
-    this.animationService = notifierAnimationService;
-    this.renderer = renderer;
-    this.element = elementRef.nativeElement;
-    this.elementShift = 0;
-  }
-
-  /**
-   * Component after view init lifecycle hook, setts up the component and then emits the ready event
-   */
-  public ngAfterViewInit(): void {
-    this.setup();
-    this.elementHeight = this.element.offsetHeight;
-    this.elementWidth = this.element.offsetWidth;
-    this.ready.emit(this);
+  constructor() {
+    // Deferred to after the first render (replaces the former ngAfterViewInit hook): the
+    // view must exist for the middle-centering transform and for the element measurements
+    // to be accurate before we hand this component to the container via `ready`.
+    afterNextRender(() => {
+      this.positionMiddle();
+      this.elementHeight = this.element.offsetHeight;
+      this.elementWidth = this.element.offsetWidth;
+      this.ready.emit(this);
+    });
   }
 
   /**
@@ -186,7 +202,7 @@ export class NotifierNotificationComponent implements AfterViewInit {
       if (this.config.animations.enabled && this.config.animations.show.speed > 0) {
 
         // Get animation data
-        const animationData: NotifierAnimationData = this.animationService.getAnimationData('show', this.notification);
+        const animationData: NotifierAnimationData = this.animationService.getAnimationData('show', this.notification());
 
         // Set initial styles (styles before animation), prevents quick flicker when animation starts
         const animatedProperties: string[] = Object.keys(animationData.keyframes[0]);
@@ -224,13 +240,18 @@ export class NotifierNotificationComponent implements AfterViewInit {
   public hide(): Promise<undefined> {
     return new Promise<undefined>((resolve: (value: PromiseLike<undefined>) => void) => {
 
-      this.stopAutoHideTimer();
+      // Stop the underlying auto-hide timer, but keep the countdown bar in its current
+      // (depleted) visual state. Clearing timerBarRunning here would drop the `--running`
+      // class and, with it, the CSS animation — reverting the bar to its base
+      // `transform: scaleX(1)` and briefly snapping it back to full while the toast
+      // animates out (DAG-20005).
+      this.timerService.stop();
 
-      this.notification.observer.next(this.actionsClicked);
-      this.notification.observer.complete();
+      this.notification().observer.next(this.actionsClicked);
+      this.notification().observer.complete();
       // Are animations enabled?
       if (this.config.animations.enabled && this.config.animations.hide.speed > 0) {
-        const animationData: NotifierAnimationData = this.animationService.getAnimationData('hide', this.notification);
+        const animationData: NotifierAnimationData = this.animationService.getAnimationData('hide', this.notification());
         const animation: Animation = this.element.animate(animationData.keyframes, animationData.options);
         animation.onfinish = () => {
           resolve(null); // Done
@@ -295,7 +316,7 @@ export class NotifierNotificationComponent implements AfterViewInit {
 
   }
 
-  public onActionClick(userAction): void {
+  public onActionClick(userAction: NotifierUserAction): void {
     this.actionsClicked.push(...userAction.actions);
     this.onClickDismiss();
   }
@@ -304,7 +325,7 @@ export class NotifierNotificationComponent implements AfterViewInit {
    * Handle click on dismiss button
    */
   public onClickDismiss(): void {
-    this.dismiss.emit(this.notification.id);
+    this.dismiss.emit(this.notification().id);
   }
 
   /**
@@ -343,7 +364,11 @@ export class NotifierNotificationComponent implements AfterViewInit {
    * or extract the value if autoHide is an object, defaulting to the default
    * key or false.
    */
-  private getAutoHide(behaviour, type: string) {
+  private getAutoHide(behaviour: NotifierConfig['behaviour'], type: string) {
+    // A per-notification override wins over the global per-type behaviour.
+    if (this.notification().autoHide !== undefined) {
+      return this.notification().autoHide;
+    }
     if (typeof (behaviour.autoHide) === 'object') {
       return behaviour.autoHide[type] !== undefined ?
         behaviour.autoHide[type] :
@@ -354,7 +379,7 @@ export class NotifierNotificationComponent implements AfterViewInit {
     return behaviour.autoHide;
   }
 
-  private shouldAutoHide(autoHide): boolean {
+  private shouldAutoHide(autoHide: number | false): boolean {
     return autoHide !== false && autoHide > 0;
   }
 
@@ -362,11 +387,13 @@ export class NotifierNotificationComponent implements AfterViewInit {
    * Start the auto hide timer (if enabled)
    */
   private startAutoHideTimer(): void {
-    const autoHide = this.getAutoHide(this.config.behaviour, this.notification.type);
+    const autoHide = this.getAutoHide(this.config.behaviour, this.notification().type);
     if (this.shouldAutoHide(autoHide)) {
-      this.timerService.start(autoHide).then(() => {
+      this.timerService.start(autoHide as number).then(() => {
         this.onClickDismiss();
       });
+      this.timerBarPaused.set(false);
+      this.timerBarRunning.set(true);
     }
   }
 
@@ -374,9 +401,10 @@ export class NotifierNotificationComponent implements AfterViewInit {
    * Pause the auto hide timer (if enabled)
    */
   private pauseAutoHideTimer(): void {
-    const autoHide = this.getAutoHide(this.config.behaviour, this.notification.type);
+    const autoHide = this.getAutoHide(this.config.behaviour, this.notification().type);
     if (this.shouldAutoHide(autoHide)) {
       this.timerService.pause();
+      this.timerBarPaused.set(true);
     }
   }
 
@@ -384,9 +412,10 @@ export class NotifierNotificationComponent implements AfterViewInit {
    * Continue the auto hide timer (if enabled)
    */
   private continueAutoHideTimer(): void {
-    const autoHide = this.getAutoHide(this.config.behaviour, this.notification.type);
+    const autoHide = this.getAutoHide(this.config.behaviour, this.notification().type);
     if (this.shouldAutoHide(autoHide)) {
       this.timerService.continue();
+      this.timerBarPaused.set(false);
     }
   }
 
@@ -394,37 +423,24 @@ export class NotifierNotificationComponent implements AfterViewInit {
    * Stop the auto hide timer (if enabled)
    */
   private stopAutoHideTimer(): void {
-    const autoHide = this.getAutoHide(this.config.behaviour, this.notification.type);
+    const autoHide = this.getAutoHide(this.config.behaviour, this.notification().type);
     if (this.shouldAutoHide(autoHide)) {
       this.timerService.stop();
+      this.timerBarRunning.set(false);
     }
   }
 
   /**
-   * Initial notification setup
+   * Horizontal 'middle' needs a transform to self-center; it's animation-coupled so it
+   * stays imperative. Other offsets (left/right/top/bottom) are host style bindings.
+   *
+   * (The countdown bar is armed reactively via the `autoHideDurationMs` computed above.)
    */
-  private setup(): void {
-
-    // Set start position (initially the exact same for every new notification)
-    if (this.config.position.horizontal.position === 'left') {
-      this.renderer.setStyle(this.element, 'left', `${this.config.position.horizontal.distance}px`);
-    } else if (this.config.position.horizontal.position === 'right') {
-      this.renderer.setStyle(this.element, 'right', `${this.config.position.horizontal.distance}px`);
-    } else {
-      this.renderer.setStyle(this.element, 'left', '50%');
+  private positionMiddle(): void {
+    if (this.config.position.horizontal.position === 'middle') {
       // Let's get the GPU handle some work as well (#perfmatters)
       this.renderer.setStyle(this.element, 'transform', 'translate3d( -50%, 0, 0 )');
     }
-    if (this.config.position.vertical.position === 'top') {
-      this.renderer.setStyle(this.element, 'top', `${this.config.position.vertical.distance}px`);
-    } else {
-      this.renderer.setStyle(this.element, 'bottom', `${this.config.position.vertical.distance}px`);
-    }
-
-    // Add classes (responsible for visual design)
-    this.renderer.addClass(this.element, `notifier__notification--${this.notification.type}`);
-    this.renderer.addClass(this.element, `notifier__notification--${this.config.theme}`);
-
   }
 
 }

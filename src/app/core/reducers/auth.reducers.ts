@@ -1,8 +1,8 @@
-import {commonAuthReducer, initAuth, selectAuth} from '@common/core/reducers/common-auth-reducer';
+import {commonAuthReducer, Credentials, initAuth, selectAuth} from '@common/core/reducers/common-auth-reducer';
 import {createReducer, createSelector} from '@ngrx/store';
 
-const extraCredentials = [];
-const services = [];
+const extraCredentials: Credentials[] = [];
+const services: {type: string}[] = [];
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const selectExtraCredentials = createSelector(selectAuth, state => extraCredentials);

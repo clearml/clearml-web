@@ -1,5 +1,5 @@
 <form [formGroup]="filterForm" class="form-container">
-  @if (showUserFilter()) {
+  @if (showUsers()) {
     <section>
       <div class="filter-head">
         <h4>Users</h4>
@@ -18,7 +18,7 @@
       ></sm-table-filter-sort>
       <mat-chip-listbox aria-labelledby="status-chip-list-label">
         @for (user of selectedUsers(); track user?.id) {
-          <mat-chip-row (removed)="removeSelectedUser(user.id)">
+          <mat-chip-row data-id="selectedUserChip" (removed)="removeSelectedUser(user.id)">
                           <span class="name ellipsis">{{ user.name }}</span>
               <button class="remove-button" matChipRemove data-id="removeGlobalUserFilter">
                           <mat-icon fontSet="al" fontIcon="al-ico-dialog-x" class="xs pointer"></mat-icon>
@@ -30,7 +30,7 @@
       </mat-chip-listbox>
       <!-- empty state  -->
       @if (userFilter.value?.length === 0) {
-        <div class="empty-state">No users selected</div>
+        <div class="empty-state" data-id="noUsersSelectedEmptyState">No users selected</div>
       }
     </section>
   }
@@ -47,10 +47,29 @@
         [multiple]="true"
       >
         @for (status of statusOptions(); track status) {
-          <mat-chip-option [value]="status">
+          <mat-chip-option data-id="statusFilterChip" [value]="status">
             <span class="d-flex gap-2 ps-2">
               <sm-status-icon-label [externalStatusLabels]="statusOptionsLabels()" [status]="status"></sm-status-icon-label>
             </span>
+          </mat-chip-option>
+        }
+      </mat-chip-listbox>
+    </section>
+  }
+
+  @if (categoryOptions()?.length > 0) {
+    <section class="status-filter-container">
+      <div class="filter-head">
+        <h4>Category</h4>
+      </div>
+      <mat-chip-listbox
+        formControlName="categoryFilter"
+        aria-labelledby="category-chip-list-label"
+        [multiple]="true"
+      >
+        @for (category of categoryOptions(); track category) {
+          <mat-chip-option data-id="categoryFilterChip" [value]="category">
+            <span class="ps-2">{{ category }}</span>
           </mat-chip-option>
         }
       </mat-chip-listbox>
@@ -68,7 +87,7 @@
         [multiple]="true"
       >
         @for (type of typeOptions(); track type) {
-          <mat-chip-option [value]="type">
+          <mat-chip-option data-id="typeFilterChip" [value]="type">
             <span class="d-flex gap-2 ps-2">
               <mat-icon fontSet="al" [fontIcon]="'al-ico-type-' + (type?.replace('_', '-') ?? 'training')" class="sm"></mat-icon>
               {{ type | replaceViaMapPipe: EXPERIMENTS_STATUS_LABELS }}
@@ -78,38 +97,40 @@
       </mat-chip-listbox>
     </section>
   }
-  <section>
-    <div class="filter-head mb-1">
-      <h4>Tags</h4>
-      <button mat-icon-button class="sm" data-id="addTagFilterButton" (click)="openTagMenu()">
-        <mat-icon fontSet="al" fontIcon="al-ico-add"></mat-icon>
-      </button>
-    </div>
-    <sm-tag-list
-      [class.menu-open]="tagsMenuTrigger?.menuOpen"
-      [tags]="tagsFilter.value"
-      [showAddTagOnlyOnHover]="true"
-      [showAddTag]="false"
-      (add)="openTagMenu()"
-      (remove)="removeTag($event)"></sm-tag-list>
-    <span
-      #tagsMenuTrigger="matMenuTrigger"
-      [matMenuTriggerFor]="tagsMenu.matMenu()"
-      (menuClosed)="tagsMenuClosed()"
-    ></span>
-    <sm-tags-menu
-      #tagsMenu
-      [tags]="tagsFilter.value"
-      [companyTags]="tags()"
-      [disableFilterByProject]="true"
-      [disableCreateNew]="true"
-      [disableColorManagement]="true"
-      (tagSelected)="addTag($event)"
-    ></sm-tags-menu>
-    @if (tagsFilter.value?.length === 0) {
-      <div class="empty-state">No tags selected</div>
-    }
-  </section>
+  @if (showTagsFilter()) {
+    <section>
+      <div class="filter-head mb-1">
+        <h4>Tags</h4>
+        <button mat-icon-button class="sm" data-id="addTagFilterButton" (click)="openTagMenu()">
+          <mat-icon fontSet="al" fontIcon="al-ico-add"></mat-icon>
+        </button>
+      </div>
+      <sm-tag-list
+        [class.menu-open]="tagsMenuTrigger?.menuOpen"
+        [tags]="tagsFilter.value"
+        [showAddTagOnlyOnHover]="true"
+        [showAddTag]="false"
+        (add)="openTagMenu()"
+        (remove)="removeTag($event)"></sm-tag-list>
+      <span
+        #tagsMenuTrigger="matMenuTrigger"
+        [matMenuTriggerFor]="tagsMenu.matMenu()"
+        (menuClosed)="tagsMenuClosed()"
+      ></span>
+      <sm-tags-menu
+        #tagsMenu
+        [tags]="tagsFilter.value"
+        [companyTags]="tags()"
+        [disableFilterByProject]="true"
+        [disableCreateNew]="true"
+        [disableColorManagement]="true"
+        (tagSelected)="addTag($event)"
+      ></sm-tags-menu>
+      @if (tagsFilter.value?.length === 0) {
+        <div class="empty-state" data-id="noTagsSelectedEmptyState">No tags selected</div>
+      }
+    </section>
+  }
 
   <div class="clear-all">
     <a href="#" data-id="globalClearAllFilters" (click)="$event.preventDefault(); clearAllFilters()" [class.disabled]="!isFiltered()">Clear all filters</a>

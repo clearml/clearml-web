@@ -1,6 +1,7 @@
 @if (activateFromMenuButton()) {
   <div [matMenuTriggerFor]="experimentMenu"
     class="p-0 cell menu-button al-icon sm-md al-ico-bars-menu"
+    data-id="entityMenuTrigger"
   ></div>
 } @else {
   <div
@@ -76,11 +77,12 @@
       <span
         class="ellipsis inline font-weight-bold me-1"
         style="max-width: 200px;"
+        data-id="publishSelectedName"
         [smTooltip]="selectedExperiments[0]?.name"
         smShowTooltipIfEllipsis
       >{{selectedExperiments[0]?.name}}</span>
     } @else {
-      <span class="font-weight-bold me-1">{{selectedExperiments.length}} dataset versions</span>
+      <span class="font-weight-bold me-1" data-id="publishSelectedCount">{{selectedExperiments.length}} dataset versions</span>
     }
     <span class="inline">status will be set to Published.</span>
   </div>

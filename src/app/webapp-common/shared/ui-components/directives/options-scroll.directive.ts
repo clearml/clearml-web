@@ -1,4 +1,4 @@
-import {Directive, EventEmitter, Input, Output} from '@angular/core';
+import { Directive, EventEmitter, Input, Output, inject } from '@angular/core';
 import {MatAutocomplete} from '@angular/material/autocomplete';
 import {fromEvent, switchMap} from 'rxjs';
 import {debounceTime, takeUntil} from 'rxjs/operators';
@@ -13,11 +13,13 @@ export interface IAutoCompleteScrollEvent {
   selector: '[smOptionsScroll]'
 })
 export class OptionsScrollDirective {
+  autoComplete = inject(MatAutocomplete);
+
 
   @Input() thresholdPercent = .95;
   @Output() smOptionsScroll = new EventEmitter<IAutoCompleteScrollEvent>();
 
-  constructor(public autoComplete: MatAutocomplete) {
+  constructor() {
     this.autoComplete.opened.pipe(
       takeUntilDestroyed(),
       debounceTime(50),

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {Component, input, output } from '@angular/core';
 import {CircleTypeEnum} from '~/shared/constants/non-common-consts';
 import {TIME_FORMAT_STRING} from '@common/constants';
 import {CopyClipboardComponent} from '@common/shared/ui-components/indicators/copy-clipboard/copy-clipboard.component';
@@ -16,7 +16,6 @@ import {Model} from '~/business-logic/model/models/model';
     selector: 'sm-model-card',
     templateUrl: './model-card.component.html',
     styleUrls: ['./model-card.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         CopyClipboardComponent,
         TooltipDirective,

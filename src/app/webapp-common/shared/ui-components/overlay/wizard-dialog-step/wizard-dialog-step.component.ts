@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {Component, input} from '@angular/core';
 
 import {CdkScrollable} from '@angular/cdk/overlay';
 
@@ -6,7 +6,6 @@ import {CdkScrollable} from '@angular/cdk/overlay';
   selector: 'sm-wizard-dialog-step',
   templateUrl: './wizard-dialog-step.component.html',
   styleUrls: ['./wizard-dialog-step.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CdkScrollable
   ]

@@ -43,7 +43,8 @@ export class AzureStorageCredentialsComponent implements OnInit {
   ngOnInit(): void {
     this.form = this.rootFormGroup.control.get(this.formGroupName()) as AzureForm;
     if (this.form.controls.containers.controls.length === 0) {
-      this.addAzureBucket();
+      this.azureContainers.push(this.createAzureContainer({}));
+      this.cdr.detectChanges();
     }
   }
 
@@ -54,16 +55,16 @@ export class AzureStorageCredentialsComponent implements OnInit {
 
   addAzureBucket(): void {
     this.azureContainers.push(this.createAzureContainer({}));
-    this.form.markAsDirty();
+    this.rootFormGroup.control.markAsDirty();
     this.cdr.detectChanges();
   }
 
   removeAzureBucket(index: number): void {
     this.form.controls.containers.removeAt(index);
-    this.form.markAsDirty();
+    this.rootFormGroup.control.markAsDirty();
   }
 
-  createAzureContainer(data): FormGroup {
+  createAzureContainer(data: {account_name?: string; account_key?: string; container_name?: string; id?: string}): FormGroup {
     return this.fb.group({
       account_name: data.account_name,
       account_key: data.account_key,

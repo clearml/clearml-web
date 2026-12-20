@@ -1,0 +1,70 @@
+@if (label(); as text) {
+  @if (interactive) {
+    <button
+      type="button"
+      class="replica-badge interactive"
+      [class]="colorClass()"
+      [class.main]="!isReplica()"
+      [class.replica]="isReplica()"
+      [matMenuTriggerFor]="groupList"
+      (menuOpened)="load()"
+      (click)="$event.stopPropagation()"
+      [attr.aria-label]="text + ': show the autoscale group'"
+      [attr.data-id]="isReplica() ? 'replicaBadge' : 'mainBadge'"
+    >{{ text }}</button>
+
+    <mat-menu #groupList="matMenu" class="replica-group-list">
+      <div class="card" (click)="keepOpen($event)" data-id="replicaGroupList">
+        <div class="card-title" data-id="replicaGroupTitle">Autoscale group</div>
+        @if (group(); as g) {
+          <a class="main-name" [routerLink]="g.link" data-id="replicaMainLink">{{ g.name }}</a>
+          <div class="main-details" data-id="replicaGroupDetails">
+            @if (g.running !== undefined) {
+              <span class="detail" data-id="replicaGroupInstances">{{ g.running + (g.pending ?? 0) }} instances@if (g.pending) {, {{ g.pending }} pending}</span>
+            }
+            @if (g.owner) {
+              <span class="detail" data-id="replicaGroupOwner">owner {{ g.owner }}</span>
+            }
+            @if (g.started) {
+              <span class="detail" data-id="replicaGroupStarted">started {{ g.started | date: timeFormat }}</span>
+            }
+          </div>
+          @if (members().length) {
+            <ul class="members" data-id="replicaGroupMembers">
+              @for (member of members(); track member.id) {
+                <li class="member" [class.current]="member.current" data-id="groupMember">
+                  <span class="replica-badge" [class]="colorClass()" [class.main]="!member.replica" [class.replica]="member.replica" data-id="groupMemberLabel">{{ member.label }}</span>
+                  <a class="member-link" [routerLink]="member.link" data-id="groupMemberLink">{{ member.id.slice(0, 8) }}</a>
+                  <span class="member-status" data-id="groupMemberStatus">{{ member.status }}</span>
+                  @if (member.machine) {
+                    <span class="member-machine" [title]="member.machine" data-id="groupMemberMachine">{{ member.machine }}</span>
+                  }
+                  @if (member.current) {
+                    <span class="this-task" data-id="groupMemberCurrent">this task</span>
+                  }
+                </li>
+              }
+            </ul>
+            @if (g.truncated) {
+              <div class="main-details" data-id="replicaGroupTruncated">Only the most recent members are listed.</div>
+            }
+          }
+          <a class="open-link" [routerLink]="g.link" data-id="replicaOpenMainLink">Open app instance →</a>
+        } @else if (loading()) {
+          <div class="main-details" data-id="replicaGroupLoading">Loading…</div>
+        } @else {
+          <div class="main-id" data-id="replicaGroupMainId">{{ attribution()?.app_instance }}</div>
+          <div class="main-details" data-id="replicaGroupUnavailable">The main instance is not available to you.</div>
+        }
+      </div>
+    </mat-menu>
+  } @else {
+    <span
+      class="replica-badge"
+      [class]="colorClass()"
+      [class.main]="!isReplica()"
+      [class.replica]="isReplica()"
+      [attr.data-id]="isReplica() ? 'replicaBadge' : 'mainBadge'"
+    >{{ text }}</span>
+  }
+}

@@ -8,8 +8,29 @@ as-split {
     }
   }
 
-  .as-split-area {
-    transition: flex-basis .5s;
+  // NOTE: a `.as-split-area { transition: flex-basis .5s }` rule used to live here. It was dead —
+  // angular-split v20 lays the areas out with CSS grid, so `flex-basis` stays `auto` and no
+  // transition was ever scheduled for it. The real animation is angular-split's own
+  // `transition: grid-template var(--_as-transition-duration)`, tunable through the registered
+  // `--as-transition-duration` property (default .3s).
+
+  // Firefox cannot paint through the frame that opens a panel: the panel renders and any table in
+  // the other area rebuilds while the transition clock is already running, so by Firefox's first
+  // paint the animation is roughly half over and it lands as a lurch. Delaying the start lets that
+  // work finish first, after which Firefox animates the whole range.
+  //
+  // Measured on a 1216px -> 365px change. Without a delay Firefox's first painted width is
+  // ~500-557 across 5-8 painted steps; at 250ms it is ~1200 across ~40. Chromium already paints
+  // from the start (first step 1183 of 1216), so it is deliberately left alone — a delay there
+  // would only add a stall. Shortening --as-transition-duration was tried first and is worse: it
+  // trims the visible tail rather than the stall, leaving ~3 painted steps.
+  // The class is repeated to out-specify angular-split's own `:host(.as-transition)` rule, which
+  // compiles to `[_nghost-x].as-transition` (0,2,0) and whose `transition` shorthand resets the
+  // delay to 0.
+  @supports (-moz-appearance: none) {
+    &.as-transition.as-transition {
+      transition-delay: 250ms;
+    }
   }
 
   &.as-horizontal {

@@ -26,7 +26,7 @@ export const projectsReducer = createReducer(
   ...commonProjectsReducers
 );
 
-export const projects = state => state.projects as ProjectsState;
+export const projects = (state: {projects: ProjectsState}) => state.projects as ProjectsState;
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const selectShowHidden = createSelector(projects, (state) => false);

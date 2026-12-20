@@ -4,9 +4,11 @@ import {isEqual} from 'lodash-es';
 import {
   addCredential,
   cancelS3Credentials,
+  generateMcpToken,
   removeCredential, removeSignedUrl, resetCredential, resetCredentials,
   resetDontShowAgainForBucketEndpoint,
-  saveS3Credentials, setCredentialLabel, setS3Credentials, setSignedUrl, setSignedUrls,
+  resetMcpToken,
+  saveS3Credentials, setCredentialLabel, setMcpToken, setMcpTokenError, setS3Credentials, setSignedUrl, setSignedUrls,
   showLocalFilePopUp,
   updateAllCredentials,
   updateS3Credential
@@ -39,6 +41,8 @@ export interface AuthState {
   dontShowAgainForBucketEndpoint: string;
   s3BucketCredentials: { bucketCredentials: Credentials[] };
   signedUrls: { [url: string]: { signed: string; expires: number } };
+  mcpToken: string;
+  mcpTokenError: string;
 }
 
 export const initAuth: AuthState = {
@@ -53,9 +57,11 @@ export const initAuth: AuthState = {
     bucketCredentials: []
   },
   signedUrls: {},
+  mcpToken: null,
+  mcpTokenError: null,
 };
 
-export const selectAuth = state => state.auth as AuthState;
+export const selectAuth = (state: {auth: AuthState}) => state.auth as AuthState;
 
 // Auth selectors
 export const selectRevokeSucceed = createSelector(selectAuth, state => state.revokeSucceed);
@@ -67,6 +73,8 @@ export const selectS3BucketCredentialsBucketCredentials = createSelector(selectA
 export const selectShowLocalFilesPopUp = createSelector(selectAuth, state => state.showLocalFilePopup);
 export const selectDontShowAgainForBucketEndpoint = createSelector(selectAuth, state => state.dontShowAgainForBucketEndpoint);
 export const selectSignedUrls = createSelector(selectAuth, state => state.signedUrls);
+export const selectMcpToken = createSelector(selectAuth, state => state.mcpToken);
+export const selectMcpTokenError = createSelector(selectAuth, state => state.mcpTokenError);
 export const selectSignedUrl = (url: string) => createSelector(selectAuth, state => state.signedUrls[url]);
 export const getSignedUrlOrOrigin$ = (url: string, store: Store) => store.pipe(
   select(selectSignedUrl(url)),
@@ -157,7 +165,7 @@ export const commonAuthReducer = [
   on(setSignedUrl, (state, action) => ({...state, signedUrls: {...state.signedUrls, [action.url]: {signed: action.signed, expires: action.expires}}})),
   on(setSignedUrls, (state, action) => ({...state, signedUrls: {
       ...state.signedUrls,
-      ...action.signed.reduce((acc, res) => {
+      ...action.signed.reduce<Record<string, {signed: string; expires: number}>>((acc, res) => {
         acc[res.url] = {signed: res.signed, expires: res.expires};
         return acc;
       }, {})
@@ -167,4 +175,8 @@ export const commonAuthReducer = [
     const {[action.url]: remove, ...rest} = state.signedUrls;
     return {...state, signedUrls: rest};
   }),
+  on(generateMcpToken, state => ({...state, mcpToken: initAuth.mcpToken, mcpTokenError: initAuth.mcpTokenError})),
+  on(setMcpToken, (state, action) => ({...state, mcpToken: action.token, mcpTokenError: initAuth.mcpTokenError})),
+  on(setMcpTokenError, (state, action) => ({...state, mcpToken: initAuth.mcpToken, mcpTokenError: action.error})),
+  on(resetMcpToken, state => ({...state, mcpToken: initAuth.mcpToken, mcpTokenError: initAuth.mcpTokenError})),
 ] as ReducerTypes<AuthState, ActionCreator[]>[];

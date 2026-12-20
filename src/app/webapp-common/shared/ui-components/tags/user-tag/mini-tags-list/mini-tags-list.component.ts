@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angular/core';
+import {Component, computed, inject, input} from '@angular/core';
 import {TagColorService} from '@common/shared/services/tag-color.service';
 import {MiniTagComponent} from '@common/shared/ui-components/tags/user-tag/mini-tag/mini-tag.component';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
@@ -8,7 +8,6 @@ import {PushPipe} from '@ngrx/component';
   selector: 'sm-mini-tags-list',
   templateUrl: './mini-tags-list.component.html',
   styleUrl: './mini-tags-list.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MiniTagComponent,
     TooltipDirective,

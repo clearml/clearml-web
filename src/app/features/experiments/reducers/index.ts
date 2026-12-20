@@ -24,7 +24,7 @@ export const experimentsReducers: ActionReducerMap<ExperimentState, any> = {
 
 export const reducers = experimentsReducers;
 
-export const experiments = state => state.experiments ?? {} as ExperimentState;
+export const experiments = (state: any) => state.experiments ?? {} as ExperimentState;
 
 // view selectors.
 export const experimentsView = createSelector(experiments, state => (state?.view ?? experimentsViewInitialState) as ExperimentsViewState);

@@ -12,12 +12,12 @@ export class NotifierTimerService {
   /**
    * Timestamp (in ms), created in the moment the timer starts
    */
-  private now: number;
+  private now = 0;
 
   /**
    * Remaining time (in ms)
    */
-  private remaining: number;
+  private remaining = 0;
 
   /**
    * Timeout ID, used for clearing the timeout later on
@@ -28,14 +28,6 @@ export class NotifierTimerService {
    * Promise resolve function, eventually getting called once the timer finishes
    */
   private finishPromiseResolver: (value: PromiseLike<undefined>) => void;
-
-  /**
-   * Constructor
-   */
-  public constructor() {
-    this.now = 0;
-    this.remaining = 0;
-  }
 
   /**
    * Start (or resume) the timer

@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -12,9 +11,9 @@ import {
   TemplateRef
 } from '@angular/core';
 import {TIME_FORMAT_STRING} from '@common/constants';
-import {ColHeaderTypeEnum, ISmCol} from '@common/shared/ui-components/data/table/table.consts';
+import {ColHeaderTypeEnum, ISmCol, FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {get, uniq} from 'lodash-es';
-import {FilterMetadata, PrimeTemplate} from 'primeng/api';
+import {SmTemplateDirective} from '@common/shared/ui-components/data/table/sm-template.directive';
 import {ITableExperiment} from '../../shared/common-experiment-model.model';
 import {EXPERIMENTS_TABLE_COL_FIELDS} from '~/features/experiments/shared/experiments.const';
 import {BaseTableView} from '@common/shared/ui-components/data/table/base-table-view';
@@ -77,24 +76,26 @@ import {ReplaceViaMapPipe} from '@common/shared/pipes/replaceViaMap';
 import {DurationPipe} from '@common/shared/pipes/duration.pipe';
 import {TimeAgoPipe} from '@common/shared/pipes/timeAgo';
 import {FilterPipe} from '@common/shared/pipes/filter.pipe';
+import {ReplicaBadgeComponent} from '@common/shared/components/replica-badge/replica-badge.component';
+import {badgesInView, taskAttribution, TaskWithReplicaFields} from '@common/shared/components/replica-badge/replica-attribution';
 
 @Component({
   selector: 'sm-experiments-table',
   templateUrl: './experiments-table.component.html',
   styleUrls: ['./experiments-table.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [{
     provide: MAT_TOOLTIP_DEFAULT_OPTIONS,
     useValue: {showDelay: 500, position: 'above'} as MatTooltipDefaultOptions,
   }],
   imports: [
+    ReplicaBadgeComponent,
     TooltipDirective,
     NgTemplateOutlet,
     TableCardComponent,
     TableComponent,
     TableFilterSortComponent,
     ShowTooltipIfEllipsisDirective,
-    PrimeTemplate,
+    SmTemplateDirective,
     TagListComponent,
     StatusIconLabelComponent,
     MiniTagsListComponent,
@@ -119,6 +120,11 @@ export class ExperimentsTableComponent extends BaseTableView {
   override entitiesKey = 'experiments';
   override selectedEntitiesKey = 'checkedExperiments';
   readonly getSystemTags = getSystemTags;
+  // a replica of a scaled app, or a main that has scaled: task id -> its badge (DAG-20857)
+  protected replicaBadges = computed(() => badgesInView(
+    (this.experiments() ?? []).map(experiment => ({id: experiment.id, ...taskAttribution(experiment as TaskWithReplicaFields)})),
+    {sized: false}
+  ));
   initialColumns = input(INITIAL_EXPERIMENT_TABLE_COLS);
   contextMenuTemplate = input<TemplateRef<{
     $implicit: IExperimentInfo;
@@ -183,7 +189,7 @@ export class ExperimentsTableComponent extends BaseTableView {
   );
   protected experimentsUpdated = false;
   protected roundedMetricValues = computed<Record<string, Record<string, boolean>>>(() => {
-    const roundedMetricValues = {};
+    const roundedMetricValues: Record<string, Record<string, boolean>> = {};
     this.tableCols()
       ?.filter(tableCol => tableCol.id.startsWith('last_metrics'))
       .forEach(col => this.experiments()?.forEach(exp => {
@@ -202,15 +208,15 @@ export class ExperimentsTableComponent extends BaseTableView {
       [EXPERIMENTS_TABLE_COL_FIELDS.TYPE]: filters?.[EXPERIMENTS_TABLE_COL_FIELDS.TYPE]?.value ?? [],
       [EXPERIMENTS_TABLE_COL_FIELDS.USER]: filters?.[EXPERIMENTS_TABLE_COL_FIELDS.USER]?.value ?? [],
       [EXPERIMENTS_TABLE_COL_FIELDS.TAGS]: filters?.[EXPERIMENTS_TABLE_COL_FIELDS.TAGS]?.value ?? [],
-      [EXPERIMENTS_TABLE_COL_FIELDS.PARENT]: filters?.parent?.['name']?.value ?? [],
-      [EXPERIMENTS_TABLE_COL_FIELDS.PROJECT]: filters?.project?.['name']?.value ?? [],
-      [EXPERIMENTS_TABLE_COL_FIELDS.VERSION]: filters?.hyperparams?.['properties']?.version?.value ?? null,
+      [EXPERIMENTS_TABLE_COL_FIELDS.PARENT]: (filters?.parent as Record<string, FilterMetadata>)?.['name']?.value ?? [],
+      [EXPERIMENTS_TABLE_COL_FIELDS.PROJECT]: (filters?.project as Record<string, FilterMetadata>)?.['name']?.value ?? [],
+      [EXPERIMENTS_TABLE_COL_FIELDS.VERSION]: (filters?.hyperparams as Record<string, Record<string, FilterMetadata>>)?.['properties']?.version?.value ?? null,
       [EXPERIMENTS_TABLE_COL_FIELDS.LAST_UPDATE]: filters?.[EXPERIMENTS_TABLE_COL_FIELDS.LAST_UPDATE]?.value ?? [],
       [EXPERIMENTS_TABLE_COL_FIELDS.STARTED]: filters?.[EXPERIMENTS_TABLE_COL_FIELDS.STARTED]?.value ?? []
     };
     // handle dynamic filters;
     const storeValues = createFiltersFromStore(filters || {}, false);
-    return {...filtersValues, ...storeValues};
+    return {...filtersValues, ...storeValues} as Record<string, string[]>;
   });
   protected sortByFilterValues = signal<Record<string, string[]>>(this.filtersValues());
   protected filtersSubValues = computed(() => ({
@@ -221,9 +227,9 @@ export class ExperimentsTableComponent extends BaseTableView {
   }), {equal: () => Object.keys(this.tableFilters() ?? {}).length === 0}); //Don't reset match mode when remove all filters
   private router = inject(Router);
   private readonly titleCasePipe = new TitleCasePipe();
-  protected filtersOptions = computed(() => ({
+  protected filtersOptions = computed((): Record<string, IOption[] | null> => ({
     [EXPERIMENTS_TABLE_COL_FIELDS.STATUS]: FILTERED_EXPERIMENTS_STATUS_OPTIONS(this.entityType() === EntityTypeEnum.dataset),
-    [EXPERIMENTS_TABLE_COL_FIELDS.TYPE]: uniq((this.experimentTypes() ?? []).concat(this.filtersValues[EXPERIMENTS_TABLE_COL_FIELDS.TYPE]))
+    [EXPERIMENTS_TABLE_COL_FIELDS.TYPE]: uniq((this.experimentTypes() ?? []).concat((this.filtersValues as unknown as Record<string, string[]>)[EXPERIMENTS_TABLE_COL_FIELDS.TYPE]))
       .filter(type => !!type)
       .map((type: string) => ({
         label: (type?.length < 4 ? type.toUpperCase() : this.titleCasePipe.transform((new NoUnderscorePipe()).transform(type))),
@@ -254,7 +260,7 @@ export class ExperimentsTableComponent extends BaseTableView {
         this.sortByFilterValues()[EXPERIMENTS_TABLE_COL_FIELDS.PROJECT]
       ),
     [EXPERIMENTS_TABLE_COL_FIELDS.VERSION]: [],
-    ...Object.entries(this.hyperParamsOptions() ?? []).reduce((acc, [id, values]) => {
+    ...Object.entries(this.hyperParamsOptions() ?? []).reduce<Record<string, IOption[] | null>>((acc, [id, values]) => {
       acc[id] = values === null ?
         null :
         this.sortOptionsList([{label: '(No Value)', value: null}].concat(values.map(value => ({
@@ -346,7 +352,7 @@ export class ExperimentsTableComponent extends BaseTableView {
     this.experimentsSelectionChanged.emit(selection);
   }
 
-  openContextMenu(data: { e: Event; rowData; single?: boolean; backdrop?: boolean }) {
+  openContextMenu(data: { e: Event; rowData: ISelectedExperiment; single?: boolean; backdrop?: boolean }) {
     if (!data?.single) {
       this.contextExperiment.set(this.experiments().find(experiment => experiment.id === data.rowData.id));
       if (!this.checkedExperiments().map(exp => exp.id).includes(this.contextExperiment().id)) {
@@ -368,7 +374,7 @@ export class ExperimentsTableComponent extends BaseTableView {
       {queryParams: {filter: []}});
   }
 
-  columnsWidthChanged({columnId, width}) {
+  columnsWidthChanged({columnId, width}: {columnId: ISmCol['id']; width: number}) {
     const colIndex = this.tableCols().findIndex(col => col.id === columnId);
     const delta = width - parseInt(this.tableCols()[colIndex].style.width, 10);
     this.table()?.updateColumnsWidth(columnId, width, delta);

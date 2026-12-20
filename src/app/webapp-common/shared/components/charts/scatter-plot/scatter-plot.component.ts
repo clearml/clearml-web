@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component, inject,
   output, input, computed, untracked
 } from '@angular/core';
@@ -10,6 +9,7 @@ import zoomPlugin from 'chartjs-plugin-zoom';
 import 'chartjs-adapter-date-fns';
 import {TinyColor} from '@ctrl/tinycolor';
 import {BaseChartDirective} from 'ng2-charts';
+import {chartProviders} from '@common/shared/components/charts/chart-providers';
 import {Store} from '@ngrx/store';
 import {selectThemeMode} from '@common/core/reducers/view.reducer';
 
@@ -20,11 +20,11 @@ Chart.register(zoomPlugin);
     selector: 'sm-scatter-plot',
     templateUrl: './scatter-plot.component.html',
     styleUrls: ['./scatter-plot.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatProgressSpinnerModule,
         BaseChartDirective
-    ]
+    ],
+    providers: [chartProviders]
 })
 export class ScatterPlotComponent {
   public scatterChartType: ChartType = 'scatter';

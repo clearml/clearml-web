@@ -21,11 +21,15 @@ export class FileSizePipe implements PipeTransform {
     return filesize(value, options) as string;
   }
 
-  transform(value: number, options?: FilesizeOptions) {
+  transform(value: number, options?: FilesizeOptions): string | number | (string | number)[] {
     if (Array.isArray(value)) {
-      return value.map(val => this.transform(val, options));
+      return (value as number[]).map((val): string | number | (string | number)[] => this.transform(val, options)) as (string | number)[];
     }
-    if(typeof value !== 'number') {
+    // `Number.isFinite`, not `typeof value === 'number'`: NaN and ±Infinity are numbers, and
+    // `filesize()` throws a TypeError on them. A throw inside a pipe aborts the whole surrounding
+    // template, so one bad arithmetic expression used to take out an entire dataset card. Passing
+    // the value through instead keeps the failure local and visible.
+    if (!Number.isFinite(value)) {
       return value;
     }
     return FileSizePipe.transformOne(value, options);

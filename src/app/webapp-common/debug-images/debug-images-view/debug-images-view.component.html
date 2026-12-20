@@ -7,7 +7,7 @@
   >
     @if (!isDatasetVersionPreview) {
       <mat-expansion-panel-header class="debug-header" [collapsedHeight]="null" data-id="debugHeader">
-        <mat-panel-title> {{iteration.iter}}</mat-panel-title>
+        <mat-panel-title data-id="iterationTitle"> {{iteration.iter}}</mat-panel-title>
       </mat-expansion-panel-header>
     }
     <ng-template matExpansionPanelContent>

@@ -1,0 +1,22 @@
+:host {
+  .autoscaler {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    color: var(--color-primary);
+
+    // mat-option (the dropdown this row renders in) gives every .mat-icon a 16px right margin
+    mat-icon {
+      margin: 0;
+      width: 12px;
+      height: 12px;
+      font-size: 12px;
+      line-height: 12px;
+    }
+  }
+
+  .budget-badge {
+    margin-left: 8px;
+  }
+}

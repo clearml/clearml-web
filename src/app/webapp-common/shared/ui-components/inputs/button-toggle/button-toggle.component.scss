@@ -1,15 +1,30 @@
 :host {
-  --mat-button-toggle-height: 34px;
-  --mat-button-toggle-label-text-line-height: 34px;
+  --mat-button-toggle-height: 30px;
+  --mat-button-toggle-label-text-line-height: 30px;
+  --mat-standard-button-toggle-shape: 999px;
 
   .label {
-    // font-size: 12px;
-    // font-weight: 500;
-    // text-transform: uppercase;
     display: block;
   }
 
   mat-button-toggle {
-    display: block;
+    display: block; 
+    border-radius: 999px;
+    overflow: hidden;
+
+    .mat-button-toggle-ripple,
+    .mat-button-toggle-focus-overlay {
+      border-radius: inherit;
+    }
+  }
+
+  // toggle rounded buttons style
+  .mat-button-toggle-appearance-standard {
+    border-radius: var(--mat-button-toggle-shape);
+    border: 2px solid transparent;
+  }
+  .mat-button-toggle-appearance-standard.mat-button-toggle-checked {
+    background-color: var(--mat-button-toggle-selected-state-background-color);
+    border-color: var(--color-surface-container-lowest);
   }
 }

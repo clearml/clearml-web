@@ -3,7 +3,7 @@ import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {Store} from '@ngrx/store';
 import {updateCredentialLabel} from '@common/core/actions/common-auth.actions';
 import {OrganizationGetUserCompaniesResponseCompanies} from '~/business-logic/model/organization/organizationGetUserCompaniesResponseCompanies';
-import {selectNewCredential} from '@common/core/reducers/common-auth-reducer';
+import {CredentialKeyExt, selectNewCredential} from '@common/core/reducers/common-auth-reducer';
 import {DialogTemplateComponent} from '@common/shared/ui-components/overlay/dialog-template/dialog-template.component';
 import {AdminDialogTemplateComponent} from '@common/settings/admin/admin-dialog-template/admin-dialog-template.component';
 
@@ -27,7 +27,7 @@ import {AdminDialogTemplateComponent} from '@common/settings/admin/admin-dialog-
 
   protected newCredential = this.store.selectSignal(selectNewCredential);
 
-  updateLabel({credential, label}) {
+  updateLabel({credential, label}: {credential: CredentialKeyExt; label?: string}) {
     this.store.dispatch(updateCredentialLabel({credential, label}));
   }
 }

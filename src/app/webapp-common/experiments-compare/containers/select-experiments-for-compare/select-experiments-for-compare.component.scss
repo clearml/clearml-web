@@ -41,7 +41,7 @@
     }
 
     &.card-view {
-      width: 610px;
+      width: var(--custom-table-width, 610px);
     }
   }
 
@@ -64,14 +64,14 @@
       margin-left: 16px;
     }
   }
-  ::ng-deep sm-table p-table {
+  ::ng-deep sm-table {
 
-    .p-datatable-hoverable-rows .p-datatable-selectable-row  {
+    tr.sm-table-row  {
       cursor: default;
     }
 
     &.card-view {
-      .p-datatable-thead::after {
+      thead::after {
         background-color: var(--color-surface) !important;
         border-bottom: 1px solid var(--color-outline-variant) !important;
 

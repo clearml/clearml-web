@@ -15,7 +15,7 @@ import {selectCurrentUser} from '../../core/reducers/users-reducer';
 import {neverShowPopupAgain} from '../../core/actions/layout.actions';
 import {FeaturesEnum} from '~/business-logic/model/users/featuresEnum';
 import {selectFeatures} from '~/core/reducers/users.reducer';
-import {DeviceDetectorService} from 'ngx-device-detector';
+import {isMobileDevice} from '@common/shared/utils/is-mobile';
 import {ConfigurationService} from '@common/shared/services/configuration.service';
 
 type Tips = Record<string, Tip[]>;
@@ -38,13 +38,12 @@ export class TipsService {
   private httpClient = inject(HttpClient);
   private store = inject(Store);
   private matDialog = inject(MatDialog);
-  private deviceService = inject(DeviceDetectorService);
 
   private tipsConfig = signal<Tips>({global: []});
   private nextTimeToShowTips: Date;
   private neverShowAgain: boolean;
   private firstTime = true;
-  private mobile = this.deviceService.isMobile();
+  private mobile = isMobileDevice();
   public hasTips = computed(() => Object.keys(this.tipsConfig()).length > 0);
   protected darkTheme = this.store.selectSignal(selectDarkTheme);
 
@@ -96,7 +95,8 @@ export class TipsService {
 
     this.httpClient.get('onboarding.json')
       .pipe(
-        filter((tipsConfig: { onboarding: Tip[] }) => !!tipsConfig?.onboarding && ConfigurationService.globalEnvironment.displayTips !== false),
+        filter((tipsConfig: { onboarding: Tip[] }) => !!tipsConfig?.onboarding &&
+          ConfigurationService.globalEnvironment.displayTips !== false),
         withLatestFrom(this.store.select(selectFeatures)),
         catchError(() => of([{}, []]))
       )

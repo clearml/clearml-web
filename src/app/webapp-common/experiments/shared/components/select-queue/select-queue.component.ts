@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal} from '@angular/core';
+import {Component, computed, DestroyRef, effect, inject, signal} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {Queue} from '@common/workers-and-queues/actions/queues.actions';
 import {Store} from '@ngrx/store';
@@ -22,8 +22,11 @@ import {
   ShowTooltipIfEllipsisDirective
 } from '@common/shared/ui-components/indicators/tooltip/show-tooltip-if-ellipsis.directive';
 import {MatButton} from '@angular/material/button';
-import {SlicePipe} from '@angular/common';
+import {DatePipe, DecimalPipe, SlicePipe} from '@angular/common';
 import {toSignal} from '@angular/core/rxjs-interop';
+import {BudgetExceededBadgeComponent} from '@common/shared/components/budget-exceeded-badge/budget-exceeded-badge.component';
+import {NearBudgetBadgeComponent} from '@common/shared/components/near-budget-badge/near-budget-badge.component';
+import {QueueBudgetState, queueBudgetInfo, queueBudgetState} from './queue-policy-budget';
 
 export interface SelectQueueDialogData {
   taskIds?: string[];
@@ -35,7 +38,6 @@ export interface SelectQueueDialogData {
   selector: 'sm-select-queue',
   templateUrl: './select-queue.component.html',
   styleUrls: ['./select-queue.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogTemplateComponent,
     TooltipDirective,
@@ -51,7 +53,11 @@ export interface SelectQueueDialogData {
     MatButton,
     SlicePipe,
     MatError,
-    MatLabel
+    MatLabel,
+    BudgetExceededBadgeComponent,
+    NearBudgetBadgeComponent,
+    DecimalPipe,
+    DatePipe
   ]
 })
 export class SelectQueueComponent {
@@ -75,6 +81,13 @@ export class SelectQueueComponent {
   private valueChange = toSignal(this.queueControl.valueChanges.pipe(startWith('')));
 
   protected selectedQueue = computed(() => (this.valueChange() as Queue)?.id ? this.valueChange() : undefined);
+  protected selectedQueueBudgetExceeded = computed(() => !!(this.selectedQueue() as Queue)?.profile_connection?.budget_exceeded);
+  private policyBudgets = this.store.selectSignal(selectQueueFeature.selectPolicyBudgets);
+  /** Per queue id, for the badges of the options: the queue's policy is near its time budget or used it up */
+  protected queueBudgetStates = computed<Record<string, QueueBudgetState | null>>(() => Object.fromEntries((this.queues() ?? []).map(queue =>
+    [queue.id, queueBudgetState(queue.profile_connection, this.policyBudgets())])));
+  /** What the selected queue's policy spent of its time budget, shown before the user enqueues */
+  protected selectedQueueBudget = computed(() => queueBudgetInfo((this.selectedQueue() as Queue)?.profile_connection, this.policyBudgets()));
   protected filteredOptions = computed(() => {
     if (!this.queues()) {
       return [];
@@ -107,7 +120,7 @@ export class SelectQueueComponent {
 
   displayFn = (item: any): string => typeof item === 'string' ? item : item?.caption ?? item?.name;
 
-  closeDialog(confirmed) {
+  closeDialog(confirmed: boolean) {
     this.dialogRef.close({confirmed, queue: this.queueControl.value});
   }
 

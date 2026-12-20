@@ -1,3 +1,4 @@
+import {FilterMetadata, SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {inject, Injectable} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
@@ -15,9 +16,7 @@ import {requestFailed} from '../core/actions/http.actions';
 import {activeLoader, addMessage, deactivateLoader, setServerError} from '../core/actions/layout.actions';
 import {addMultipleSortColumns} from '../shared/utils/shared-utils';
 import {of} from 'rxjs';
-import {FilterMetadata} from 'primeng/api';
 import {ModelsGetAllExRequest} from '~/business-logic/model/models/modelsGetAllExRequest';
-import {SortMeta} from 'primeng/api';
 import {createFiltersFromStore, encodeOrder, excludedKey, getTagsFilters} from '../shared/utils/tableParamEncode';
 import {escapeRegex} from '@common/shared/utils/escape-regex';
 import {selectRouterProjectId} from '@common/core/reducers/projects.reducer';
@@ -144,7 +143,7 @@ export class SelectModelEffects {
     const systemTags = tableFilters?.system_tags?.value;
     const systemTagsFilter = (showArchived ? [] :
       ['__$and', excludedKey, MODEL_TAGS.HIDDEN]).concat(systemTags ? systemTags : []);
-    const filters = createFiltersFromStore(tableFilters, true);
+    const filters = createFiltersFromStore(tableFilters, true) as Record<string, unknown>;
     delete filters['tags'];
     return {
       ...filters,
@@ -190,7 +189,7 @@ export class SelectModelEffects {
       );
   }
 
-  getReadyFilter(tableFilters) {
+  getReadyFilter(tableFilters: Record<string, FilterMetadata>) {
     switch (tableFilters?.ready?.value?.length) {
       case 0:
         return null;

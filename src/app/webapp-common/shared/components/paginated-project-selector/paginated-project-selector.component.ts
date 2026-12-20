@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   computed,
@@ -31,7 +30,6 @@ import {ClickStopPropagationDirective} from '@common/shared/ui-components/direct
   standalone: true,
   templateUrl: './paginated-project-selector.component.html',
   styleUrls: ['./paginated-project-selector.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatFormFieldModule,
     MatInputModule,

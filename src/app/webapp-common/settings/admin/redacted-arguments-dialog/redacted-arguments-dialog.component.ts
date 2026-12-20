@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, effect, inject} from '@angular/core';
+import {Component, effect, inject} from '@angular/core';
 import {MatDialogActions, MatDialogRef} from '@angular/material/dialog';
 import {Store} from '@ngrx/store';
 import {setRedactedArguments} from '@common/core/actions/layout.actions';
@@ -15,7 +15,6 @@ import {MatError, MatFormField} from '@angular/material/form-field';
   selector: 'sm-redacted-arguments-dialog',
   templateUrl: './redacted-arguments-dialog.component.html',
   styleUrls: ['./redacted-arguments-dialog.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogTemplateComponent,
     ReactiveFormsModule,

@@ -3,7 +3,7 @@ import {initCommonLoginState, loginReducers, CommonLoginState} from '@common/log
 import {setLoginError} from '~/features/login/login.actions';
 
 
-export const login = state => state.login as CommonLoginState;
+export const login = (state: Record<string, any>) => state.login as CommonLoginState;
 
 export const loginReducer = createReducer(
   initCommonLoginState,

@@ -44,8 +44,6 @@ const syncedKeys = [
   'rootProjects.hideExamples',
   'rootProjects.mainPageTagsFilter',
   'rootProjects.mainPageTagsFilterMatchMode',
-  'rootProjects.mainPageUsersFilter',
-  'rootProjects.mainPageStatusFilter',
   'rootProjects.defaultNestedModeForFeature',
   'views.availableUpdates',
   'views.showSurvey',

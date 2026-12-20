@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {ChangeDetectorRef, Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {combineLatest, Subscription} from 'rxjs';
 import {ActivatedRoute, Router, RouterLink, RouterOutlet} from '@angular/router';
@@ -16,10 +16,12 @@ import {selectRouterConfig, selectRouterParams} from '@common/core/reducers/rout
 import {rgbList2Hex} from '@common/shared/services/color-hash/color-hash.utils';
 import {ColorHashService} from '@common/shared/services/color-hash/color-hash.service';
 import {EXPERIMENTS_COMPARE_ROUTES, MODELS_COMPARE_ROUTES} from '@common/experiments-compare/experiments-compare.constants';
+import {HeaderNavbarTabConfig} from '@common/layout/header-navbar-tabs/header-navbar-tabs-config.types';
 import {headerActions} from '@common/core/actions/router.actions';
 import {isEqual} from 'lodash-es';
 import {selectProjectType} from '@common/core/reducers/view.reducer';
 import {ExperimentCompareHeaderComponent} from '@common/experiments-compare/dumbs/experiment-compare-header/experiment-compare-header.component';
+
 import {TagListComponent} from '@common/shared/ui-components/tags/tag-list/tag-list.component';
 import {PushPipe} from '@ngrx/component';
 import {ChooseColorDirective} from '@common/shared/ui-components/directives/choose-color/choose-color.directive';
@@ -48,7 +50,6 @@ const toCompareEntityType = {
   selector: 'sm-experiments-compare',
   templateUrl: './experiments-compare.component.html',
   styleUrls: ['./experiments-compare.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterOutlet,
     ExperimentCompareHeaderComponent,
@@ -64,7 +65,7 @@ const toCompareEntityType = {
     FormsModule,
     MatMenuTrigger,
     MatDivider,
-    RouterLink
+    RouterLink,
   ]
 })
 export class ExperimentsCompareComponent implements OnInit, OnDestroy {
@@ -119,7 +120,7 @@ export class ExperimentsCompareComponent implements OnInit, OnDestroy {
         filter(([, params, project]) => params.ids !== undefined && !!project?.id)
       )
       .subscribe(([conf, params, project]) => {
-        this.setupCompareContextMenu(toCompareEntityType[this.entityType] ?? this.entityType, conf[conf[0] === 'datasets' ? 4 : 3], project?.id, params.ids, conf[0]);
+        this.setupCompareContextMenu(toCompareEntityType[this.entityType as keyof typeof toCompareEntityType] ?? this.entityType, conf[conf[0] === 'datasets' ? 4 : 3], project?.id, params.ids, conf[0]);
       }));
 
     this.subs.add(this.store.select(selectRouterParams)
@@ -185,14 +186,14 @@ export class ExperimentsCompareComponent implements OnInit, OnDestroy {
               name: `Compare ${this.titleCasePipe.transform(this.entityType)}s`
             },
             projectsOptions: {
-              basePath: projectTypeBasePath[projectType],
+              basePath: projectTypeBasePath[projectType as keyof typeof projectTypeBasePath],
               filterBaseNameWith: null,
               compareModule: null,
               showSelectedProject: selectedProject && selectedProject?.id !== '*',
               ...(selectedProject && {
                 selectedProjectBreadcrumb: {
                   name: selectedProject?.id === '*' ? `All ${this.titleCasePipe.transform(this.entityType)}s` : selectedProject?.basename,
-                  url: `${projectTypeBasePath[projectType]}/${selectedProject?.id}/${this.entityType === 'model' ? 'model' : 'task'}s`
+                  url: `${projectTypeBasePath[projectType as keyof typeof projectTypeBasePath]}/${selectedProject?.id}/${this.entityType === 'model' ? 'model' : 'task'}s`
                 }
               })
             }
@@ -294,14 +295,14 @@ export class ExperimentsCompareComponent implements OnInit, OnDestroy {
     return [`/${projectOrPipeline}`, target.project?.id || '*', `${targetEntity}s`, target.id];
   }
 
-  setupCompareContextMenu(comparedEntity, entitiesType, projectId, experiments, base) {
+  setupCompareContextMenu(comparedEntity: EntityTypeEnum, entitiesType: string, projectId: string, experiments: string, base: string) {
     let contextMenu = comparedEntity === EntityTypeEnum.experiment ? EXPERIMENTS_COMPARE_ROUTES : MODELS_COMPARE_ROUTES;
     contextMenu = contextMenu.map(route => {
       return {
         ...route,
         link: route.header === entitiesType ? undefined : [base === 'datasets' ? 'datasets/simple': base === 'pipelines'? 'pipelines' : 'projects', projectId, `compare-${comparedEntity}s`, {ids: experiments}, route.featureLink ?? route.header],
       };
-    });
+    }) as unknown as HeaderNavbarTabConfig[];
     this.store.dispatch(headerActions.setTabs({contextMenu, active: entitiesType}));
   }
 }

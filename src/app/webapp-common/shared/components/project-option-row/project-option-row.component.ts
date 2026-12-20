@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {Project} from '~/business-logic/model/projects/project';
 import {
@@ -22,7 +22,6 @@ export interface ProjectWithSelected extends Project {
     TooltipDirective,
     SearchTextDirective
   ],
-    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProjectOptionRowComponent {
   project = input<ProjectWithSelected>();

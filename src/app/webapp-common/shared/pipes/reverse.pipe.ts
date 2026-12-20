@@ -6,7 +6,7 @@ import {Pipe, PipeTransform} from '@angular/core';
 
 export class ReversePipe implements PipeTransform {
 
-  transform(value) {
+  transform(value: any[]) {
     return value.slice().reverse();
   }
 }

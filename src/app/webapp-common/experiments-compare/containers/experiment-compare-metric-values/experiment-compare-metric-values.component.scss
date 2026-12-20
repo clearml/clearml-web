@@ -54,6 +54,16 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
   flex-grow: 1;
   --cell-width: 220px;
 
+  // The chart shares the drawer's scroll container with the table (the table's <thead> sticks to
+  // the top of `mat-drawer-content`, which only works while nothing between them scrolls). Pinning
+  // the chart to the left keeps a sideways scroll of the table from dragging it out of view; it
+  // still scrolls away vertically, which is what leaves the sticky header right under the
+  // compare header.
+  sm-compare-metric-values-chart {
+    position: sticky;
+    left: 0;
+  }
+
   .experiment-header {
     width: var(--cell-width);
     min-width: var(--cell-width);
@@ -62,10 +72,15 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
 
     .experiment-color {
       display: inline-block;
-      width: 10px;
-      height: 10px;
+      width: 12px;
+      height: 12px;
       margin-right: 6px;
-      cursor: pointer;
+      border-radius: 2px;
+      transform: translateY(2px);
+      cursor: url(../../../assets/icons/pallete-cursor.svg) 6 0, pointer;
+      &:hover {
+        box-shadow: 0 0 0 1px var(--color-surface), 0 0 0 2px var(--color-outline-variant);
+      }
     }
 
     .experiment-name {
@@ -82,6 +97,14 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
 .mat-drawer {
   width: 434px;
   background-color: var(--color-surface-container-lowest);
+  border-style: solid;
+  border-width: 1px 1px 0 0;
+  border-color: var(--color-surface-container-high);
+  border-radius: 0 12px 0 0;
+}
+
+.mat-drawer-container {
+  --mat-sidenav-scrim-color: transparent;
 }
 
 .filter-header-cell {
@@ -102,6 +125,7 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
 
   mat-form-field {
     flex-grow: 1;
+    height: 36px;
   }
 }
 
@@ -109,10 +133,10 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
   content: "";
   position: absolute;
   top: 0;
-  right: -10px;
+  right: 0;
   height: 100%;
   width: 1px;
-  box-shadow: -6px 0 4px rgba(0, 0, 0, 0.4);
+  border-right: 1px solid var(--color-outline-variant);
 }
 
 .metrics-column {
@@ -123,6 +147,7 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
   border-left-width: 0;
   border-bottom-width: 0;
   color: var(--color-primary);
+  font-size: 14px;
   font-weight: 500;
   padding-left: 24px !important;
   left: 0 !important;
@@ -131,7 +156,7 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
 .variants-column {
   width: 200px;
   max-width: 200px;
-  border-right: 1px solid var(--color-surface-container-high) !important;
+  border-right: 1px solid var(--color-outline-variant) !important;
   border-left-width: 0;
   font-weight: 500;
   left: 217px !important;
@@ -140,6 +165,7 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
 .variant-cell {
   display: flex;
   align-items: center;
+  font-size: 14px;
 }
 
 .variant-name {
@@ -156,6 +182,7 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
 }
 
 .value {
+  font-size: 14px;
   line-height: 1;
   display: flex;
   align-items: center;
@@ -186,7 +213,7 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
 }
 
 .head {
-  padding: 12px 24px 0;
+  padding: 12px 12px 0;
   height: 24px;
   display: flex;
   justify-content: end;
@@ -196,103 +223,94 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
   z-index: 1;
 }
 
-:host ::ng-deep p-table {
+// Metric-values table. Rules that used to hang off PrimeNG's `p-table` host and its generated
+// `.p-datatable-*` internals now target the native <table mat-table> and the CDK viewport.
+// PrimeNG-only chrome (paginator, loading icon, scrollable header/footer wrappers, resizer helper)
+// had no equivalent in this table and was dropped rather than translated.
+:host ::ng-deep .metric-values-viewport {
+  height: 100%;
+
+  // The sticky filter-header row keeps a focused <input> (the "Search metric" field) pinned in
+  // place while the CDK virtual-scroll viewport swaps rows in/out above it. Chrome's CSS scroll
+  // anchoring treats the focused input as the anchor node and keeps re-adjusting scrollTop to
+  // "preserve" its position, fighting upward scroll gestures until the viewport reads as stuck
+  // at the bottom. Same fix as `[drawer.component.scss](../../../shared/ui-components/panel/drawer/drawer.component.scss)`.
+  overflow-anchor: none;
+  border-top: 1px solid var(--color-surface-container-high);
+}
+
+:host ::ng-deep .metric-values-table {
+  // `width: 100%` would let `table-layout: auto` compress the declared column widths to fit the
+  // viewport — squeezing the last column to zero. Sizing to content instead lets the table
+  // overflow and the viewport scroll horizontally, which is what the PrimeNG scroller did.
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  background: transparent;
+
+  // Material's own table defaults would otherwise fight the rules below.
+  .mat-mdc-header-row,
+  .mat-mdc-row {
+    height: 48px;
+  }
+
+  .mat-mdc-cell,
+  .mat-mdc-header-cell {
+    height: 48px;
+    box-sizing: border-box;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+    letter-spacing: normal;
+  }
 
   &.no-rows {
-    table {
-      table-layout: fixed !important;
-    }
+    table-layout: fixed !important;
   }
-  &.p-datatable {
-    .p-paginator-bottom {
-      border-width: $tableBottomPaginatorBorderWidth;
-      border-radius: 0;
-    }
 
-    .p-datatable-header {
-      background: $tableHeaderBg;
-      color: $tableHeaderTextColor;
-      border: $tableHeaderBorder;
-      border-width: $tableHeaderBorderWidth;
-      padding: $tableHeaderPadding;
-      font-weight: $tableHeaderFontWeight;
-    }
+  thead > tr > th {
+    text-align: $tableCellContentAlignment;
+    padding: $tableHeaderCellPadding;
+    border: $tableHeaderCellBorder;
+    border-width: $tableHeaderCellBorderWidth;
+    font-weight: $tableHeaderCellFontWeight;
+    color: $tableHeaderCellTextColor;
+    background: $tableHeaderCellBg;
+    transition: $listItemTransition;
+  }
 
-
-    .p-datatable-thead > tr > th {
-      text-align: $tableCellContentAlignment;
-      padding: $tableHeaderCellPadding;
-      border: $tableHeaderCellBorder;
-      border-width: $tableHeaderCellBorderWidth;
-      font-weight: $tableHeaderCellFontWeight;
-      color: $tableHeaderCellTextColor;
-      background: $tableHeaderCellBg;
+  tbody {
+    > tr {
+      color: $tableBodyRowTextColor;
       transition: $listItemTransition;
-    }
 
-    .p-datatable-tbody {
-      > tr {
-        color: $tableBodyRowTextColor;
-        transition: $listItemTransition;
+      > td {
+        background: $tableBodyRowBg;
+        text-align: $tableCellContentAlignment;
+        padding: $tableBodyCellPadding;
+        border-color: var(--color-surface-container-high);
+      }
 
-        > td {
-          background: $tableBodyRowBg;
-          text-align: $tableCellContentAlignment;
-          padding: $tableBodyCellPadding;
-          border-color: var(--color-surface-container-high);
-
-          .p-row-editor-save {
-            margin-right: $inlineSpacing;
-          }
-        }
-
-        &.last-row {
-          td {
-            border-bottom: 1px solid var(--color-outline-variant);
-          }
-        }
-
-        &:hover {
-          > td:not(.metrics-column) {
-            background: $tableBodyRowHoverBg;
-          }
-        }
-
-        &:focus {
-          outline: 0.15rem solid $focusOutlineColor;
-          outline-offset: 0.15rem;
-        }
-
-        &:last-child td {
+      &.last-row {
+        td {
           border-bottom: 1px solid var(--color-outline-variant);
         }
       }
-    }
 
-    .p-datatable-column-resizer-helper {
-      background: $tableResizerHelperBg;
-    }
-
-    .p-datatable-scrollable-header,
-    .p-datatable-scrollable-footer {
-      background: var(--color-surface-container-lowest);
-    }
-
-    &.p-datatable-scrollable > .p-datatable-table-container > .p-datatable-table,
-    &.p-datatable-scrollable > .p-datatable-table-container > .p-scroller-viewport > .p-scroller > .p-datatable-table {
-      > .p-datatable-thead,
-      > .p-datatable-tfoot {
-        background-color: $tableHeaderCellBg;
+      &:hover {
+        > td:not(.metrics-column) {
+          background: $tableBodyRowHoverBg;
+        }
       }
-    }
 
-    .p-datatable-loading-icon {
-      font-size: $loadingIconFontSize;
-    }
+      &:focus {
+        outline: 0.15rem solid $focusOutlineColor;
+        outline-offset: 0.15rem;
+      }
 
-
-    .p-scroller {
-      height: 100% !important;
+      &:last-child td {
+        border-bottom: 1px solid var(--color-outline-variant);
+      }
     }
   }
 
@@ -300,10 +318,10 @@ $tableBottomPaginatorBorderWidth: 0 0 1px 0 !default;
     overflow: hidden;
   }
 
-  tr th:first-child {
-    width: 500px;
-    max-width: 500px;
-  }
+  // tr th:first-child {
+  //   width: 500px;
+  //   max-width: 500px;
+  // }
 
   tr td:last-child,
   tr th:last-child {

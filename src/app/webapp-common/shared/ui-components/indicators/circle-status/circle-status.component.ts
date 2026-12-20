@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core';
+import {Component, computed, input} from '@angular/core';
 import {TaskStatusEnum} from '~/business-logic/model/tasks/taskStatusEnum';
 import {EXPERIMENTS_TYPE_LABELS} from '~/shared/constants/non-common-consts';
 import {TaskTypeEnum} from '~/business-logic/model/tasks/taskTypeEnum';
@@ -10,7 +10,6 @@ import {MatIcon} from '@angular/material/icon';
     selector: 'sm-circle-status',
     templateUrl: './circle-status.component.html',
     styleUrls: ['./circle-status.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatIcon
     ]
@@ -31,6 +30,8 @@ export class CircleStatusComponent {
         return 'al-ico-completed';
       case 'in_progress':
         return 'al-ico-running';
+      case TaskStatusEnum.aborting:
+        return 'al-ico-abort';
       case 'failed':
         return 'al-ico-dialog-x';
       case 'queued':

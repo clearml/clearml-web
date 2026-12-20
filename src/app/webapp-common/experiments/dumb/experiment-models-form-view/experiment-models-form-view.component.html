@@ -2,9 +2,9 @@
   <sm-labeled-row label="MODEL NAME">
     <div class="d-flex align-items-center">
       <div class="d-flex-center">
-        <a [href]="'projects/' + projectId() + '/models/' + model()?.id" target="_blank"><span>{{model()?.name}}</span></a>
+        <a [href]="'projects/' + projectId() + '/models/' + model()?.id" target="_blank" data-id="modelNameLink"><span>{{model()?.name}}</span></a>
         @if (model()?.uri && !isLocalFile()) {
-          <button mat-icon-button (click)="artifactFilePathClicked(model().uri)">
+          <button mat-icon-button data-id="downloadModelButton" (click)="artifactFilePathClicked(model().uri)">
             <mat-icon fontSet="al" fontIcon="al-ico-download"></mat-icon>
           </button>
         }
@@ -19,7 +19,7 @@
           <mat-icon fontSet="al" fontIcon="al-ico-edit"></mat-icon>
         </button>
         @if (model()?.id) {
-          <button mat-icon-button class="ms-3" smTooltip="Remove model" (click)="removeModel()">
+          <button mat-icon-button class="ms-3" smTooltip="Remove model" data-id="removeModelButton" (click)="removeModel()">
             <mat-icon fontSet="al" fontIcon="al-ico-trash"></mat-icon>
           </button>
         }
@@ -34,7 +34,7 @@
   @if (showCreatedExperiment()) {
     <sm-labeled-row label="CREATING TASK">
       <a [href]="'/projects/'+ ((source()?.projectId) ? source()?.projectId : '*') + '/experiments/' + (source()? source()?.experimentId: '')"
-        target="_blank">
+        target="_blank" data-id="creatingTaskLink">
         {{source()?.experimentName}}
       </a>
     </sm-labeled-row>

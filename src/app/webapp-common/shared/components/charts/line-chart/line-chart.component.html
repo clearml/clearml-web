@@ -7,7 +7,7 @@
 <div [hidden]="showLoadingOverlay() || chartData()" [class.d-flex]="!(showLoadingOverlay() || chartData())"
      class="overlay justify-content-center align-items-center">
      <div class="loading">
-      <div class="text no-data">No data to show</div>
+      <div class="text no-data" data-id="lineChartNoDataMessage">No data to show</div>
     </div>
 </div>
 
@@ -27,16 +27,16 @@
     [style.top.px]="tooltipData()?.position.y"
   >
   @if (!hideTooltipTitle()) {
-    <div class="tooltip__title">{{tooltipData()?.title}}</div>
+    <div class="tooltip__title" data-id="lineChartTooltipTitle">{{tooltipData()?.title}}</div>
   }
     <div class="tooltip__body" [style.--columns]="tooltipData().columns">
       @for (item of tooltipData()?.dataPoints; track item.datasetIndex) {
-        <div class="tooltip__body__item">
+        <div class="tooltip__body__item" data-id="lineChartTooltipValue">
            <span
              class="tooltip__body__item__dot" [class.striped]="item.striped"
              [style.--dot-color]="item.color.backgroundColor"
            ></span>
-          <span class="tooltip__body__item__key">{{item['overrideTooltipLabel'] ?? item.dataset.label}}:</span> {{item.formattedValue}}
+          <span class="tooltip__body__item__key">{{$any(item)['overrideTooltipLabel'] ?? item.dataset.label}}:</span> {{item.formattedValue}}
         </div>
       }
     </div>

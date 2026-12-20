@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked} from '@angular/core';
+import {Component, computed, effect, input, output, signal, untracked} from '@angular/core';
 import {compareByFieldFunc} from '@common/tasks/tasks.utils';
 import {SearchComponent} from '@common/shared/ui-components/inputs/search/search.component';
 import {MatExpansionModule} from '@angular/material/expansion';
@@ -19,7 +19,6 @@ export type HyperParams<T> = ReadonlyMap<string, T[]>;
     selector: 'sm-grouped-checked-filter-list',
     templateUrl: './grouped-checked-filter-list.component.html',
     styleUrls: ['./grouped-checked-filter-list.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         SearchComponent,
         MatExpansionModule,
@@ -37,7 +36,7 @@ export class GroupedCheckedFilterListComponent {
   renameMap = {_legacy: 'General'};
   private debounceTimer: number;
 
-  public expanded = signal<{ string: boolean }>({} as { string: boolean });
+  public expanded = signal<Record<string, boolean>>({} as Record<string, boolean>);
   public searchText = signal('');
   public itemsObjectListFiltered = signal<HyperParams<{ checked: boolean; value: string }>>(null);
 
@@ -47,7 +46,7 @@ export class GroupedCheckedFilterListComponent {
   single = input(false);
   selectedItemsList = input<string[]>(null);
   itemsList = input<Record<string, HyperParams<{ checked: boolean; value: string }>>>(null);
-  selectedItemsListMapper = input((data) => decodeURIComponentSafe(data.id));
+  selectedItemsListMapper = input((data: any) => decodeURIComponentSafe(data.id));
   selectedItemsListPrefix = input('hyperparams.');
   filterItemsLabel = input<string>();
   selectFilteredItems = input<boolean>();
@@ -79,7 +78,7 @@ export class GroupedCheckedFilterListComponent {
   }
 
   private getItemsObjectList = (itemsList: Record<string, HyperParams<{ checked: boolean; value: string }>>) =>
-    Object.entries(itemsList).reduce((acc, [section, params]) => {
+    Object.entries(itemsList).reduce<Record<string, { checked: boolean; value: string }[]>>((acc, [section, params]) => {
       acc[section] = Object.entries(params).map(([paramKey]) => {
         const search = `${this.selectedItemsListPrefix()}${section}.${paramKey}`;
         return {
@@ -89,7 +88,7 @@ export class GroupedCheckedFilterListComponent {
       });
       return acc;
 
-    }, {}) as HyperParams<{ checked: boolean; value: string }>;
+    }, {}) as unknown as HyperParams<{ checked: boolean; value: string }>;
 
   public toggleParamToDisplay(category: string, param: string, value: boolean) {
     this.selectedItems.emit({
@@ -101,7 +100,7 @@ export class GroupedCheckedFilterListComponent {
   public searchQ(searchQuery: string, debounceTime = 275) {
     window.clearTimeout(this.debounceTimer);
     this.debounceTimer = window.setTimeout(() => {
-      this.itemsObjectListFiltered.set(Object.entries(this.itemsObjectList()).reduce((acc, [key, val]) => {
+      this.itemsObjectListFiltered.set(Object.entries(this.itemsObjectList() as unknown as Record<string, { checked: boolean; value: string }[]>).reduce<Record<string, { checked: boolean; value: string }[]>>((acc, [key, val]) => {
         const query = searchQuery.toLowerCase();
         const groupFound = key.toLowerCase().includes(query);
         const listFiltered = val.filter(item => item.value.toLowerCase().includes(query));
@@ -111,12 +110,12 @@ export class GroupedCheckedFilterListComponent {
           acc[key] = listFiltered;
         }
         return acc;
-      }, {} as HyperParams<{ checked: boolean; value: string }>));
+      }, {}) as unknown as HyperParams<{ checked: boolean; value: string }>);
       if (searchQuery) {
-        this.expanded.set(Object.keys(this.itemsObjectListFiltered()).reduce((acc, group) => {
+        this.expanded.set(Object.keys(this.itemsObjectListFiltered()).reduce<Record<string, boolean>>((acc, group) => {
           acc[group] = true;
           return acc;
-        }, {} as { string: boolean }));
+        }, {}));
       }
       this.searchText.set(searchQuery);
     }, debounceTime);
@@ -128,7 +127,7 @@ export class GroupedCheckedFilterListComponent {
 
   compareByKey = compareByFieldFunc('key');
 
-  toggleExpand(name) {
+  toggleExpand(name: string) {
     this.expanded.update(exp => ({...exp, name: !this.expanded()[name]}));
   }
 

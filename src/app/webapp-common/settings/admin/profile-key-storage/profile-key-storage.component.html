@@ -1,12 +1,7 @@
-<div class="title">
-  WEB APP CLOUD ACCESS 
-  <mat-icon
-    class="info sm ms-3"
-    fontSet="al" fontIcon="al-ico-info-circle"
-    smTooltip="Local, browser cached, access tokens that facilitate retrieving your cloud stored resources"
-    matTooltipPosition="above"
-  ></mat-icon>
-</div>
+<p class="info d-flex gap-1">
+  <mat-icon fontSet="al" fontIcon="al-ico-info-circle" class="sm me-2"></mat-icon>
+  Local, browser cached, access tokens that facilitate retrieving your cloud stored resources.
+</p>
 <sm-s3-access
   [ngModel]="s3BucketCredentials()"
   [externalCredentials]="externalCredentials()"

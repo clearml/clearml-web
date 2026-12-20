@@ -15,16 +15,16 @@ export class UniqueInListSyncValidatorDirective implements Validator {
 
 export function uniqueInListValidator(prefix: string): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
-    const existingNames = control.value.map(c => c[prefix]?.value ?? c[prefix]).filter(c => c);
+    const existingNames = control.value.map((c: Record<string, any>) => c[prefix]?.value ?? c[prefix]).filter((c: unknown) => c);
     const forbidden = hasDuplicates(existingNames);
     return existingNames && forbidden ? {[`uniqueName-${prefix}`]: duplicatesMap(existingNames)} : null;
   };
 }
 
-export function hasDuplicates(array) {
+export function hasDuplicates(array: any[]) {
   return (new Set(array)).size !== array.length;
 }
 
-export function duplicatesMap(existingNames) {
-  return existingNames.map(name => (name || name === 0) && existingNames.filter(value => value === name).length > 1);
+export function duplicatesMap(existingNames: any[]) {
+  return existingNames.map((name: any) => (name || name === 0) && existingNames.filter((value: any) => value === name).length > 1);
 }

@@ -15,6 +15,7 @@
             ]"
       [ngModel]="true"
       (ngModelChange)="toggleNestedView.emit($any($event))"
+      data-id="viewToggle"
     ></sm-button-toggle>
     <div class="d-flex">
       <ng-content select="[create-button]"></ng-content>
@@ -25,7 +26,7 @@
     @for (project of projectsList(); track project.id + $index + projectsList().length) {
       @if ($index + totalVirtualCards() < projectsList().length || noMoreProjects() || searching()) {
         <sm-nested-card
-          [hideMenu]="['All Tasks'].includes(project.name) || project['isRoot'] || isExample(project)"
+          [hideMenu]="['All Tasks'].includes(project.name) || $any(project)['isRoot'] || isExample(project)"
           [entityType]="entityType()"
           [project]="project"
           (projectCardClicked)="cardClicked.emit($event)"
@@ -50,6 +51,7 @@
         [loading]="projectsState().loading()"
         (loadMore)="loadMoreAction()"
         class="mx-auto my-2"
+        data-id="loadMoreButton"
       ></sm-dots-load-more>
     </div>
   }

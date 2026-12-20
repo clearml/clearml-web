@@ -110,7 +110,7 @@
       }
 
       @if (!loading()) {
-        <div class="image-var ellipsis" [smTooltip]="frame()?.variant" smShowTooltipIfEllipsis
+        <div class="image-var ellipsis" data-id="imageVariantLabel" [smTooltip]="frame()?.variant" smShowTooltipIfEllipsis
         >{{ frame()?.variantAndMetric || frame()?.variant }}
         </div>
       }

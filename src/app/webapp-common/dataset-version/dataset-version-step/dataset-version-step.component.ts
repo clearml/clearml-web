@@ -1,5 +1,5 @@
 import {Component, computed, input, output} from '@angular/core';
-import {DagModelItem} from '@ngneat/dag';
+import {DagModelItem} from '@common/shared/services/dag-manager-unsorted.service';
 import {fileSizeConfigStorage, FileSizePipe} from '@common/shared/pipes/filesize.pipe';
 import {StepStatusEnum} from '@common/experiments/actions/common-experiments-info.actions';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';

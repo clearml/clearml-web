@@ -94,6 +94,7 @@ export interface ITableExperiment {
   created?: Task['created'];
   completed?: Task['completed'];
   status?: Task['status'];
+  status_message?: Task['status_message'];
   system_tags?: Task['system_tags'];
   tags?: Task['tags'];
   last_update?: Task['last_update'];

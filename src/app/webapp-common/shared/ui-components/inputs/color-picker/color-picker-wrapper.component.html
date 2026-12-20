@@ -16,8 +16,8 @@
   }
   <ng-template #buttons>
     <div class="buttons">
-      <button mat-stroked-button (click)="closeColorPicker()">CLOSE</button>
-      <button mat-flat-button (click)="selectColor()">APPLY</button>
+      <button mat-stroked-button data-id="closeButton" (click)="closeColorPicker()">CLOSE</button>
+      <button mat-flat-button data-id="applyButton" (click)="selectColor()">APPLY</button>
     </div>
   </ng-template>
 </div>

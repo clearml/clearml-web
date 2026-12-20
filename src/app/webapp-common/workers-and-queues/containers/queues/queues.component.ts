@@ -1,9 +1,10 @@
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject} from '@angular/core';
+import {Component, computed, DestroyRef, effect, inject} from '@angular/core';
 import {Task} from '~/business-logic/model/tasks/task';
 import {Store} from '@ngrx/store';
 import {ActivatedRoute, Router} from '@angular/router';
 import {queueActions, Queue} from '../../actions/queues.actions';
 import {
+  selectQueuesTableColsWidth,
   selectQueuesTableSortFields,
   selectSelectedQueue, selectSortedQueues
 } from '../../reducers/index.reducer';
@@ -38,7 +39,6 @@ const REFRESH_INTERVAL = 30000;
   selector: 'sm-queues',
   templateUrl: './queues.component.html',
   styleUrls: ['./queues.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     QueueStatsComponent,
     CommonSearchComponent,
@@ -64,6 +64,7 @@ export class QueuesComponent {
   protected queues = this.store.selectSignal(selectSortedQueues);
   protected selectedQueue = this.store.selectSignal(selectSelectedQueue);
   protected tableSortFields = this.store.selectSignal(selectQueuesTableSortFields);
+  protected columnsWidth = this.store.selectSignal(selectQueuesTableColsWidth);
   private searchQuery = this.store.selectSignal(selectSearchQuery);
   protected filteredData = computed(() => !this.searchQuery()?.query ? this.queues() : this.filteredQueues());
 
@@ -98,6 +99,10 @@ export class QueuesComponent {
 
   sortedChanged(sort: { isShift: boolean; colId: ISmCol['id'] }) {
     this.store.dispatch(queueActions.queuesTableSortChanged({colId: sort.colId, isShift: sort.isShift}));
+  }
+
+  columnResized(event: { columnId: string; widthPx: number }) {
+    this.store.dispatch(queueActions.setColumnWidth(event));
   }
 
   public selectQueue(id: string) {
@@ -154,7 +159,7 @@ export class QueuesComponent {
     this.store.dispatch(queueActions.moveExperimentToOtherQueue({task: task.id, queueId: queue.id, queueName: queue.name}));
   }
 
-  moveExperimentInQueue({task, current, previous}) {
+  moveExperimentInQueue({task, current, previous}: { task: string; current: number; previous: number }) {
     this.store.dispatch(queueActions.moveExperimentInQueue({queueId: this.queueId(), task, current, previous}));
   }
 

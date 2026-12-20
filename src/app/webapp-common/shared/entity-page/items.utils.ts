@@ -28,7 +28,7 @@ export const selectionHasExample = (selectedElements: any[]) => selectedElements
 export const selectionAllHasExample = (selectedElements: any[]) => selectedElements.every((exp => isReadOnly(exp)));
 export const selectionAllIsArchive = (selectedElements: any[]) => selectedElements.every(s => s?.system_tags?.includes('archived'));
 export const selectionIsArchive = (selectedElements: any) => selectedElements?.system_tags?.includes('archived');
-export const selectionExamplesCount = (selectedElements: any) => selectedElements.filter((exp => isReadOnly(exp)));
+export const selectionExamplesCount = (selectedElements: any) => selectedElements.filter(((exp: any) => isReadOnly(exp)));
 export const canEnqueue = (task: Task): boolean =>
   !!(task && (TASKS_STATUS.CREATED === task.status || TASKS_STATUS.STOPPED === task.status) && task.type !== TASK_TYPES.MANUAL_ANNOTATION);
 
@@ -122,7 +122,7 @@ export const selectionDisabledTags = (selectedElements: any[]) => {
 };
 
 export const selectionTags = <T extends { tags?: string[] }>(selectedElements: T[]): string[] => {
-  const _selectedTags = {};
+  const _selectedTags: Record<string, number> = {};
   selectedElements.forEach(_selected => {
     _selected?.tags?.forEach(tag => {
       if (!_selectedTags[tag]) {
@@ -187,15 +187,17 @@ const pastify = (verb: AllMenuItems): string => {
   }
 };
 
-export const getNotificationAction = (res: ModelsArchiveManyResponse | TasksArchiveManyResponse, action, operationName: AllMenuItems, entityType: EntityTypeEnum, notificationActions = []) => {
-  const totalNum = res.failed.length + res.succeeded.length;
-  const allFailed = res.succeeded.length === 0;
+export const getNotificationAction = (res: ModelsArchiveManyResponse | TasksArchiveManyResponse, action: any, operationName: AllMenuItems, entityType: EntityTypeEnum, notificationActions: any[] = []) => {
+  const failed = res.failed ?? [];
+  const succeeded = res.succeeded ?? [];
+  const totalNum = failed.length + succeeded.length;
+  const allFailed = succeeded.length === 0;
 
   const message = allFailed ? `${totalNum === 1 ? '' : totalNum} ${entityType}${totalNum > 1 ? 's' : ''} failed to ${operationName}` :
-    `${totalNum === 1 ? '' : res.succeeded.length} ${totalNum > res.succeeded.length ? 'of ' + totalNum : ''} ${entityType}${res.succeeded.length > 1 ? 's' : ''} ${pastify(operationName)} successfully`;
+    `${totalNum === 1 ? '' : succeeded.length} ${totalNum > succeeded.length ? 'of ' + totalNum : ''} ${entityType}${succeeded.length > 1 ? 's' : ''} ${pastify(operationName)} successfully`;
 
-  return addMessage(res.failed.length > 0 ? 'error' : 'success', message, [
-    res.failed.length > 0 ? {actions: [openMoreInfoPopup({parentAction: action, operationName, res, entityType: EntityTypeEnum[entityType]})], name: 'More info'} : null,
+  return addMessage(failed.length > 0 ? 'error' : 'success', message, [
+    failed.length > 0 ? {actions: [openMoreInfoPopup({parentAction: action, operationName, res, entityType: EntityTypeEnum[entityType as keyof typeof EntityTypeEnum]})], name: 'More info'} : null,
     ...notificationActions
   ].filter(a => a));
 };

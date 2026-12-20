@@ -1,4 +1,5 @@
-import {Component, inject, input} from '@angular/core';
+import {Component, computed, inject, input} from '@angular/core';
+import {User} from '~/business-logic/model/users/user';
 import {
   GlobalSearchFilterComponent
 } from '@common/dashboard-search/global-search-filter/global-search-filter.component';
@@ -26,12 +27,18 @@ export class GlobalSearchFilterContainerComponent {
   private store = inject(Store);
   protected router = inject(Router);
   protected tags = this.store.selectSignal(selectSearchTags);
-  protected userOptions = this.store.selectSignal(selectAllProjectsUsers);
+  private workspaceUsers = this.store.selectSignal(selectAllProjectsUsers);
+  // The workspace user list is built from task/model ownership, which says nothing about
+  // who owns an app. A tab whose entities have their own notion of "user" overrides it.
+  protected userOptions = computed(() => this.usersOverride() ?? this.workspaceUsers());
   protected currentUser = this.store.selectSignal(selectCurrentUser);
   protected filters = this.store.selectSignal(selectTabFilters);
   statusOptions= input<string[]>()
   typeOptions= input<string[]>()
+  categoryOptions= input<string[]>([])
+  usersOverride= input<User[]>(null)
   showUserFilter= input<boolean>()
+  showTagsFilter= input<boolean>(true)
   statusOptionsLabels = input<Record<string, string>>();
   isFiltered = input<boolean>()
 

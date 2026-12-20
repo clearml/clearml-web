@@ -1,12 +1,12 @@
 @if (multiSelect) {
-  <div class="d-flex title-container align-items-center" (click)="metricSelect.openMenu()">
+  <div class="d-flex title-container align-items-center" data-id="metricSelectorTrigger" (click)="metricSelect.openMenu()">
     <span class="param-selector-title pointer">{{ title }}</span>
     <sm-menu #metricSelect iconClass="al-ico-dropdown-arrow" buttonTooltip="Select metric"
              smMenuClass="custom-columns" (menuClosed)="selectMetric.resetSearch()"
     >
       <sm-select-metric-for-custom-col #selectMetric class="normal-size"
                                        [metricVariants]="metricVariantsSet"
-                                       [tableCols]="selectedMetricVariants ? selectedMetricVariants : []"
+                                       [tableCols]="$any(selectedMetricVariants ? selectedMetricVariants : [])"
                                        [multiSelect]="multiSelect"
                                        [skipValueType]="skipValueType"
                                        [enableClearSelection]="true"
@@ -15,15 +15,15 @@
     </sm-menu>
   </div>
 } @else {
-  <div class="like-select d-flex justify-content-between align-items-center pointer" (click)="metricSelect.openMenu()">
-    <span class="selected-parameter ellipsis" smShowTooltipIfEllipsis
+  <div class="like-select d-flex justify-content-between align-items-center pointer" data-id="metricSelectorTrigger" (click)="metricSelect.openMenu()">
+    <span class="selected-parameter ellipsis" smShowTooltipIfEllipsis data-id="selectedMetricLabel"
           [smTooltip]="(selectedMetricVariants[0] |metricVariantToName) + ' ' + (MetricValueTypeStrings[selectedMetricVariants[0]?.valueType] ?? '')">{{ selectedMetricVariants[0] ? (selectedMetricVariants[0] |metricVariantToName) : 'Select Metric' }} {{ (MetricValueTypeStrings[selectedMetricVariants[0]?.valueType] ?? '') }}</span>
     <sm-menu #metricSelect iconClass="al-ico-dropdown-arrow" buttonTooltip="Select metric"
              smMenuClass="custom-columns" (menuClosed)="selectMetric.resetSearch()"
     >
       <sm-select-metric-for-custom-col #selectMetric class="normal-size"
                                        [metricVariants]="metricVariantsSet"
-                                       [tableCols]="selectedMetricVariants ? selectedMetricVariants : []"
+                                       [tableCols]="$any(selectedMetricVariants ? selectedMetricVariants : [])"
                                        [multiSelect]="multiSelect"
                                        [skipValueType]="skipValueType"
                                        [enableClearSelection]="true"
@@ -36,10 +36,10 @@
   @if (selectedMetricVariants.length > 0) {
     @for (selectedMetricVariant of selectedMetricVariants; track $index) {
       <div class="multi-selected-parameter" smShowTooltipIfEllipsis [smTooltip]="(selectedMetricVariant |metricVariantToName) + ' ' + (MetricValueTypeStrings[selectedMetricVariant?.valueType] ?? '')">
-        <span class="multi-selected-parameter-name ellipsis">{{ selectedMetricVariant |metricVariantToName }} {{ (MetricValueTypeStrings[selectedMetricVariant?.valueType] ?? '') }}</span>
-        <i class="al-icon sm al-ico-dialog-x pointer" (click)="removeMetric.emit(selectedMetricVariant)"></i></div>
+        <span class="multi-selected-parameter-name ellipsis" data-id="selectedMetricChip">{{ selectedMetricVariant |metricVariantToName }} {{ (MetricValueTypeStrings[selectedMetricVariant?.valueType] ?? '') }}</span>
+        <i class="al-icon sm al-ico-dialog-x pointer" data-id="removeMetricButton" (click)="removeMetric.emit(selectedMetricVariant)"></i></div>
     }
   } @else {
-    <div class="no-data">No metrics selected</div>
+    <div class="no-data" data-id="noMetricsSelected">No metrics selected</div>
   }
 }

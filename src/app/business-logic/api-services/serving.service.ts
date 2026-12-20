@@ -16,9 +16,7 @@ import {HTTP} from '~/app.constants';
 import {SmApiRequestsService} from './api-requests.service';
 
 import { Inject, Injectable, Optional }                      from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams,
-         HttpResponse, HttpEvent }                           from '@angular/common/http';
-import { CustomHttpUrlEncodingCodec }                        from '../encoder';
+import { HttpHeaders }                           from '@angular/common/http';
 import { ApiOptions }                        from './api';
 
 import { Observable }                                        from 'rxjs';
@@ -27,10 +25,11 @@ import { ServingContainerStatusReportRequest } from '../model/serving/servingCon
 import { ServingGetEndpointDetailsRequest } from '../model/serving/servingGetEndpointDetailsRequest';
 import { ServingGetEndpointDetailsResponse } from '../model/serving/servingGetEndpointDetailsResponse';
 import { ServingGetEndpointsResponse } from '../model/serving/servingGetEndpointsResponse';
+import { ServingGatewayGetEndpointsResponse } from '../model/serving/servingGatewayGetEndpointsResponse';
 import { ServingRegisterContainerRequest } from '../model/serving/servingRegisterContainerRequest';
 import { ServingUnregisterContainerRequest } from '../model/serving/servingUnregisterContainerRequest';
 
-import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
+import { BASE_PATH }                     from '../variables';
 import { Configuration }                                     from '../configuration';
 import {ServingGetLoadingInstancesResponse} from '~/business-logic/model/serving/servingGetLoadingInstancesResponse';
 import {ServingGetEndpointMetricsHistoryRequest} from '~/business-logic/model/serving/servingGetEndpointMetricsHistoryRequest';
@@ -119,6 +118,22 @@ export class ApiServingService {
             options
         );
     }
+
+  /**
+   * Get all the endpoints registered by the gateway
+   * @param request request body
+   * @param options flags and headers to use in webapp
+   */
+  public servingGatewayGetEndpoints(request: object, options?: ApiOptions): Observable<any> {
+    return this.apiRequest.post<ServingGatewayGetEndpointsResponse>(`${this.basePath}/serving.gateway_get_endpoints`,
+      request,
+      {
+        headers: this.defaultHeaders,
+        withCredentials: this.configuration.withCredentials
+      },
+      options
+    );
+  }
 
   /**
    * Get loading instances (enpoint_url not set yet)

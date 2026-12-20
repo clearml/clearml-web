@@ -19,7 +19,9 @@ export interface DataDictionary {
   dataValue: string;
 }
 
-export const RENAME_MAP = {
+// Null prototype: the keys looked up in it are user data, and a key such as `constructor` or `toString` must
+// not find an Object.prototype member
+export const RENAME_MAP: Record<string, string> = Object.assign(Object.create(null), {
   'network_design': 'Network Design',
   'uncommitted_changes': 'Uncommitted Changes',
   'installed_packages': 'Python Packages',
@@ -37,9 +39,8 @@ export const RENAME_MAP = {
   'view': 'View',
   '_legacy': 'General',
   'container': 'Container'
-};
+});
 
-export const MAX_ROWS_FOR_SMART_COMPARE_ARRAYS = 20000;
 export const COMPARE_DETAILS_ONLY_FIELDS_BASE = [
   'id',
   'name',

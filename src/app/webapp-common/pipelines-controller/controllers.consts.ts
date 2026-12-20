@@ -132,6 +132,7 @@ export const PIPELINE_INFO_ONLY_FIELDS = [
   'company',
   'type',
   'status',
+  'status_message',
   'status_changed',
   'created',
   'started',

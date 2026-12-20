@@ -1,0 +1,143 @@
+// A column so the zone can be told to fill a host that stretches it (the skills
+// dialog gives it the height of the paste box beside it). Where the host does
+// not stretch, `flex: 1` on the zone below resolves to its natural height and
+// nothing changes.
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.hidden-input {
+  display: none;
+}
+
+// The dashed drop target of the design, doubling as the picked-file slot so a
+// dialog does not change height between the two states.
+.drop-zone {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 24px;
+  border: 1px dashed var(--color-outline);
+  border-radius: 8px;
+  background-color: var(--color-surface-container-low);
+  text-align: center;
+  transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+
+  &.dragging {
+    border-color: var(--color-primary);
+    background-color: var(--color-surface-container-high);
+  }
+
+  .drop-icon {
+    color: var(--color-primary);
+  }
+
+  .drop-label {
+    color: var(--color-on-surface);
+  }
+
+  .drop-hint {
+    font-size: 12px;
+    color: var(--color-on-surface-variant);
+  }
+}
+
+// Parked in the corner rather than in the flow: it carries the rules for
+// picking a file, which are worth reading once and in the way thereafter.
+.info-icon {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  cursor: help;
+  color: var(--color-on-surface-variant);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--color-primary);
+  }
+}
+
+.drop-buttons {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.picked-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: 12px;
+  color: var(--color-on-surface-variant);
+}
+
+// A picked folder can run to many files; the list scrolls rather than pushing
+// the dialog's own actions off the screen.
+.picked-list {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  list-style: none;
+
+  li {
+    min-width: 0;
+    padding: 4px 0;
+  }
+
+  .picked-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  li.invalid .picked-name {
+    color: var(--color-error);
+  }
+
+  // Server-phrased plain text; a YAML parse error carries the parser's own multi-line
+  // output, so keep its line breaks and wrap rather than truncate.
+  .picked-error {
+    margin: 2px 0 2px 32px;
+    font-size: 12px;
+    color: var(--color-error);
+    text-align: start;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  mat-icon {
+    flex: 0 0 auto;
+    color: var(--color-primary);
+  }
+
+  .picked-name {
+    flex: 1;
+    min-width: 0;
+    text-align: start;
+    color: var(--color-on-surface);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .picked-size {
+    flex: 0 0 auto;
+    font-size: 12px;
+    color: var(--color-on-surface-variant);
+  }
+}

@@ -1,11 +1,11 @@
-<button mat-icon-button class="close sm" (click)="deselectQueueClicked()">
+<button mat-icon-button class="close sm" (click)="deselectQueueClicked()" data-id="closeQueueInfoButton">
   <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
 </button>
 
 <mat-tab-group [mat-stretch-tabs]="false" mat-align-tabs="center" class="h-100">
-  <mat-tab label="TASKS" class="tab-link">
+  <mat-tab label="TASKS" class="tab-link" data-id="tasksTab">
     @if (selectedQueue()?.entries?.length === 0) {
-      <div class="empty-state">No tasks currently enqueued</div>
+      <div class="empty-state" data-id="tasksEmptyState">No tasks currently enqueued</div>
     }
     @else {
       <sm-simple-table-2
@@ -19,11 +19,23 @@
         <ng-template let-i="rowIndex" let-row="row">
           <div class="body">
             <mat-icon fontSet="al" fontIcon="al-ico-drag"></mat-icon>
-            <div>{{i + 1}}</div>
+            <div data-id="queuePositionValue">{{i + 1}}</div>
+            <div class="name-cell">
             <a class="ellipsis" [smTooltip]="row?.task?.name" smShowTooltipIfEllipsis [matTooltipShowDelay]="500"
-               [routerLink]="['/projects', ((row?.task?.project?.id) ? row?.task?.project?.id : '*'), 'tasks', row?.task?.id]"
+               [href]="'/projects/' + (row?.task?.project?.id ?? '*') + '/tasks/' + row?.task?.id" (click)="openTaskLink(row?.task, $event)" data-id="taskNameLink"
             >{{row?.task?.name}}</a>
-            <button class="menu" mat-icon-button (click)="openContextMenu($event, row?.task)">
+            @if (entryBadges().get(row?.task?.id); as badge) {
+              <sm-replica-badge
+                class="replica-badge"
+                [attribution]="badge.attribution"
+                [taskId]="row.task.id"
+                [groupSize]="badge.groupSize"
+                [color]="badge.color"
+                [mainName]="badge.mainName"
+              ></sm-replica-badge>
+            }
+            </div>
+            <button class="menu" mat-icon-button (click)="openContextMenu($event, row?.task)" data-id="taskMenuButton">
               <mat-icon fontSet="al" fontIcon="al-ico-dots-v-menu"></mat-icon>
             </button>
           </div>
@@ -31,9 +43,9 @@
       </sm-simple-table-2>
     }
   </mat-tab>
-  <mat-tab label="WORKERS" class="tab-link">
+  <mat-tab label="WORKERS" class="tab-link" data-id="workersTab">
     @if (selectedQueue()?.workers?.length === 0) {
-      <div class="empty-state">No workers currently assigned to this queue</div>
+      <div class="empty-state" data-id="workersEmptyState">No workers currently assigned to this queue</div>
     }
     @else {
       <sm-simple-table-2
@@ -44,14 +56,28 @@
       >
         <ng-template let-row="row">
           <div class="body">
-            <a class="link ellipsis" [smTooltip]="row?.name" smShowTooltipIfEllipsis [matTooltipShowDelay]="500" [routerLink]="['../workers']" [queryParams]="{id: row.name}">{{row?.name}}</a>
-            <div class="ellipsis" [smTooltip]="row.ip" [matTooltipShowDelay]="500" smShowTooltipIfEllipsis>{{row.ip}}</div>
+            <a class="link ellipsis" [smTooltip]="row?.name" smShowTooltipIfEllipsis [matTooltipShowDelay]="500" [routerLink]="['../workers']" [queryParams]="{id: row.name}" data-id="workerNameLink">{{row?.name}}</a>
+            <div class="ellipsis" [smTooltip]="row.ip" [matTooltipShowDelay]="500" smShowTooltipIfEllipsis data-id="workerIpValue">{{row.ip}}</div>
+            <div class="name-cell">
             <a class="link ellipsis"
                [smTooltip]="row?.task?.name" smShowTooltipIfEllipsis
                [matTooltipShowDelay]="500"
                [class.cursor-default]="!row?.task?.id"
-               [routerLink]="row?.task?.id ? ['/projects', row?.task?.project?.id ?? '*', 'tasks', row?.task?.id] : null"
+               [attr.href]="row?.task?.id ? ('/projects/' + (row?.task?.project?.id ?? '*') + '/tasks/' + row?.task?.id) : null"
+               (click)="row?.task?.id && openTaskLink(row?.task, $event)"
+               data-id="workerTaskLink"
             >{{row?.task?.name}}</a>
+            @if (workerBadges().get(row?.task?.id); as badge) {
+              <sm-replica-badge
+                class="replica-badge"
+                [attribution]="badge.attribution"
+                [taskId]="row.task.id"
+                [groupSize]="badge.groupSize"
+                [color]="badge.color"
+                [mainName]="badge.mainName"
+              ></sm-replica-badge>
+            }
+            </div>
           </div>
         </ng-template>
       </sm-simple-table-2>
@@ -72,22 +98,26 @@
   <sm-menu-item itemLabel="Move to top"
                 [disabled]="selectedQueue().entries.length <= 0"
       (itemClicked)="moveToTop()"
-      iconClass="al-ico-arrow-to-top">
+      iconClass="al-ico-arrow-to-top"
+      data-id="moveToTopAction">
     </sm-menu-item>
     <sm-menu-item itemLabel="Move to bottom"
       [disabled]="selectedQueue().entries.length <= 0"
       (itemClicked)="moveToBottom()"
-      iconClass="al-ico-arrow-to-bottom">
+      iconClass="al-ico-arrow-to-bottom"
+      data-id="moveToBottomAction">
     </sm-menu-item>
     <sm-menu-item itemLabel="Move to queue..."
       [disabled]="selectedQueue().entries.length <= 0"
       (itemClicked)="moveToQueue()"
-      iconClass="al-ico-arrow-from-left">
+      iconClass="al-ico-arrow-from-left"
+      data-id="moveToQueueAction">
     </sm-menu-item>
     <sm-menu-item itemLabel="Remove from queue"
       [disabled]="selectedQueue().entries.length <= 0"
       (itemClicked)="removeFromQueue()"
-      iconClass="al-ico-trash">
+      iconClass="al-ico-trash"
+      data-id="removeFromQueueAction">
     </sm-menu-item>
   </sm-menu>
 }

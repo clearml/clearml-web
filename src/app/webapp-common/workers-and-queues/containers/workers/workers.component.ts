@@ -1,7 +1,8 @@
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject} from '@angular/core';
+import {Component, computed, DestroyRef, inject} from '@angular/core';
 import {Store} from '@ngrx/store';
-import {getWorkers, resetWorkers, WorkerExt, workersTableSortChanged} from '../../actions/workers.actions';
-import {selectWorkers, selectWorkersTableSortFields} from '../../reducers/index.reducer';
+import {getWorkers, resetWorkers, setWorkersColumnWidth, WorkerExt, workersTableSortChanged}
+  from '../../actions/workers.actions';
+import {selectWorkers, selectWorkersTableColsWidth, selectWorkersTableSortFields} from '../../reducers/index.reducer';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
 import {interval, combineLatest} from 'rxjs';
@@ -19,7 +20,6 @@ const REFRESH_INTERVAL = 30000;
   selector: 'sm-workers',
   templateUrl: './workers.component.html',
   styleUrls: ['./workers.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SplitAreaComponent,
     SplitComponent,
@@ -39,6 +39,7 @@ export class WorkersComponent {
 
   protected workers = this.store.selectSignal(selectWorkers);
   protected tableSortFields = this.store.selectSignal(selectWorkersTableSortFields);
+  protected columnsWidth = this.store.selectSignal(selectWorkersTableColsWidth);
 
   protected activeWorker = computed(() => this.workers()?.find(worker => worker.id === this.activeWorkerId()));
 
@@ -71,5 +72,9 @@ export class WorkersComponent {
 
   sortedChanged(sort: { isShift: boolean; colId: ISmCol['id'] }) {
     this.store.dispatch(workersTableSortChanged({colId: sort.colId, isShift: sort.isShift}));
+  }
+
+  columnResized(event: { columnId: string; widthPx: number }) {
+    this.store.dispatch(setWorkersColumnWidth(event));
   }
 }

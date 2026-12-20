@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, Output} from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
 import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
 import {MetricValueType} from '@common/experiments-compare/experiments-compare.constants';
@@ -25,7 +25,6 @@ export interface SelectionEvent {
     selector: 'sm-select-metric-for-custom-col',
     templateUrl: './select-metric-for-custom-col.component.html',
     styleUrls: ['./select-metric-for-custom-col.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         SearchComponent,
         ClickStopPropagationDirective,
@@ -46,9 +45,11 @@ export interface SelectionEvent {
     ]
 })
 export class SelectMetricForCustomColComponent {
+  private changeDetectorRef = inject(ChangeDetectorRef);
+
   public metricTree: Record<string, MetricVariantResult[]>;
   public filteredMetricTree: [string, MetricVariantResult[]][];
-  public expandedMetrics = {};
+  public expandedMetrics: Record<string, boolean> = {};
   public metricsCols: Record<string, string[]>;
   public searchText: string;
   public entriesLimit = 300;
@@ -72,7 +73,7 @@ export class SelectMetricForCustomColComponent {
     this.moreResults = Object.keys(this.metricTree || {}).length - this.filteredMetricTree.length;
   }
 
-  @Input() set tableCols(tableCols) {
+  @Input() set tableCols(tableCols: ISmCol[]) {
     this.metricsCols = {};
     this.selectedMetric = {};
     tableCols?.filter(tableCol => tableCol.metric_hash)?.forEach(tableCol => {
@@ -93,9 +94,6 @@ export class SelectMetricForCustomColComponent {
   @Output() selectedMetricToShow = new EventEmitter<SelectionEvent>();
   @Output() clearSelection = new EventEmitter();
   @Output() goBack = new EventEmitter();
-
-  constructor(private changeDetectorRef: ChangeDetectorRef) {
-  }
 
   toggleAllMetricsToDisplay(variant: ISmCol, on: boolean) {
     if (on) {

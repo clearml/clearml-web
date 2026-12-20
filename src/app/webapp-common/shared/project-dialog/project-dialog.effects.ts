@@ -4,7 +4,7 @@ import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {concatLatestFrom} from '@ngrx/operators';
 import {ApiProjectsService} from '~/business-logic/api-services/projects.service';
 import {requestFailed} from '../../core/actions/http.actions';
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {CREATION_STATUS} from './project-dialog.reducer';
 import {catchError, filter, map, mergeMap, switchMap, tap} from 'rxjs/operators';
 import {Router} from '@angular/router';
@@ -17,14 +17,12 @@ import {MatDialog} from '@angular/material/dialog';
 
 @Injectable()
 export class ProjectDialogEffects {
-  constructor(
-    private actions: Actions,
-    private projectsApiService: ApiProjectsService,
-    private router: Router,
-    private store: Store,
-    private dialog: MatDialog
-  ) {
-  }
+  private actions = inject(Actions);
+  private projectsApiService = inject(ApiProjectsService);
+  private router = inject(Router);
+  private store = inject(Store);
+  private dialog = inject(MatDialog);
+
 
   activeLoader = createEffect(() => this.actions.pipe(
     ofType(newProjectActions.createNewProject, newProjectActions.updateProject),

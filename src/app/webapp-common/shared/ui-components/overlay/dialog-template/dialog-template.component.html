@@ -1,13 +1,13 @@
-<div class="dialog-template-container" [class]="containerClass()">
+<div class="dialog-template-container" [class]="containerClass()" cdkScrollable>
   @if (displayX()) {
     <div style="position: relative">
-      <button mat-icon-button (click)="onXPressed()" class="stick-to-corner right" data-id="Cross" tabindex="-1">
+      <button mat-icon-button (click)="onXPressed()" class="dialog-close" data-id="Cross" tabindex="-1">
         <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
       </button>
 
       @if (pageHeader()) {
         <div class="stick-to-corner left">
-          <div [innerText]="pageHeader()"></div>
+          <div data-id="dialogPageHeader" [innerText]="pageHeader()"></div>
         </div>
       }
     </div>
@@ -26,12 +26,12 @@
     }
     @if (header()) {
       <div class="d-flex flex-column">
-        <div class="create-title mx-auto ellipsis {{headerClass() ?? ''}}">{{header()}}</div>
+        <div class="create-title mx-auto ellipsis {{headerClass() ?? ''}}" data-id="dialogTitle">{{header()}}</div>
       </div>
     }
     @if (subHeader()) {
       <div class="d-flex flex-column">
-        <p class="sub-header mx-auto" [innerHTML]="subHeader() | purify"></p>
+        <p class="sub-header mx-auto" data-id="dialogSubHeader" [innerHTML]="subHeader() | purify"></p>
       </div>
     }
     <ng-content></ng-content>

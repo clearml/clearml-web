@@ -24,7 +24,7 @@
   @if (((projectsList$ | ngrxPush)?.length !== 0 && (!allExamples || (showExamples$ | ngrxPush)))||  searching) {
     @for (project of projectsList$ | ngrxPush; track project.id + $index) {
       <sm-open-dataset-card
-        [hideMenu]="['All Tasks'].includes(project.name) || project['isRoot'] || isExample(project)"
+        [hideMenu]="['All Tasks'].includes(project.name) || $any(project)['isRoot'] || isExample(project)"
         [hideProjectPathIcon]="!!projectId"
         [project]="project"
         [allTags]="projectsTags$ | ngrxPush"
@@ -40,10 +40,10 @@
       <div class="title-icon">
         <mat-icon fontSet="al" fontIcon="al-ico-datasets" class="xxl"></mat-icon>
       </div>
-      <div class="title">NO DATASETS TO SHOW</div>
-      <div class="sub-title">Run your first dataset to see it displayed here
+      <div class="title" data-id="datasetsEmptyStateTitle">NO DATASETS TO SHOW</div>
+      <div class="sub-title" data-id="datasetsEmptyStateSubtitle">Run your first dataset to see it displayed here
         @if (allExamples) {
-          or <a href="" (click)="$event.preventDefault(); createExamples()" class="link">generate
+          or <a href="" (click)="$event.preventDefault(); createExamples()" class="link" data-id="generateExampleLink">generate
           example
         </a>
       }

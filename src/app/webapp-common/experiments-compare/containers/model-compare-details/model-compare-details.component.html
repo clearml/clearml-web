@@ -40,6 +40,7 @@
                     ></mat-icon>
                       <span
                         class="title-key"
+                        data-id="diffTreeNodeKey"
                         [smTooltip]="(renameMap[node.data.key] || node.data.key) | hideHashTitle"
                         [matTooltipShowDelay]="500"
                         smShowTooltipIfEllipsis
@@ -55,7 +56,7 @@
                 @if (!node.hasChildren) {
                   <div class="section" (click)="keyClicked(node.data)"
                     (mouseenter)="rowHovered(node.data?.path)">
-                <div [style.padding-left.px]="2 + node.level * 20" [class]="{
+                <div [style.padding-left.px]="2 + node.level * 20" data-id="selectedRowHighlighter" [class]="{
                   'node-item-container': true,
                   'identical-row': checkIfIdenticalRow(node.data),
                   'selected-diff': checkIfSelectedPath(node.data),
@@ -69,6 +70,7 @@
                       <div>
                         @if ((node.data.value !== undefined) || (node.data.existOnOrigin && node.data.existOnCompared)) {
                           <pre #row
+                            data-id="diffDataRow"
                             [class.no-ellipsis]="(nativeWidth -2 > row.scrollWidth) && (row.scrollWidth === row.clientWidth)"
                             [class.with-ellipsis]="showEllipsis"
                             [style.width.px]="showEllipsis ? nativeWidth - 45 - node.level * 20 : null"
@@ -76,10 +78,11 @@
                             {{node.data.key |
                             hideHash}}<span
                             class="pointer link"
+                            data-id="diffValueLink"
                           (click)="linkClicked(node.data.value.link)">{{node.data.value.dataValue}}</span>
                         } @else {
-                          {{node.data.key | hideHash}}{{node.data.value}}
-                          }<i class="al-icon sm al-ico-line-expand extend-toggle" [class.rotate-180]="!showEllipsis" (click)="toggleEllipsis(); $event.stopPropagation()"></i>
+                          {{node.data.key | hideHash}}<sm-inline-diff [value]="node.data.value" [origin]="node.data.originValue"/>
+                          }<i class="al-icon sm al-ico-line-expand extend-toggle" data-id="toggleDiffEllipsisButton" [class.rotate-180]="!showEllipsis" (click)="toggleEllipsis(); $event.stopPropagation()"></i>
                         </pre>
                       }
                     </div>

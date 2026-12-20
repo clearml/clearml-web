@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {Component} from '@angular/core';
 import {DurationParameters, TableDurationSortBaseComponent} from '../table-duration-sort-base.component';
 import {TIME_IN_MILLI} from '../../../../../utils/time-util';
 import {MAT_DATE_FORMATS, MAT_DATE_LOCALE, provideNativeDateAdapter} from '@angular/material/core';
@@ -41,7 +41,7 @@ export const MY_DATE_FORMATS = {
 type PrivateParameters = '_lessThan' | '_greaterThan';
 const fromPrivateToGlobal = (privateParameters: PrivateParameters) => privateParameters.replace('_', '') as DurationParameters;
 const fromGlobalToPrivate = (parameter: DurationParameters) => '_' + parameter.replace('_', '') as PrivateParameters;
-const addUserTimezoneToIsoDate = (data) => {
+const addUserTimezoneToIsoDate = (data: number | string | Date) => {
   const myDate = new Date(data);
   const offset = myDate.getTimezoneOffset() * TIME_IN_MILLI.ONE_MIN;
 
@@ -84,7 +84,6 @@ export const getTimeInSecondsFromDate = (_date: number | Date): number => {
         { provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS },
         provideNativeDateAdapter()
     ],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         FormsModule,
         ClickStopPropagationDirective,
@@ -102,11 +101,11 @@ export const getTimeInSecondsFromDate = (_date: number | Date): number => {
     ]
 })
 export class TableFilterDurationDateTimeComponent  extends TableDurationSortBaseComponent {
-  _lessThan = {
+  _lessThan: {date: Date | undefined; time: number | null} = {
     date: undefined,
     time: 0
   };
-  _greaterThan = {
+  _greaterThan: {date: Date | undefined; time: number | null} = {
     date: undefined,
     time: 0
   };
@@ -118,15 +117,15 @@ export class TableFilterDurationDateTimeComponent  extends TableDurationSortBase
   get hasLessThanValue() {
     return this.isFakeNowCheckbox || this._lessThan.date || this._lessThan.time;
   }
-  parseServerDataFunction(data): number {
+  parseServerDataFunction(data: null | string | number): number {
     if (data) {
       return addUserTimezoneToIsoDate(data);
     }
     return +new Date(data || 0);
   }
 
-  prepareDataToServerFunction(data): string | null {
-    return  isNil(data) || data === '' || isNaN(data) ? null : new Date(data).toISOString().split('.')[0];
+  prepareDataToServerFunction(data: null | string | number): string | null {
+    return  isNil(data) || data === '' || isNaN(Number(data)) ? null : new Date(data).toISOString().split('.')[0];
   }
 
 

@@ -7,7 +7,7 @@
   >
   <ng-template let-col
     let-experiment="rowData"
-    pTemplate="body">
+    smTemplate="body">
     @switch (col.id) {
       @case (RECENT_TASKS_TABLE_COL_FIELDS.TYPE) {
         <sm-experiment-type-icon-label [type]="experiment?.type"></sm-experiment-type-icon-label>
@@ -15,6 +15,7 @@
       @case (RECENT_TASKS_TABLE_COL_FIELDS.NAME) {
         <div
           class="experiment-name"
+          data-id="experimentName"
           smShowTooltipIfEllipsis
           [smTooltip]="experiment.name">
           {{experiment.name}}
@@ -23,6 +24,7 @@
       @case (RECENT_TASKS_TABLE_COL_FIELDS.PROJECT) {
         <div
           class="experiment-name"
+          data-id="experimentProjectName"
           smShowTooltipIfEllipsis
           [smTooltip]="experiment.project?.name">
           {{experiment.project?.name}}

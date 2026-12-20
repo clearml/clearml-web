@@ -1,6 +1,6 @@
-import {Store} from '@ngrx/store';
+import {Action, Store} from '@ngrx/store';
 
-export const loadExternalLibrary = (store: Store, url: string, action) => {
+export const loadExternalLibrary = (store: Store, url: string, action: () => Action) => {
   if (!url) {
     return;
   }

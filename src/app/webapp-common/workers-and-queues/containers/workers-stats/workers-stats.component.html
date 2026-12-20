@@ -1,7 +1,7 @@
 <div class="header d-flex justify-content-between">
   <div class="d-flex align-items-center">
     @if (!activeWorker()) {
-      <div class="title">Workers Utilization</div>
+      <div class="title" data-id="workersUtilizationTitle">Workers Utilization</div>
     }
     @if (activeWorker()) {
       <mat-form-field appearance="outline" class="param-selector no-bottom">
@@ -9,9 +9,10 @@
           [ngModel]="currentParam()"
           (ngModelChange)="chartParamChange($event)"
           name="chart-param"
+          data-id="chartParamSelector"
         >
           @for (chartParam of chartParamOptions; track chartParam.label) {
-            <mat-option [value]="chartParam.value">
+            <mat-option [value]="chartParam.value" data-id="chartParamOption">
               {{ chartParam.label }}
             </mat-option>
           }
@@ -19,13 +20,13 @@
       </mat-form-field>
     }
     @if (statsError()) {
-      <mat-icon fontSet="al" fontIcon="al-ico-alert-outline" class="warning" smTooltip="Data temporarily not available"></mat-icon>
+      <mat-icon fontSet="al" fontIcon="al-ico-alert-outline" class="warning" smTooltip="Data temporarily not available" data-id="workersStatsErrorIcon"></mat-icon>
     }
   </div>
   <mat-form-field appearance="outline" class="time-selector no-bottom">
-    <mat-select [ngModel]="currentTimeFrame()" (ngModelChange)="timeFrameChange($event)" name="time-frame">
+    <mat-select [ngModel]="currentTimeFrame()" (ngModelChange)="timeFrameChange($event)" name="time-frame" data-id="timeFrameSelector">
       @for (timeFrame of timeFrameOptions; track timeFrame.label) {
-        <mat-option [value]="timeFrame.value">
+        <mat-option [value]="timeFrame.value" data-id="timeFrameOption">
           {{ timeFrame.label }}
         </mat-option>
       }

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {
   getGraphDisplayFullDetailsScalars, getNextPlotSample, getPlotSample, mergeGraphDisplayFullDetailsScalars, setCurrentPlot, setPlotIterations, setPlotViewerScrollId, setViewerBeginningOfTime,
@@ -20,9 +20,10 @@ import {concatLatestFrom} from '@ngrx/operators';
 
 @Injectable()
 export class SingleGraphEffects {
+  private actions$ = inject(Actions);
+  private store = inject(Store);
+  private eventsApi = inject(ApiEventsService);
 
-
-  constructor(private actions$: Actions, private store: Store, private eventsApi: ApiEventsService) {}
 
   fetchPlotsForIter$ = createEffect(() => this.actions$.pipe(
     ofType(getPlotSample),
@@ -125,7 +126,7 @@ export class SingleGraphEffects {
         ),
         reduce((acc, [, data]) => {
           const graphData = acc ? acc : fullScreenData.data;
-          return graphData.map((item) => ({
+          return graphData.map((item: any) => ({
             ...item,
             y: (acc ? item.y : []).concat(data?.variants?.[item.name]?.y || []),
             x: (acc ? item.x : []).concat(data?.variants?.[item.name]?.[action.key || chartType] || [])

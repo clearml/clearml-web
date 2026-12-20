@@ -9,7 +9,7 @@ export class TimeAgoPipe implements PipeTransform, OnDestroy {
   private readonly ngZone = inject(NgZone);
   private timer: number;
 
-  transform(value: unknown): string {
+  transform(value: unknown, allowFuture = false): string {
     let d: Date;
     this.removeTimer();
     if (typeof value === 'number') {
@@ -49,28 +49,34 @@ export class TimeAgoPipe implements PipeTransform, OnDestroy {
     const years = Math.round(Math.abs(days / 365));
     if (Number.isNaN(seconds)) {
       return '';
-    } else if (seconds <= 45) {
-      return 'a few seconds ago';
+    }
+    const span = this.getSpan(seconds, minutes, hours, days, months, years);
+    return allowFuture && d.getTime() > now.getTime() ? `in ${span}` : `${span} ago`;
+  }
+
+  private getSpan(seconds: number, minutes: number, hours: number, days: number, months: number, years: number): string {
+    if (seconds <= 45) {
+      return 'a few seconds';
     } else if (seconds <= 90) {
-      return 'a minute ago';
+      return 'a minute';
     } else if (minutes <= 45) {
-      return minutes + ' minutes ago';
+      return minutes + ' minutes';
     } else if (minutes <= 90) {
-      return 'an hour ago';
+      return 'an hour';
     } else if (hours <= 22) {
-      return hours + ' hours ago';
+      return hours + ' hours';
     } else if (hours <= 36) {
-      return 'a day ago';
+      return 'a day';
     } else if (days <= 25) {
-      return days + ' days ago';
+      return days + ' days';
     } else if (days <= 45) {
-      return 'a month ago';
+      return 'a month';
     } else if (days <= 345) {
-      return months + ' months ago';
+      return months + ' months';
     } else if (days <= 545) {
-      return 'a year ago';
+      return 'a year';
     } else { // (days > 545)
-      return years + ' years ago';
+      return years + ' years';
     }
   }
 
@@ -100,7 +106,7 @@ export class TimeAgoPipe implements PipeTransform, OnDestroy {
     }
   }
 
-  convertUTCDateToLocalDate(date) {
+  convertUTCDateToLocalDate(date: Date) {
     if (date) {
       const newDate = new Date(date.getTime() + date.getTimezoneOffset() * 60 * 1000);
       const offset = date.getTimezoneOffset() / 60;

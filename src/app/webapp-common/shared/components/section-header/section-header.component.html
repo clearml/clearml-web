@@ -1,6 +1,6 @@
-<h4>
+<h4 data-id="sectionHeaderTitle">
   {{ label() }}
   @if (error()) {
-    <span class="error" [smTooltip]="error()" tooltipType='validation' [matTooltipShowDelay]="0"></span>
+    <span class="error" data-id="sectionHeaderErrorIcon" [smTooltip]="error()" tooltipType='validation' [matTooltipShowDelay]="0"></span>
   }
 </h4>

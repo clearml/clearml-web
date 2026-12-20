@@ -83,7 +83,7 @@ export class ReportsPageComponent extends ProjectsPageComponent implements OnIni
     this.selectedProjectId$ = this.store.select(selectRouterParams).pipe(map((params: Params) => params?.projectId));
   }
 
-  public openCreateReportDialog(projectId) {
+  public openCreateReportDialog(projectId: string) {
     this.dialog.open(ReportDialogComponent, {
       data: {defaultProjectId: projectId},
       panelClass: 'dialog-md',

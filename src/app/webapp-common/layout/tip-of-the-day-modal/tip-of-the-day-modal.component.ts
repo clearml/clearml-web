@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
+import {Component, signal, inject } from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {Store} from '@ngrx/store';
 import {addMessage} from '../../core/actions/layout.actions';
@@ -23,7 +23,6 @@ export interface TipsModalData {
     selector: 'sm-tip-of-the-day-modal',
     templateUrl: './tip-of-the-day-modal.component.html',
     styleUrls: ['./tip-of-the-day-modal.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         DialogTemplateComponent,
         ClickStopPropagationDirective,

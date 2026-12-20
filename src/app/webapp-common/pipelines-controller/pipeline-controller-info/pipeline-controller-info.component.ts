@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
@@ -11,7 +10,7 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import {DagModelItem} from '@ngneat/dag';
+import {DagModelItem} from '@common/shared/services/dag-manager-unsorted.service';
 import {combineLatest, fromEvent, Observable} from 'rxjs';
 import {debounceTime, distinctUntilChanged, filter, map, mergeMap, takeUntil, tap, throttleTime} from 'rxjs/operators';
 import {Store} from '@ngrx/store';
@@ -79,7 +78,6 @@ export enum StatusOption {
   selector: 'sm-pipeline-controller-diagram',
   templateUrl: './pipeline-controller-info.component.html',
   styleUrls: ['./pipeline-controller-info.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [DagManagerUnsortedService],
   host: {'(document:keydown)': 'onKeyDown($event)'},
   imports: [
@@ -263,16 +261,16 @@ export class PipelineControllerInfoComponent implements OnDestroy {
     }
   }
 
-  getEntityId(params) {
+  getEntityId(params: {controllerId?: string}) {
     return params?.controllerId;
   }
 
-  getRandomInt(max) {
+  getRandomInt(max: number) {
     return Math.floor(Math.random() * max);
   }
 
-  convertToStages(pipelineObj) {
-    const mergedStages = {};
+  convertToStages(pipelineObj: Record<string, TreeStep>) {
+    const mergedStages: Record<string, Partial<TreeStep>> = {};
     Object.keys(pipelineObj).forEach((key) => {
       if (pipelineObj[key].stage) {
         const stageKey = pipelineObj[key].stage;
@@ -307,17 +305,17 @@ export class PipelineControllerInfoComponent implements OnDestroy {
         }),
       };
     });
-    return mergedStages;
+    return mergedStages as Record<string, TreeStep>;
   }
 
-  convertPipelineToDagModel(pipeline): PipelineItem[] {
-    let pipelineObj;
+  convertPipelineToDagModel(pipeline: string): PipelineItem[] {
+    let pipelineObj: Record<string, TreeStep>;
     try {
       pipelineObj = JSON.parse(pipeline);
       // pipelineObj = pipelineDummyConfiguration;
       this.hasStages.set(Object.values(pipelineObj).some((value: TreeStep) => !!value?.stage));
 
-      pipelineObj = Object.entries(pipelineObj).reduce((acc, [key, val]: [string, TreeStep]) => {
+      pipelineObj = Object.entries(pipelineObj).reduce<Record<string, TreeStep>>((acc, [key, val]: [string, TreeStep]) => {
         if (!this.focusOnStageId() || val.stage === this.focusOnStageId()) {
           acc[key] = {
             ...val,
@@ -339,9 +337,9 @@ export class PipelineControllerInfoComponent implements OnDestroy {
     }
 
     const pipelineKeysArr = Object.keys(pipelineObj).reverse();
-    const sortedNodes =[];
+    const sortedNodes: string[] =[];
 
-    // Sort nodes to prevent @ngneat/dag from crashing (Safe Topological Sort)
+    // Sort nodes to prevent DagManagerUnsortedService from crashing (Safe Topological Sort)
     let progress = true;
     while (pipelineKeysArr.length > 0 && progress) {
       progress = false; // Will remain false if no items are successfully resolved
@@ -483,7 +481,7 @@ export class PipelineControllerInfoComponent implements OnDestroy {
     }
   }
 
-  protected getTreeObject(task) {
+  protected getTreeObject(task: IExperimentInfo) {
     return task?.configuration?.Pipeline?.value;
   }
 
@@ -492,7 +490,7 @@ export class PipelineControllerInfoComponent implements OnDestroy {
     return this.defaultDetailsMode;
   }
 
-  expandStage(step) {
+  expandStage(step: PipelineItem) {
     this.shrink.set(true);
     this.focusOnStage.set(step);
     this.skipAutoCenter = false;

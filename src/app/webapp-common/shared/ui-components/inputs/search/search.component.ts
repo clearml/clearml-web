@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   effect,
   ElementRef,
@@ -23,7 +22,6 @@ import {HesitateDirective} from '@common/shared/ui-components/directives/hesitat
   selector: 'sm-search',
   templateUrl: './search.component.html',
   styleUrls: ['./search.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.has-text]': 'this.searchBarInput().nativeElement.value'
   },
@@ -89,7 +87,7 @@ export class SearchComponent implements OnInit, OnChanges, OnDestroy {
     this.subs?.unsubscribe();
   }
 
-  onKeyDown(event) {
+  onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape' || event.key === 'Esc') {
       this.clear(true, !this.empty());
     } else if (event.key === 'Enter' &&

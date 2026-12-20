@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
+import {Component, computed, input, output} from '@angular/core';
 import {GroupedList} from '@common/tasks/tasks.model';
 import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
 import {SearchComponent} from '@common/shared/ui-components/inputs/search/search.component';
@@ -31,7 +31,6 @@ export const buildMetricsList = (metrics: MetricVariantResult[]): GroupedList =>
   selector: 'sm-selectable-grouped-filter-list',
   templateUrl: './selectable-grouped-filter-list.component.html',
   styleUrls: ['./selectable-grouped-filter-list.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SearchComponent,
     GroupedSelectableListComponent
@@ -59,7 +58,7 @@ export class SelectableGroupedFilterListComponent {
 
 
   listStrings = computed(() => {
-    const allValues = [];
+    const allValues: string[] = [];
     Object.keys(this.listNested()).forEach(key => {
       allValues.push(key);
       Object.keys(this.list()[key]).forEach(itemKey => {
@@ -70,7 +69,7 @@ export class SelectableGroupedFilterListComponent {
   });
 
   filteredListStrings = computed(() => {
-    const allValues = [];
+    const allValues: string[] = [];
     Object.keys(this.filteredList() || {}).forEach(key => {
       allValues.push(key);
       Object.keys(this.list()[key]).forEach(itemKey => {
@@ -91,12 +90,12 @@ export class SelectableGroupedFilterListComponent {
     if (!searchTerm || searchTerm === '') {
       return list;
     } else {
-      const filtered = {};
+      const filtered: GroupedList = {};
       Object.keys(list).forEach(key => {
         if (key.toLowerCase().includes(searchTerm.toLowerCase())) {
           filtered[key] = list[key];
         } else {
-          const subFiltered = {};
+          const subFiltered: Record<string, PlotData> = {};
           Object.keys(list[key]).forEach(subKey => {
             if (subKey.toLowerCase().includes((searchTerm).toLowerCase())) {
               subFiltered[subKey] = list[key][subKey];
@@ -115,7 +114,7 @@ export class SelectableGroupedFilterListComponent {
     this.searchTermChanged.emit(value);
   }
 
-  public toggleHide({pathString, parent}) {
+  public toggleHide({pathString, parent}: {pathString: string; parent: string}) {
     let newCheckedList = this.checkedList()?.includes(pathString) ? this.checkedList()?.filter(i => i !== pathString) : [...this.checkedList(), pathString];
     if (this.shouldHidePrent(parent, newCheckedList)) {
       newCheckedList = newCheckedList.filter(i => i !== parent);
@@ -160,7 +159,7 @@ export class SelectableGroupedFilterListComponent {
     }
   }
 
-  toggleHideGroup(event) {
+  toggleHideGroup(event: {key: string; hide: boolean}) {
     const key = event.key;
     let newCheckedList = [...this.checkedList() ?? []];
     if (event.hide) {

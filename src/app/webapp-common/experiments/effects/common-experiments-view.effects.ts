@@ -1,11 +1,11 @@
 import {inject, Injectable} from '@angular/core';
-import {ActivatedRoute, NavigationStart, Router} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {concatLatestFrom} from '@ngrx/operators';
 import {Action, Store} from '@ngrx/store';
 import {cloneDeep, flatten, get, isEqual} from 'lodash-es';
 import {EMPTY, iif, interval, Observable, of} from 'rxjs';
-import {auditTime, catchError, debounce, debounceTime, expand, filter, map, mergeMap, reduce, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {auditTime, catchError, debounce, debounceTime, expand, filter, map, mergeMap, reduce, switchMap, tap} from 'rxjs/operators';
 import {ApiProjectsService} from '~/business-logic/api-services/projects.service';
 import {ApiTasksService} from '~/business-logic/api-services/tasks.service';
 import {GET_ALL_QUERY_ANY_FIELDS, INITIAL_EXPERIMENT_TABLE_COLS} from '~/features/experiments/experiments.consts';
@@ -16,8 +16,7 @@ import {activeLoader, addMessage, deactivateLoader, setServerError} from '../../
 import {setURLParams} from '../../core/actions/router.actions';
 import {selectIsArchivedMode, selectIsDeepMode, selectRouterProjectId, selectSelectedProjectId, selectShowHidden} from '../../core/reducers/projects.reducer';
 import {selectRouterConfig, selectRouterParams} from '../../core/reducers/router-reducer';
-import {FilterMetadata, SortMeta} from 'primeng/api';
-import {ISmCol} from '../../shared/ui-components/data/table/table.consts';
+import {ISmCol, FilterMetadata, SortMeta} from '../../shared/ui-components/data/table/table.consts';
 import {addMultipleSortColumns, getRouteFullUrl} from '../../shared/utils/shared-utils';
 import {createFiltersFromStore, decodeHyperParam, encodeColumns, encodeOrder, excludedKey, getTagsFilters, TableFilter} from '../../shared/utils/tableParamEncode';
 import {autoRefreshExperimentInfo, getExperimentInfo} from '../actions/common-experiments-info.actions';
@@ -54,6 +53,7 @@ import {
   selectionDisabledViewWorker
 } from '../../shared/entity-page/items.utils';
 import {MINIMUM_ONLY_FIELDS} from '../experiment.consts';
+import {EXTRA_TASK_LIST_ONLY_FIELDS} from '@common/shared/components/replica-badge/replica-attribution';
 import {ProjectsGetHyperparamValuesResponse} from '~/business-logic/model/projects/projectsGetHyperparamValuesResponse';
 import {TasksGetAllExResponse} from '~/business-logic/model/tasks/tasksGetAllExResponse';
 import {selectIsCompare, selectIsDatasets, selectIsPipelines} from '../../experiments-compare/reducers';
@@ -69,7 +69,6 @@ import {prepareColsForDownload} from '@common/shared/utils/download';
 import {TasksGetAllExRequest} from '~/business-logic/model/tasks/tasksGetAllExRequest';
 import {MetricVariantResult} from '~/business-logic/model/projects/metricVariantResult';
 import {ApiEventsService} from '~/business-logic/api-services/events.service';
-import {EventTypeEnum} from '~/business-logic/model/events/eventTypeEnum';
 import {EventsGetMultiTaskMetricsResponse} from '~/business-logic/model/events/eventsGetMultiTaskMetricsResponse';
 import {TasksCreateResponse} from '~/business-logic/model/tasks/tasksCreateResponse';
 import {ErrorService} from '@common/shared/services/error.service';
@@ -93,17 +92,19 @@ export class CommonExperimentsViewEffects {
   private errService = inject(ErrorService);
   private route = inject(ActivatedRoute);
   private userPreferences = inject(UserPreferences);
+  // fields only some servers have (the replica badges, DAG-20857): provided by the app that has them
+  private extraOnlyFields = inject(EXTRA_TASK_LIST_ONLY_FIELDS, {optional: true}) ?? [];
 
   activeLoader = createEffect(() => this.actions$.pipe(
     ofType(
       exActions.getNextExperiments, exActions.getExperiments, exActions.globalFilterChanged,
-      exActions.selectAllExperiments, exActions.getCustomMetrics
+      exActions.selectAllExperiments, exActions.getCustomMetrics, exActions.showOnlySelected
     ),
     filter((action) => !(action as ReturnType<typeof exActions.refreshExperiments>).hideLoader),
     map(action => activeLoader(action.type))
   ));
 
-  private getPathsFromAction(action): string[] {
+  private getPathsFromAction(action: any): string[] {
     switch (action.type) {
       case actions.setTableSort.type:
       case actions.resetSortOrder.type:
@@ -179,7 +180,7 @@ export class CommonExperimentsViewEffects {
     )
   ));
 
-  private refreshActions = [];
+  private refreshActions: string[] = [];
 
   prepareTableForDownload = createEffect(() => this.actions$.pipe(
       ofType(exActions.prepareTableForDownload),
@@ -250,7 +251,7 @@ export class CommonExperimentsViewEffects {
     switchMap((action) => this.fetchExperiments$(null, true, action.type === modelExperimentsTableFilterChanged.type, (action as ReturnType<typeof exActions.getExperimentsWithPageSize>).pageSize as number)
       .pipe(
         mergeMap(res => {
-          res.tasks = convertStopToComplete(res.tasks);
+          res.tasks = convertStopToComplete(res.tasks as unknown as ITableExperiment[]);
           const deactivate = this.refreshActions.map(a => deactivateLoader(a));
           this.refreshActions = [];
           return [
@@ -287,7 +288,7 @@ export class CommonExperimentsViewEffects {
         return this.fetchExperiments$(currentScrollId, true)
           .pipe(
             mergeMap(res => {
-              res.tasks = convertStopToComplete(res.tasks);
+              res.tasks = convertStopToComplete(res.tasks as unknown as ITableExperiment[]);
               this.lockRefresh = false;
               const actions: Action[] = [deactivateLoader(action.type)];
               if (refreshPending) {
@@ -361,7 +362,7 @@ export class CommonExperimentsViewEffects {
               deactivateLoader(action.type)
             ];
           }
-          res.tasks = convertStopToComplete(res.tasks);
+          res.tasks = convertStopToComplete(res.tasks as unknown as ITableExperiment[]);
           const addTasksAction = scrollId === res.scroll_id || !scrollId
             ? [exActions.addExperiments({experiments: res.tasks as ITableExperiment[]})]
             : [exActions.setTableRefreshSessionPending({refresh: true}), addMessage(MESSAGES_SEVERITY.WARN, 'Session expired')];
@@ -436,7 +437,7 @@ export class CommonExperimentsViewEffects {
           if (tableFilters?.type?.value) {
             filteredTableFilter = {
               col: 'type',
-              value: tableFilters.type.value.filter(filterType => res.types.includes(filterType))
+              value: tableFilters.type.value.filter((filterType: string) => res.types.includes(filterType))
             };
             shouldFilterFilters = filteredTableFilter.value.length !== tableFilters.type.value.length;
           }
@@ -466,9 +467,9 @@ export class CommonExperimentsViewEffects {
       this.store.select(selectExperimentsTableFilters)
     ),
     map(([action, filters]) => {
-      const userFiltersValue = filters?.[EXPERIMENTS_TABLE_COL_FIELDS.USER]?.value ?? [];
+      const userFiltersValue = (filters as Record<string, FilterMetadata>)?.[EXPERIMENTS_TABLE_COL_FIELDS.USER]?.value ?? [];
       const resIds = action.users.map(user => user.id);
-      const shouldGetFilteredUsersNames = !(userFiltersValue.every(id => resIds.includes(id)));
+      const shouldGetFilteredUsersNames = !(userFiltersValue.every((id: string) => resIds.includes(id)));
       return shouldGetFilteredUsersNames ? getFilteredUsers({filteredUsers: userFiltersValue}) : emptyAction();
     }),
     catchError(error => [
@@ -494,7 +495,7 @@ export class CommonExperimentsViewEffects {
         ProjectsGetTaskParentsRequest.TasksStateEnum.Active,
       ...(action.searchValue && {task_name: `(?i)${action.searchValue}`}) // (?i) is case insensitive
     }).pipe(
-      concatLatestFrom(() => this.store.select(selectTableFilters).pipe(map(filters => filters?.['parent.name']?.value || []))),
+      concatLatestFrom(() => this.store.select(selectTableFilters).pipe(map(filters => (filters as Record<string, FilterMetadata>)?.['parent.name']?.value || []))),
       mergeMap(([{parents}, filteredParentIds]: [ProjectsGetTaskParentsResponse, string[]]) => {
         const missingParentsIds = filteredParentIds.filter(parentId => !parents.find(parent => parent.id === parentId));
         return (missingParentsIds.length ? this.apiTasks.tasksGetAllEx({
@@ -789,7 +790,7 @@ export class CommonExperimentsViewEffects {
             tableFilters.status.value.push('closed');
           }
           const selectedIds = showAllSelectedIsActive ? selectedExperiments.map(exp => exp.id) : [];
-          return this.apiTasks.tasksGetAllEx(getGetAllQuery({
+          const query = getGetAllQuery({
             refreshScroll,
             scrollId,
             projectId: allProjects ? '*' : projectId,
@@ -806,7 +807,9 @@ export class CommonExperimentsViewEffects {
             isPipeline,
             pageSize,
             isDataset
-          }));
+          });
+          query.only_fields = [...new Set([...query.only_fields, ...this.extraOnlyFields])];
+          return this.apiTasks.tasksGetAllEx(query);
         })
       );
   }
@@ -890,7 +893,7 @@ export class CommonExperimentsViewEffects {
           hyperparams: {
           Args: action.data.args
             .filter(arg => arg.key?.length > 0)
-            .reduce((acc, arg) => {
+            .reduce<Record<string, {name: string; value: unknown; section: string}>>((acc, arg) => {
               const name = arg.key.startsWith('--') ? arg.key.slice(2) : arg.key;
               acc[name] = {name, value: arg.value, section: 'Args'};
               return acc;
@@ -1015,9 +1018,9 @@ export const getGetAllQuery = ({
     systemTagsFilter = systemTagsFilter.concat(systemTags);
   }
 
-  let filters = createFiltersFromStore(tableFilters, true);
+  let filters: Record<string, any> = createFiltersFromStore(tableFilters, true);
   const tableCols = cols.length > 0 ? cols : isDataset ? INITIAL_CONTROLLER_TABLE_COLS : INITIAL_EXPERIMENT_TABLE_COLS;
-  filters = Object.keys(filters).reduce((acc, colId) => {
+  filters = Object.keys(filters).reduce<Record<string, any>>((acc, colId) => {
     const col = [...metricCols, ...tableCols].find(c => c.id === colId);
     let key = col?.getter || colId;
     if (col?.isParam && typeof col.getter === 'string') {
@@ -1026,7 +1029,7 @@ export const getGetAllQuery = ({
     if (Array.isArray(key)) {
       key = key[0];
     }
-    acc[key] = filters[colId];
+    acc[key as string] = (filters as Record<string, any>)[colId];
     return acc;
   }, {});
 

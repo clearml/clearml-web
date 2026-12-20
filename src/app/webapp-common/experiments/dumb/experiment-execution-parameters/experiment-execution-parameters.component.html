@@ -22,17 +22,17 @@
               [existingNames]="formNames(parameter.id)"
               required/>
             @if (parameterKey.invalid && parameterKey?.errors?.required) {
-              <mat-error>
+              <mat-error data-id="parameterKeyRequiredError">
                 Required
               </mat-error>
             }
             @if (parameterKey.invalid && parameterKey?.errors?.smNotAllowedStringsValidator) {
-              <mat-error>
+              <mat-error data-id="parameterKeyInvalidCharsError">
                 .(dot) $(dollar) and space are not allowed in parameter key.
               </mat-error>
             }
             @if (!parameterKey?.errors?.required && parameterKey.invalid && parameterKey?.errors?.uniqueName) {
-              <mat-error>
+              <mat-error data-id="parameterKeyDuplicateError">
                 key already exists
               </mat-error>
             }
@@ -48,7 +48,7 @@
               [class.current-match]="searchIndexList[matchIndex]?.index === $index && searchIndexList[matchIndex]?.col==='value'"
               matInput/>
             @if (parameter.isMaximize || parameter.value.length > 24) {
-              <button matSuffix mat-icon-button (click)="openJsonViewer(parameter, false)" class="sm">
+              <button matSuffix mat-icon-button data-id="openJsonViewerButton" (click)="openJsonViewer(parameter, false)" class="sm">
                 <mat-icon fontSet="al" fontIcon="al-ico-edit"></mat-icon>
               </button>
             }
@@ -70,8 +70,6 @@
       [columns]="calcCols$ | ngrxPush"
       columnResizeMode="fit"
       [tableData]="form()"
-      [enableTableSearch]="true"
-      [globalFilterFields]="['name', 'value','description']"
       [noHeader]="true"
       [simple]="true"
       [scrollable]="true"
@@ -82,7 +80,7 @@
       (rowClicked)="rowActivated($event)"
       (rowDoubleClicked)="rowActivated($event)"
     >
-      <ng-template pTemplate="body"
+      <ng-template smTemplate="body"
                    let-col
                    let-i="rowIndex"
                    let-row="rowData">
@@ -92,6 +90,7 @@
               <button
                 mat-icon-button
                 class="allow-multi-space sm"
+                data-id="parameterDescriptionButton"
                 customClass="hyper-parameters-tooltip"
                 smTooltip="{{(row.type ? ('Type: '+ row.type+'\n') : '') + (row?.description|| '')}}"
                 matTooltipPosition="before"
@@ -103,6 +102,7 @@
           @case ('name') {
             <span
               class="ellipsis name"
+              data-id="parameterName"
               smShowTooltipIfEllipsis
               matTooltipPosition="before"
               [matTooltipShowDelay]="250"
@@ -115,6 +115,7 @@
           @case ('value') {
             @if (row.section === 'Datasets' && row.value.length === 32) {
               <a
+                data-id="parameterValueDatasetLink"
                 (click)="$event.preventDefault(); navigateToDataset(row.value)"
                 href="" target="_blank"
               >{{ row.value }}</a>
@@ -122,6 +123,7 @@
               <div class="value-container">
                 <span
                   class="ellipsis"
+                  data-id="parameterValue"
                   matTooltipPosition="before"
                   [matTooltipShowDelay]="250"
                   [smTooltip]="row.value"
@@ -132,11 +134,11 @@
                 >{{ row.value }}</span>
                 @if (row.isMaximize && row.value.length >= 150) {
                   <sm-multi-line-tooltip [smallIcon]="true" [wordBreak]="true" iconClass="al-ico-line-expand">
-                    <div style="white-space: pre-line">{{ (row.value | jsonIndent).slice(0, 150) }}</div>
+                    <div style="white-space: pre-line" data-id="parameterValuePreview">{{ (row.value | jsonIndent).slice(0, 150) }}</div>
                     @if (row.value.length >= 150 - 4) {
                       <div class="dots-slice">● ● ●</div>
                       <mat-divider class="divider"></mat-divider>
-                      <a href="" (click)="$event.preventDefault(); openJsonViewer(row, true)">
+                      <a href="" data-id="viewAllLink" (click)="$event.preventDefault(); openJsonViewer(row, true)">
                         View All
                       </a>
                     }

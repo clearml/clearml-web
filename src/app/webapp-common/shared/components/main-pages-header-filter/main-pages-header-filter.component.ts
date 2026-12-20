@@ -1,19 +1,19 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, signal} from '@angular/core';
-import {FilterMetadata} from 'primeng/api';
+import {Component, computed, inject, input, signal} from '@angular/core';
 import {setFilterByUser} from '@common/core/actions/users.actions';
 import {Store} from '@ngrx/store';
 import {
   getAllSystemProjects, setMainPageStatusFilter,
   setMainPageTagsFilter,
   setMainPageTagsFilterMatchMode,
-  setMainPageUsersFilter
+  setMainPageUsersFilter,
+  setShowOtherHomes
 } from '@common/core/actions/projects.actions';
 import {setURLParams} from '@common/core/actions/router.actions';
 import {
   selectAllProjectsUsers, selectMainPageStatusFilter,
   selectMainPageTagsFilter,
   selectMainPageTagsFilterMatchMode,
-  selectMainPageUsersFilter, selectRouterProjectId
+  selectMainPageUsersFilter, selectRouterProjectId, selectShowOtherHomes
 } from '@common/core/reducers/projects.reducer';
 import {sortByArr} from '../../pipes/show-selected-first.pipe';
 import {cleanTag} from '@common/shared/utils/helpers.util';
@@ -37,7 +37,7 @@ import {selectActiveSearch} from '@common/dashboard-search/dashboard-search.redu
 import {
   TableFilterSortComponent
 } from '@common/shared/ui-components/data/table/table-filter-sort/table-filter-sort.component';
-import {ColHeaderTypeEnum, ISmCol} from '@common/shared/ui-components/data/table/table.consts';
+import {ColHeaderTypeEnum, ISmCol, FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {EXPERIMENTS_TABLE_COL_FIELDS} from '~/features/experiments/shared/experiments.const';
 import {
   IOption
@@ -51,7 +51,6 @@ import {Params} from '@angular/router';
   selector: 'sm-main-pages-header-filter',
   templateUrl: './main-pages-header-filter.component.html',
   styleUrls: ['./main-pages-header-filter.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatMenuModule,
     MatInputModule,
@@ -118,18 +117,38 @@ export class MainPagesHeaderFilterComponent {
 
   allTags = input<string[]>();
   currentUser = this.store.selectSignal(selectCurrentUser);
+  /**
+   * The projects page's "Users' Home projects" option (DAG-20977): offered where the host asks for it,
+   * to an admin the server lets list the other users' Homes.
+   */
+  showOtherHomesOption = input(false);
+  protected readonly canShowOtherHomes = computed(() =>
+    this.showOtherHomesOption() && !!this.currentUser()?.can_list_other_homes);
+  protected readonly showOtherHomes = this.store.selectSignal(selectShowOtherHomes);
   users = this.store.selectSignal(selectAllProjectsUsers);
   statusOptions = input<IOption[]>([]);
+  protected usersFilters = this.store.selectSignal(
+    selectMainPageUsersFilter);
+  sortByUsersFilter = signal<string[]>(this.usersFilters() ?? []);
 
-  usersOptions = computed(() => this.users()?.map(user => ({
-    label: user.name ? user.name : 'Unknown User',
-    value: user.id,
-    tooltip: ''
-  })) ?? []);
-
-  protected currentUserAfterPinned = computed(() => {
-    const id = this.currentUser()?.id;
-    return id ? [id] : [];
+  usersOptions = computed(() => {
+    const sortByIds = this.sortByUsersFilter();
+    const currentUserId = this.currentUser()?.id;
+    return this.users()?.map(user => ({
+      label: user.name ? user.name : 'Unknown User',
+      value: user.id,
+      tooltip: ''
+    })).sort((a, b) => {
+      const aIdx = sortByIds.indexOf(a.value);
+      const bIdx = sortByIds.indexOf(b.value);
+      const aSelected = aIdx >= 0;
+      const bSelected = bIdx >= 0;
+      if (aSelected && bSelected) return aIdx - bIdx;
+      if (aSelected !== bSelected) return aSelected ? -1 : 1;
+      if (a.value === currentUserId) return -1;
+      if (b.value === currentUserId) return 1;
+      return 0;
+    }) ?? [];
   });
 
   protected tagsLabelValue = computed(() => {
@@ -159,19 +178,27 @@ export class MainPagesHeaderFilterComponent {
     selectMainPageTagsFilter);
   protected sortByTagsFilter = signal< string[]>(this.tagsFilters());
 
-  protected usersFilters = this.store.selectSignal(
-    selectMainPageUsersFilter);
+
   protected statusFilters = this.store.selectSignal(
     selectMainPageStatusFilter);
 
   protected currentFeature = this.store.selectSignal(selectProjectType);
+
+  /** Any filter set - the "Users' Home projects" choice included: lights the icon and enables Clear all. */
+  protected readonly filtersActive = computed(() =>
+    this.showOnlyUserWork() || this.tagsFilters()?.length > 0 || this.usersFilters()?.length > 0
+    || this.statusFilters()?.length > 0 || (this.canShowOtherHomes() && this.showOtherHomes()));
+
+  toggleOtherHomes() {
+    this.store.dispatch(setShowOtherHomes({show: !this.showOtherHomes()}));
+  }
 
   switchUserFocus() {
     this.store.dispatch(setFilterByUser({showOnlyUserWork: !this.showOnlyUserWork(), feature: this.currentFeature()}));
     this.updateUrlFilters();
   }
 
-  setSearchTerm($event) {
+  setSearchTerm($event: {target: {value: string}}) {
     this.searchTerm = $event.target.value;
   }
 
@@ -202,7 +229,7 @@ export class MainPagesHeaderFilterComponent {
   }
 
 
-  emitStatusFilterChangedCheckBox(val) {
+  emitStatusFilterChangedCheckBox(val: {itemValue: string}) {
     if (val) {
       const newValues = addOrRemoveFromArray(this.statusFilters(), val.itemValue);
       this.store.dispatch(setMainPageStatusFilter({statuses: newValues, feature: this.currentFeature()}));
@@ -217,6 +244,9 @@ export class MainPagesHeaderFilterComponent {
     this.store.dispatch(setMainPageUsersFilter({users: [], feature: this.currentFeature()}));
     this.store.dispatch(setMainPageStatusFilter({statuses: [], feature: this.currentFeature()}));
     this.store.dispatch(setFilterByUser({showOnlyUserWork: false, feature: this.currentFeature()}));
+    if (this.showOtherHomes()) {
+      this.store.dispatch(setShowOtherHomes({show: false}));
+    }
     this.updateUrlFilters();
   }
 
@@ -226,6 +256,10 @@ export class MainPagesHeaderFilterComponent {
 
   tagsFilterOpened(){
     this.sortByTagsFilter.set(this.tagsFilters());
+  }
+
+  usersFilterOpened() {
+    this.sortByUsersFilter.set(this.usersFilters() ?? []);
   }
 
   private updateUrlFilters() {

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
+import {Component, inject, signal} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogActions, MatDialogClose, MatDialogRef} from '@angular/material/dialog';
 import {Store} from '@ngrx/store';
 import {addMessage} from '../../core/actions/layout.actions';
@@ -21,7 +21,6 @@ export interface ChangesModalData {
     selector: 'sm-version-changes-modal',
     templateUrl: './version-changes-modal.component.html',
     styleUrls: ['./version-changes-modal.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         DialogTemplateComponent,
         ClickStopPropagationDirective,

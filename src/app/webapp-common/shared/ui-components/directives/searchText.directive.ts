@@ -68,7 +68,7 @@ export class SearchTextDirective {
     }
     const highlightedSpans = hostElement.querySelectorAll(`span.${className}`);
 
-    highlightedSpans.forEach(span => {
+    highlightedSpans.forEach((span: Element) => {
       const parent = span.parentNode;
       if (parent) {
         while (span.firstChild) {

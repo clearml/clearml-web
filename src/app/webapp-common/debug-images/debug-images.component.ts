@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   computed,
@@ -20,6 +19,7 @@ import {LIMITED_VIEW_LIMIT} from '@common/experiments-compare/experiments-compar
 import {isGoogleCloudUrl} from '@common/settings/admin/base-admin-utils';
 import {selectBeginningOfTime} from '@common/shared/debug-sample/debug-sample.reducer';
 import {Store} from '@ngrx/store';
+import {Actions, ofType} from '@ngrx/effects';
 import {isEqual} from 'lodash-es';
 import {combineLatest} from 'rxjs';
 import {debounceTime, filter, map} from 'rxjs/operators';
@@ -64,7 +64,6 @@ import {DebugImagesViewComponent} from '@common/debug-images/debug-images-view/d
   selector: 'sm-debug-images',
   templateUrl: './debug-images.component.html',
   styleUrls: ['./debug-images.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ItemByIdPipe,
     SlicePipe,
@@ -79,6 +78,7 @@ import {DebugImagesViewComponent} from '@common/debug-images/debug-images-view/d
 })
 export class DebugImagesComponent {
   private store = inject(Store);
+  private actions$ = inject(Actions);
   private dialog = inject(MatDialog);
   private changeDetection = inject(ChangeDetectorRef);
   private elRef = inject(ElementRef);
@@ -133,7 +133,7 @@ export class DebugImagesComponent {
   public selectedMetrics = signal<Record<string, string>>({});
   readonly allImages = ALL_IMAGES;
   protected selectedMetric = signal<string>(null);
-  protected optionalMetricsDic = linkedSignal<Record<string, string>>(() => this.optionalMetrics().reduce((acc, experimentMetrics) => {
+  protected optionalMetricsDic = linkedSignal<Record<string, string[]>>(() => this.optionalMetrics().reduce<Record<string, string[]>>((acc, experimentMetrics) => {
     acc[experimentMetrics.task] = experimentMetrics.metrics;
     return acc;
   }, {}));
@@ -143,7 +143,26 @@ export class DebugImagesComponent {
   private previousIds: string[];
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.store.dispatch(resetDebugImages()));
+    this.destroyRef.onDestroy(() => this.store.dispatch(resetDebugImages({})));
+
+    // After a task reset the store is wiped clean. Reflect the now-empty task in the view *locally*
+    // instead of refetching: the fileserver deletion is asynchronous, so an immediate metrics fetch
+    // would race the delete and re-populate the samples (they would only disappear after switching
+    // tabs). Setting an empty metrics map per task renders the "no debug samples" empty state right
+    // away. See DAG-19639.
+    this.actions$
+      .pipe(
+        ofType(resetDebugImages),
+        filter(action => action.fullReset),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => {
+        this.optionalMetricsDic.set(this.experimentIds().reduce((acc, id): any => ({...acc, [id]: []}), {} as Record<string, string[]>));
+        this.selectedMetric.set(null);
+        this.selectedMetrics.set({});
+        this.debugImages = null;
+        this.changeDetection.detectChanges();
+      });
 
     effect(() => {
       if (this.selectedExperimentFromRouter()) {
@@ -199,11 +218,11 @@ export class DebugImagesComponent {
       .pipe(
         takeUntilDestroyed(),
         debounceTime(50),
-        map(([, debugImages, metricForTask]) => !debugImages ? {} : Object.entries(debugImages).reduce(((acc, val: [string, EventsDebugImagesResponse]) => {
+        map(([, debugImages, metricForTask]) => !debugImages ? {} as Record<string, DebugSamples> : Object.entries(debugImages).reduce<Record<string, DebugSamples>>(((acc, val: [string, EventsDebugImagesResponse]) => {
           const id = val[0];
           const iterations: DebugImagesResponseIterations[] = val[1].metrics.find(m => m.task === id).iterations;
           if (iterations?.length === 0) {
-            return {[id]: {}};
+            return {[id]: {} as DebugSamples};
           }
           const metrics = val[1].metrics.map((metric) => metric?.['metric'] || metric.iterations[0].events[0].metric);
           acc[id] = {
@@ -216,7 +235,7 @@ export class DebugImagesComponent {
                   variantAndMetric: (this.selectedMetrics()[id] === ALL_IMAGES || metricForTask[id] === ALL_IMAGES) ? `${event.metric}/${event.variant}` : ''
                 };
               })
-            })),
+            })) as unknown as DebugSamples['data'],
             metrics,
             metric: metrics[0],
             scrollId: val[1].scroll_id,
@@ -291,7 +310,7 @@ export class DebugImagesComponent {
     // this.adminService.checkImgUrl(frame.oldSrc || frame.src);
   }
 
-  imageClicked({frame}, experimentId: string) {
+  imageClicked({frame}: {frame: DebugSampleEvent}, experimentId: string) {
     const iterationSnippets = this.debugImages?.[experimentId]?.data.map(iter => iter.events).flat();
     const sources = iterationSnippets.map(img => img.url);
     const index = iterationSnippets.findIndex(img => img.url === frame.url);

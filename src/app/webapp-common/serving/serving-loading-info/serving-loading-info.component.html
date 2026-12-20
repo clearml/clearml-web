@@ -1,0 +1,20 @@
+@for (kpi of kpis(); track kpi.label) {
+  <div>
+    <sm-labeled-row label="{{kpi.label}}">
+      @if (!kpi.href) {
+        <div class="info-value">
+          <span data-id="kpiValue">{{ kpi.value }}</span>
+        </div>
+      }
+      @if (kpi.href && kpi.value) {
+        <div class="info-value">
+          <a [href]="kpi.href" class="link" data-id="kpiValueLink">{{ kpi.value }}</a>
+          <sm-copy-clipboard [clipboardText]="kpi.href" label=""></sm-copy-clipboard>
+        </div>
+      }
+      @if (kpi.href && (!kpi.value)) {
+        <div class="info-value" data-id="kpiNotAvailable">N/A</div>
+      }
+    </sm-labeled-row>
+  </div>
+}

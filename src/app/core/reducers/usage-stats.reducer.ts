@@ -24,7 +24,7 @@ export const usageStatsReducer  = createReducer(
   on(setUsageStats, (state: UsageStatState, newState) => ({...state, ...newState}))
 );
 
-export const selectSendStats = state => state[userStatsFeatureKey] as UsageStatState;
+export const selectSendStats = (state: Record<string, unknown>) => state[userStatsFeatureKey] as UsageStatState;
 
 export const selectStatsSupported = createSelector(selectSendStats, (state) => state.supported);
 export const selectAllowed = createSelector(selectSendStats, (state) => state?.allowed);

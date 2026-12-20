@@ -9,7 +9,7 @@
       data-id="label"
       [style.color]="color()"
       [style.background]="backgroundColor()">
-      @if (!forcedColor()) {
+      @if (!forcedColor() && allowColorChange()) {
         <span class="dot-container">
           <span #dot class="dot pallete-cursor"
             data-id="colorDotButton"
@@ -23,6 +23,7 @@
       <span [smTooltip]="label()" smShowTooltipIfEllipsis class="label-text ellipsis" data-id="labelName" [style.color]="textColor()">{{label()}}</span>
       @if (allowRemove()) {
         <button mat-icon-button class="xs" [style.color]="textColor()"
+                data-id="removeChipButton"
                 (click)="$event.preventDefault(); $event.stopPropagation(); remove.emit($event)"
         >
           <mat-icon fontSet="al" fontIcon="al-ico-dialog-x" data-id="annotation cross button"></mat-icon>

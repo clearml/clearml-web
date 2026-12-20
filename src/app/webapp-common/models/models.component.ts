@@ -1,4 +1,5 @@
-import {ChangeDetectionStrategy, Component, computed, effect, OnDestroy, signal, ViewChild} from '@angular/core';
+import {Component, computed, effect, OnDestroy, signal, ViewChild} from '@angular/core';
+import {environment} from '../../../environments/environment';
 import {isEqual} from 'lodash-es';
 import {combineLatest, Observable} from 'rxjs';
 import {debounceTime, distinctUntilChanged, filter, map, skip, switchMap, withLatestFrom} from 'rxjs/operators';
@@ -19,14 +20,14 @@ import {
   selectTagsFilterByProject
 } from '../core/reducers/projects.reducer';
 import {BaseEntityPageComponent} from '../shared/entity-page/base-entity-page';
-import {FilterMetadata} from 'primeng/api';
-import {ISmCol, TableSortOrderEnum} from '../shared/ui-components/data/table/table.consts';
+import {ISmCol, TableSortOrderEnum, FilterMetadata} from '../shared/ui-components/data/table/table.consts';
 import {
   createMetadataCol,
   createMetricColumn,
   decodeColumns,
   decodeFilter,
-  decodeOrder
+  decodeOrder,
+  TableFilter
 } from '../shared/utils/tableParamEncode';
 import * as modelsActions from './actions/models-view.actions';
 import {MODELS_TABLE_COLS} from './models.consts';
@@ -54,6 +55,7 @@ import {CountAvailableAndIsDisableSelectedFiltered, MenuItems} from '../shared/e
 import {PublishFooterItem} from '../shared/entity-page/footer-items/publish-footer-item';
 import {HasReadOnlyFooterItem} from '../shared/entity-page/footer-items/has-read-only-footer-item';
 import {SelectedTagsFooterItem} from '../shared/entity-page/footer-items/selected-tags-footer-item';
+import {ItemFooterModel} from '../shared/entity-page/footer-items/footer-items.models';
 import {CompareFooterItem} from '@common/shared/entity-page/footer-items/compare-footer-item';
 import {CustomColumnMode} from '@common/experiments/shared/common-experiments.const';
 import {ALL_PROJECTS_OBJECT} from '@common/core/effects/projects.effects';
@@ -66,7 +68,7 @@ import {MemoizedSelector} from '@ngrx/store';
 import {ProjectsGetUserNamesRequest} from '~/business-logic/model/projects/projectsGetUserNamesRequest';
 import {distinctParamsUntilChanged$} from '@common/projects/common-projects.utils';
 import {SplitAreaComponent, SplitComponent} from 'angular-split';
-import {RouterOutlet} from '@angular/router';
+import {Params, RouterOutlet} from '@angular/router';
 import {EntityFooterComponent} from '@common/shared/entity-page/entity-footer/entity-footer.component';
 import {PushPipe} from '@ngrx/component';
 import {ModelHeaderComponent} from '@common/models/dumbs/model-header/model-header.component';
@@ -76,7 +78,6 @@ import {ModelHeaderComponent} from '@common/models/dumbs/model-header/model-head
   selector: 'sm-models',
   templateUrl: './models.component.html',
   styleUrls: ['./models.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SplitAreaComponent,
     SplitComponent,
@@ -92,10 +93,19 @@ export class ModelsComponent extends BaseEntityPageComponent implements OnDestro
   public entityTypeEnum = EntityTypeEnum;
   private modelsFeature = false;
   public models$: Observable<TableModel[]>;
+  /**
+   * The project's rows exactly as the store holds them - `null` while a (re)load is pending.
+   * `models$` drops that `null` (the table keeps rendering while loading), which is why
+   * `selectModelFromUrl()` subscribes to *this* stream: it has to forget the previous project's
+   * array instead of auto-opening a row out of it (DAG-20231).
+   */
+  private modelsOrNull$: Observable<TableModel[]>;
   public tableSortOrder$: Observable<TableSortOrderEnum>;
   public showInfo$: Observable<boolean>;
   public tableCols$: Observable<ISmCol[]>;
   public firstModel: TableModel;
+  // Whether the last handled URL carried a `filter` param - its disappearance means the filters were cleared.
+  private filterInUrl = false;
   protected override addTag = addTag;
   protected override setSplitSizeAction = modelsActions.setSplitSize;
   protected setTableModeAction = modelsActions.setTableMode;
@@ -155,15 +165,15 @@ export class ModelsComponent extends BaseEntityPageComponent implements OnDestro
 
     this.tableCols$ = this.filteredTableCols$.pipe(
       distinctUntilChanged(isEqual),
-      map(cols => cols.filter(col => !col.hidden))
+      map(cols => cols.filter((col: ISmCol) => !col.hidden))
     );
 
-    this.models$ = this.store.select(modelsSelectors.selectModelsList).pipe(
-      filter(models => models !== null),
+    this.modelsOrNull$ = this.store.select(modelsSelectors.selectModelsList).pipe(
       withLatestFrom(this.isArchived$),
       // lil hack for hiding archived models after they been archived from models info or footer...
-      map(([models, showArchived]) => this.filterArchivedModels(models, showArchived)),
+      map(([models, showArchived]) => models === null ? null : this.filterArchivedModels(models, showArchived)),
     );
+    this.models$ = this.modelsOrNull$.pipe(filter(models => models !== null));
     this.showInfo$ = this.store.select(modelsSelectors.selectModelId);
     this.syncAppSearch();
 
@@ -178,6 +188,20 @@ export class ModelsComponent extends BaseEntityPageComponent implements OnDestro
       this.route.queryParams,
     ]))
       .subscribe(([prevProjectId, projectId, params]) => {
+        if (projectId !== prevProjectId) {
+          // Project changed - including the first emission, where prevProjectId is null and the
+          // store may still hold a list fetched by a previous (already destroyed) page. Drop it, so
+          // the "auto open first model" logic in selectModelFromUrl() can never act on another
+          // project's rows (DAG-20231).
+          this.firstModel = null;
+          this.store.dispatch(modelsActions.resetState());
+          // Re-arm "auto open first model" for the new project. Every pass of selectModelFromUrl()
+          // consumes the flag (sets it back to false), so without this an earlier list emission on
+          // the *old* project (e.g. from a search) could have already used it up, and this switch
+          // would silently fall back to Table View instead of keeping Details View open on the new
+          // project's first model (DAG-20231, comment 83772).
+          this.shouldOpenDetails = this.tableMode() === 'info';
+        }
         if (projectId !== prevProjectId && Object.keys(params || {}).length === 0) {
           this.emptyUrlInit();
         } else {
@@ -186,7 +210,7 @@ export class ModelsComponent extends BaseEntityPageComponent implements OnDestro
           }
           if (params.columns) {
             const [, metrics, , metadataCols, allIds] = decodeColumns(params.columns, this.originalTableColumns);
-            const hiddenCols = {};
+            const hiddenCols: Record<string, boolean> = {};
             this.originalTableColumns.forEach((tableCol) => {
               if (tableCol.id !== 'selected') {
                 hiddenCols[tableCol.id] = !params.columns.includes(tableCol.id);
@@ -207,16 +231,19 @@ export class ModelsComponent extends BaseEntityPageComponent implements OnDestro
           if (params.filter != null) {
             const filters = decodeFilter(params.filter);
             this.store.dispatch(modelsActions.setTableFilters({filters, projectId: this.selectedProjectId}));
-          } else {
-            if (params.order) {
-              this.store.dispatch(modelsActions.setTableFilters({filters: [], projectId}));
-            }
-          } if (params.deep) {
+          } else if (params.order || (projectId === prevProjectId && this.filterInUrl)) {
+            // The filter param was just dropped from the URL: the last filter was cleared. Also when the
+            // URL never carried an order, e.g. the global search "View all results" (`?filter=...` only)
+            // - otherwise the store keeps filtering by the cleared value (DAG-20971).
+            this.store.dispatch(modelsActions.setTableFilters({filters: [], projectId}));
+          }
+          if (params.deep) {
             this.store.dispatch(setDeep({deep: true}));
           }
           this.store.dispatch(setProjectArchive({archive: !!params.archive}));
           this.store.dispatch(modelsActions.fetchModelsRequested());
         }
+        this.filterInUrl = params.filter != null;
       });
 
     this.createFooterItems({
@@ -275,11 +302,14 @@ export class ModelsComponent extends BaseEntityPageComponent implements OnDestro
   selectModelFromUrl() {
     combineLatest([
         this.store.select(modelsSelectors.selectModelId),
-        this.models$
+        this.modelsOrNull$
       ])
         .pipe(
           takeUntilDestroyed(),
           debounceTime(0),
+          // `null` == "this project's rows aren't in yet". Decide nothing - `shouldOpenDetails`
+          // stays armed, so the first model of the *new* project opens once it lands (DAG-20231).
+          filter(([, models]) => models !== null),
           withLatestFrom(this.store.select(selectTableMode)),
           map(([[id, models], mode]) => {
             this.firstModel = models?.[0];
@@ -383,7 +413,7 @@ export class ModelsComponent extends BaseEntityPageComponent implements OnDestro
     this.store.dispatch(modelsActions.getTags());
   }
 
-  protected getParamId(params) {
+  protected getParamId(params: Params) {
     return params?.modelId;
   }
 
@@ -414,7 +444,7 @@ export class ModelsComponent extends BaseEntityPageComponent implements OnDestro
     ];
   }
 
-  onFooterHandler({emitValue, item}) {
+  onFooterHandler({emitValue, item}: {emitValue: boolean; item: ItemFooterModel}) {
     this.table.singleRowContext = false;
     window.setTimeout(() => {
       switch (item.id) {
@@ -451,7 +481,7 @@ export class ModelsComponent extends BaseEntityPageComponent implements OnDestro
   }
 
   clearTableFiltersHandler(tableFilters: Record<string, FilterMetadata>, others?: Record<string, string>) {
-    const filters = Object.keys(tableFilters).map(col => ({col, value: []}));
+    const filters = Object.keys(tableFilters).map((col): TableFilter => ({col, value: []}));
     this.store.dispatch(modelsActions.setTableFilters({filters: [], projectId: this.projectId()}));
     this.store.dispatch(modelsActions.tableFilterChanged({filters, projectId: this.projectId(),
       others: others || {}
@@ -523,7 +553,7 @@ export class ModelsComponent extends BaseEntityPageComponent implements OnDestro
   }
 
   downloadTableAsCSV() {
-    this.table.table().downloadTableAsCSV(`ClearML ${this.selectedProject().id === '*'? 'All': this.selectedProject()?.basename?.substring(0, 60)} Models`);
+    this.table.table().downloadTableAsCSV(`${environment.brandName} ${this.selectedProject().id === '*'? 'All': this.selectedProject()?.basename?.substring(0, 60)} Models`);
   }
 
   downloadFullTableAsCSV() {

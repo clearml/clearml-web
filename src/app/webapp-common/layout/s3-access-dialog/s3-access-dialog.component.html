@@ -7,9 +7,9 @@
       <mat-form-field appearance="outline" class="w-100">
         <mat-label>Key</mat-label>
         <input matInput type="text" name="Key" required placeholder="Key" formControlName="Key"
-          autocomplete="off">
+          autocomplete="off" data-id="keyInput">
         @if (s3Form.controls.Key.errors?.required) {
-          <mat-error>*Required</mat-error>
+          <mat-error data-id="keyRequiredError">*Required</mat-error>
         }
       </mat-form-field>
     }
@@ -17,22 +17,22 @@
       <mat-label>Secret</mat-label>
       <input matInput formControlName="Secret" type="text" name="Secret" required
         autocomplete="off"
-        [placeholder]="isAzure() ? 'Shared access signature (SAS)' : 'Secret'">
+        [placeholder]="isAzure() ? 'Shared access signature (SAS)' : 'Secret'" data-id="secretInput">
       @if (s3Form.controls.Secret.errors?.required) {
-        <mat-error>*Required</mat-error>
+        <mat-error data-id="secretRequiredError">*Required</mat-error>
       }
     </mat-form-field>
     @if (!isAzure()) {
       <mat-form-field appearance="outline" class="w-100">
         <mat-label>Token</mat-label>
-        <input matInput formControlName="Token" type="text" name="Token" placeholder="Token" autocomplete="off">
+        <input matInput formControlName="Token" type="text" name="Token" placeholder="Token" autocomplete="off" data-id="tokenInput">
       </mat-form-field>
     }
     @if (!isAzure() && !isGCS()) {
       <mat-form-field appearance="outline" class="w-100">
         <mat-label>Region</mat-label>
         <input matInput formControlName="Region" type="text" name="Region" placeholder="AWS Region (e.g. us-east-2)"
-          autocomplete="off">
+          autocomplete="off" data-id="regionInput">
       </mat-form-field>
     }
     @if ((!isAzure()) && endpoint()) {
@@ -45,6 +45,7 @@
           autocomplete="off"
           [disabled]="isGCS()"
           placeholder="Host (Endpoint)"
+          data-id="endpointInput"
           >
         @if (s3Form.controls.Endpoint.value?.startsWith('http://') && secured) {
           <i
@@ -57,7 +58,7 @@
     }
     <div class="w-100 d-flex justify-content-center mt-4">
       <button mat-flat-button (click)="s3Form.markAllAsTouched(); saveNewCredentials()"
-        [disabled]="(!saveEnabled()) || (formIsSubmitted && s3Form.invalid)">SAVE CREDENTIALS
+        [disabled]="(!saveEnabled()) || (formIsSubmitted && s3Form.invalid)" data-id="saveCredentialsButton">SAVE CREDENTIALS
       </button>
     </div>
   </form>

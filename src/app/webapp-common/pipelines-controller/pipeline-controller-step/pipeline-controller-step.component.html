@@ -12,7 +12,7 @@
     } @else {
       <sm-experiment-type-icon-label [type]="stepWithStatus().data?.job_type" [showLabel]="false"></sm-experiment-type-icon-label>
     }
-    <div class="title" smShowTooltipIfEllipsis [smTooltip]="stepWithStatus().name"
+    <div class="title" smShowTooltipIfEllipsis [smTooltip]="stepWithStatus().name" data-id="stepName"
     >{{ stepWithStatus().name }}
     </div>
     @if (stepWithStatus().data?.isStage) {
@@ -36,12 +36,12 @@
             <mat-icon fontSet="al" [fontIcon]="'al-ico-status-' + stepWithStatus().data.status" data-id="stepStatusIcon"></mat-icon>
           }
         </div>
-        <div class="justify-content-center">
+        <div class="justify-content-center" data-id="stepStage">
           @if (stepWithStatus().data.stage) {
             {{ stepWithStatus().data.stage }}
           }
         </div>
-        <div class="justify-content-end">
+        <div class="justify-content-end" data-id="stepDuration">
           @if (stepWithStatus().data?.job_started) {
             {{ runTime$ | ngrxPush | duration }}
           }

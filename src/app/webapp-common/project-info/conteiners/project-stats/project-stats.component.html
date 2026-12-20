@@ -2,6 +2,7 @@
   <div class="header">
     <button
       mat-flat-button
+      data-id="selectVariantButton"
       [hidden]="!selectedVariants"
       (click)="selectVariant()"
       [smTooltip]="variantDisplay?.length > 30 ? variantDisplay : null"
@@ -30,6 +31,6 @@
   } @else {
     <div class="flex-middle overview-placeholder">
       <i class="al-icon al-ico-no-scatter-graph xxl"></i>
-      <a href="" class="no-data-title" (click)="$event.preventDefault(); selectVariant()">Select Metric & Variant</a>
+      <a href="" class="no-data-title" (click)="$event.preventDefault(); selectVariant()" data-id="selectVariantLink">Select Metric & Variant</a>
     </div>
   }

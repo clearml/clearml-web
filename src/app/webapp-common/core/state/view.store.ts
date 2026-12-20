@@ -1,4 +1,4 @@
-import {signalStoreFeature} from '@ngrx/signals';
+import {signalStore, signalStoreFeature} from '@ngrx/signals';
 import {Events, withEventHandlers} from '@ngrx/signals/events';
 import {inject} from '@angular/core';
 import {filter, map} from 'rxjs/operators';
@@ -8,6 +8,8 @@ import {requestFailed} from '@common/core/actions/http.actions';
 import {viewEvents} from '@common/core/state/view.events';
 
 
+
+export const viewBridgeStore = signalStore({providedIn: 'root'}, withViewBridge());
 
 export function withViewBridge() {
   return signalStoreFeature(
@@ -29,7 +31,7 @@ export function withViewBridge() {
           .on(viewEvents.addMessage)
           .pipe(
             map(({payload}) => {
-              globalStore.dispatch(addMessage(payload.severity, payload.msg, payload.userActions, payload.suppressNextMessages));
+              globalStore.dispatch(addMessage(payload.severity, payload.msg, payload.userActions, payload.suppressNextMessages, payload.autoHide));
             }),
           ),
 

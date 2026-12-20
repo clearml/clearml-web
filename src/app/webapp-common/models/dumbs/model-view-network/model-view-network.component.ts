@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, output, signal, viewChild} from '@angular/core';
+import {Component, computed, inject, input, output, signal, viewChild} from '@angular/core';
 import {getModelDesign, getModelDesignKey} from '@common/tasks/tasks.utils';
 import {EditJsonComponent, EditJsonData} from '@common/shared/ui-components/overlay/edit-json/edit-json.component';
 import {filter, take} from 'rxjs/operators';
@@ -16,7 +16,6 @@ import {MatIconModule} from '@angular/material/icon';
   selector: 'sm-model-view-network',
   templateUrl: './model-view-network.component.html',
   styleUrls: ['./model-view-network.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     EditableSectionComponent,
     SectionHeaderComponent,

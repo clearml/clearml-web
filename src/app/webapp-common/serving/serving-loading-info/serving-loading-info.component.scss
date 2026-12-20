@@ -1,0 +1,18 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px 24px 24px;
+
+  .info-value {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    sm-copy-clipboard {
+      visibility: hidden;
+      margin-left: 6px;
+    }
+    &:hover sm-copy-clipboard {
+      visibility: visible;
+    }
+  }
+}

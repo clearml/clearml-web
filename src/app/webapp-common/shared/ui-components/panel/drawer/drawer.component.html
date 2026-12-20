@@ -12,7 +12,7 @@
       @if (!closed) {
         <mat-icon fontSet="al" fontIcon="al-ico-previous" data-id="drawerCollapseButton"></mat-icon>
       }
-      <div #closedLabel [class.hidden]="!closed" class="label">{{label}}</div>
+      <div #closedLabel [class.hidden]="!closed" class="label" data-id="drawerLabel">{{label}}</div>
     </button>
   </div>
   <div class='content-container'>

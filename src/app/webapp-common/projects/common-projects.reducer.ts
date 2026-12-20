@@ -88,7 +88,7 @@ export const commonProjectsReducers = [
   })),
   on(resetProjects, state => ({
     ...state,
-    scrollId: null,
+    scrollId: null as string,
     noMoreProjects: commonProjectsInitState.noMoreProjects,
     projects: commonProjectsInitState.projects
   })),
@@ -96,21 +96,21 @@ export const commonProjectsReducers = [
     ...state,
     orderBy: action.orderBy,
     sortOrder: getCorrectSortingOrder(state.sortOrder, state.orderBy, action.orderBy),
-    scrollId: null,
+    scrollId: null as string,
     noMoreProjects: commonProjectsInitState.noMoreProjects,
     projects: commonProjectsInitState.projects
   })),
   on(setProjectsSearchQuery, (state, action) => ({
     ...state,
     searchQuery: (action as ReturnType<typeof setProjectsSearchQuery>),
-    scrollId: null,
+    scrollId: null as string,
     noMoreProjects: commonProjectsInitState.noMoreProjects,
     projects: commonProjectsInitState.projects
   })),
   on(resetProjectsSearchQuery, state => ({
     ...state,
     // searchQuery: commonProjectsInitState.searchQuery,
-    scrollId: null,
+    scrollId: null as string,
     noMoreProjects: commonProjectsInitState.noMoreProjects,
     projects: commonProjectsInitState.projects
   })),
@@ -131,7 +131,7 @@ export const commonProjectsReducers = [
 ] as ReducerTypes<CommonProjectsState, ActionCreator[]>[];
 export const commonProjectsReducer = createReducer(commonProjectsInitState, ...commonProjectsReducers);
 
-export const projects = state => state.projects as CommonProjectsState;
+export const projects = (state: Record<string, unknown>) => state.projects as CommonProjectsState;
 
 
 export const selectProjects = createSelector(projects, state => state?.projects);

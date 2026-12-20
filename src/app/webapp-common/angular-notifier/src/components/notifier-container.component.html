@@ -1,5 +1,5 @@
 <ul>
-  @for (notification of notifications; track identifyNotification($index, notification)) {
+  @for (notification of notifications(); track notification.id) {
     <li class="notifier__container-list">
       <notifier-notification
         [notification]="notification"

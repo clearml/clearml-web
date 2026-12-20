@@ -9,7 +9,7 @@
          matTooltipShowDelay="500">
       <mat-button-toggle
         [value]="option.value"
-        [disabled]="disabled()"
+        [disabled]="disabled() || option.disabled"
         appearance="legacy"
         [attr.data-id]="option.value"
         [appendComponentOnTopElement]="option.ripple && rippleEffect()"

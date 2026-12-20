@@ -1,36 +1,42 @@
-:root {
-  /* width */
-  ::-webkit-scrollbar {
-    width: 14px;
-    height: 14px;
-  }
-
-  /* Track */
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  /* Handle */
-  ::-webkit-scrollbar-thumb {
-    min-height: 32px;
-    min-width: 32px;
-    border-style: solid;
-    border-color: transparent;
-    border-width: 4px;
-    border-radius: 14px;
-    background-clip: padding-box;
-    background-color: color-mix(in srgb, var(--color-surface-container-highest), var(--color-on-surface) 20%);
-  }
-
-  ::-webkit-scrollbar-corner {
-    background-color: transparent
-  }
+/* width */
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
 }
 
-// FF
-@supports not selector(::-webkit-scrollbar) {
+/* Track */
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Handle */
+::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  min-width: 32px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 4px;
+  border-radius: 14px;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--color-surface-container-highest), var(--color-on-surface) 20%);
+}
+
+::-webkit-scrollbar-corner {
+  background-color: transparent;
+}
+
+// FF: Gecko accepts `::-webkit-scrollbar` as a valid pseudo-element for web compat, so
+// `@supports not selector(::-webkit-scrollbar)` is false in Firefox. Detect Gecko via a
+// -moz-only property instead, and keep Chromium out: setting the standard scrollbar-width /
+// scrollbar-color makes it ignore the ::-webkit-scrollbar rules above.
+@supports (-moz-orient: inline) {
+  // scrollbar-color inherits, so :root covers everything; scrollbar-width does not inherit
+  // and must be set per scroll container, matching the reach of the rules above.
   :root {
     scrollbar-color: color-mix(in srgb, var(--color-surface-container-highest), var(--color-on-surface) 20%) transparent;
+  }
+
+  * {
     scrollbar-width: thin;
   }
 }

@@ -1,19 +1,22 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 import {MatIcon} from '@angular/material/icon';
 import {
   MiniTagsListComponent
 } from '@common/shared/ui-components/tags/user-tag/mini-tags-list/mini-tags-list.component';
 import {StatusIconLabelComponent} from '@common/shared/experiment-status-icon-label/status-icon-label.component';
+import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
+import {ShowTooltipIfEllipsisDirective} from '@common/shared/ui-components/indicators/tooltip/show-tooltip-if-ellipsis.directive';
 
 @Component({
   selector: 'sm-result-line',
   templateUrl: './result-line.component.html',
   styleUrl: './result-line.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatIcon,
     MiniTagsListComponent,
-    StatusIconLabelComponent
+    StatusIconLabelComponent,
+    TooltipDirective,
+    ShowTooltipIfEllipsisDirective
   ],
 })
 export class ResultLineComponent {

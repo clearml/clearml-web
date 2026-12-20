@@ -26,7 +26,7 @@
             ></i>
           }
 
-          <div class="name" [smTooltip]="stepWithStatus().name" smShowTooltipIfEllipsis>{{ stepWithStatus().name }}</div>
+          <div class="name" data-id="infoStepName" [smTooltip]="stepWithStatus().name" smShowTooltipIfEllipsis>{{ stepWithStatus().name }}</div>
           @if (!stepWithStatus()?.data.isStage) {
             <div class="d-flex justify-content-between">
               <div class="status"
@@ -51,13 +51,13 @@
           @for (section of (entity()?.type === 'controller' ? {'Args': {}} : entity()?.hyperparams) | keyvalue; track section) {
             @for (param of entity()?.hyperparams[section.key]  | keyvalue | filterRegex: '^(?!_).+$'; track param) {
               <div class="param">
-                <div class="key" [smTooltip]="param.key" smShowTooltipIfEllipsis>{{ param.key }}</div>
+                <div class="key" data-id="paramKey" [smTooltip]="param.key" smShowTooltipIfEllipsis>{{ param.key }}</div>
                 @if (section.key === 'kwargs_artifacts') {
                   @let taskId = param.value.value?.split('.')?.[0];
                   @let artifact = param.value.value?.split('.')?.[1];
                   <div class="value" [smTooltip]="artifact" smShowTooltipIfEllipsis>
                     @if (taskId) {
-                      <a target="_blank" [routerLink]="['/projects', '*', 'tasks', taskId, 'output', 'artifacts', 'other', artifact, 'output']">
+                      <a target="_blank" data-id="paramArtifactLink" [routerLink]="['/projects', '*', 'tasks', taskId, 'output', 'artifacts', 'other', artifact, 'output']">
                         {{ artifact }}
                       </a>
                     } @else {
@@ -65,7 +65,7 @@
                     }
                   </div>
                 } @else {
-                  <div class="value" [smTooltip]="param.value.value" smShowTooltipIfEllipsis>{{ param.value.value }}</div>
+                  <div class="value" data-id="paramValue" [smTooltip]="param.value.value" smShowTooltipIfEllipsis>{{ param.value.value }}</div>
                 }
               </div>
             }
@@ -77,8 +77,8 @@
             @for (metric of entity().last_metrics | keyvalue; track metric) {
               @for (variant of $any($any(metric.value) | keyvalue) | filterMonitorMetric; track variant) {
                 <div class="param">
-                  <div class="key" [smTooltip]="$any(variant.value).metric + '/' + $any(variant.value).variant" smShowTooltipIfEllipsis>{{ $any(variant.value).metric }}/{{ $any(variant.value).variant }}</div>
-                  <div class="value" [smTooltip]="$any(variant.value).value" smShowTooltipIfEllipsis>{{ $any(variant.value).value }}</div>
+                  <div class="key" data-id="metricKey" [smTooltip]="$any(variant.value).metric + '/' + $any(variant.value).variant" smShowTooltipIfEllipsis>{{ $any(variant.value).metric }}/{{ $any(variant.value).variant }}</div>
+                  <div class="value" data-id="metricValue" [smTooltip]="$any(variant.value).value" smShowTooltipIfEllipsis>{{ $any(variant.value).value }}</div>
                 </div>
               }
             }
@@ -93,8 +93,8 @@
               <div
                 class="param"
               >
-                <div class="key" [smTooltip]="artifact.key" smShowTooltipIfEllipsis>{{ artifact.key }}</div>
-                <div class="value">{{ (artifact?.content_size | filesize : fileSizeConfigStorage) || '' }}</div>
+                <div class="key" data-id="artifactKey" [smTooltip]="artifact.key" smShowTooltipIfEllipsis>{{ artifact.key }}</div>
+                <div class="value" data-id="artifactValue">{{ (artifact?.content_size | filesize : fileSizeConfigStorage) || '' }}</div>
               </div>
             }
           } @else {
@@ -107,7 +107,7 @@
             @for (model of entity().models?.output; track model) {
               <div class="param">
                 <div class="key">
-                  <a [routerLink]="['/projects', model.model.project.id, 'models', model.model.id]" target="_blank"
+                  <a data-id="modelLink" [routerLink]="['/projects', model.model.project.id, 'models', model.model.id]" target="_blank"
                   >{{ model.name || model.model.name }}</a></div>
               </div>
             }
@@ -122,14 +122,14 @@
           @for (status of stepWithStatus().data.statusCount | keyvalue; track $index) {
             @if (status.value > 0) {
               <div class="param">
-                <span class="key">{{ status.key | titlecase }}:</span><span class="value">{{ status.value }}</span>
+                <span class="key" data-id="stepCountLabel">{{ status.key | titlecase }}:</span><span class="value" data-id="stepCountValue">{{ status.value }}</span>
               </div>
             }
           }
         </div>
         @if (stepWithStatus().data.computingTime > 0) {
           <div class="section">
-            <div class="header">Steps computing time: {{ stepWithStatus().data.computingTime | duration }}</div>
+            <div class="header" data-id="computingTimeHeader">Steps computing time: {{ stepWithStatus().data.computingTime | duration }}</div>
           </div>
         }
       }

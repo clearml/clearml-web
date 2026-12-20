@@ -95,8 +95,8 @@
         .ribbon {
           transform: rotate(-45deg);
           border: 25px solid transparent;
-          border-top-color: var(--color-tertiary-fixed-dim);
-          color: var(--color-on-tertiary-fixed);
+          border-top-color: var(--ribbon-color, var(--color-tertiary-fixed-dim));
+          color: var(--ribbon-text-color, var(--color-on-tertiary-fixed));
           position: absolute;
           bottom: -4px;
           right: -34px;

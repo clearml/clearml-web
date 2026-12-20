@@ -30,6 +30,7 @@ import {HeaderComponent} from '@common/layout/header/header.component';
 import {ServerNotificationDialogContainerComponent} from '@common/layout/server-notification-dialog-container/server-notification-dialog-container.component';
 import {SideNavComponent} from '~/layout/side-nav/side-nav.component';
 import {ColorPickerWrapperComponent} from '@common/shared/ui-components/inputs/color-picker/color-picker-wrapper.component';
+import {selectColorPickerProps} from '@common/shared/ui-components/directives/choose-color/choose-color.reducer';
 import {MatIconRegistry} from '@angular/material/icon';
 import {NotifierContainerComponent} from '@common/angular-notifier/src/components/notifier-container.component';
 
@@ -70,6 +71,8 @@ export class AppComponent {
   protected updatesAvailable$ = this.store.select(selectAvailableUpdates);
   protected currentUser = this.store.selectSignal(selectCurrentUser);
   protected isSharedAndNotOwner = this.store.selectSignal(selectIsSharedAndNotOwner);
+  // The color picker (ngx-color-picker) is deferred until it is first opened
+  protected colorPickerProps = this.store.selectSignal(selectColorPickerProps);
 
   protected loginContext = this.store.select(selectRouterUrl).pipe(map(url => url?.includes('login')));
 
@@ -138,6 +141,20 @@ export class AppComponent {
     this.renderer.setStyle(document.body, 'transform-origin', '0 0');
     this.renderer.setStyle(document.body, 'height', `${dimensionRatio}vh`);
     this.renderer.setStyle(document.body, 'width', `${dimensionRatio}vw`);
+
+    // Expose the body scale (+ inverse) and a marker class so the global overlay
+    // corrections in app.component.scss can fix CDK overlays, which are appended
+    // to the transformed <body> and would otherwise be scaled twice.
+    const root = document.documentElement;
+    if (dimensionRatio !== 100) {
+      root.style.setProperty('--overlay-scale', `${scale}`);
+      root.style.setProperty('--overlay-scale-inverse', `${dimensionRatio / 100}`);
+      this.renderer.addClass(root, 'hidpi-scaled');
+    } else {
+      root.style.removeProperty('--overlay-scale');
+      root.style.removeProperty('--overlay-scale-inverse');
+      this.renderer.removeClass(root, 'hidpi-scaled');
+    }
   }
 
   versionDismissed(version: string) {

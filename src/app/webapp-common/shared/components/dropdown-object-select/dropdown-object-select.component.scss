@@ -8,6 +8,13 @@ $user-row-height: 36px;
     transform: translateY(-3px);
   }
 
+  // "(Create New)" and the clear button share Material's icon-suffix slot. In a
+  // narrow field they would wrap onto two lines, and the slot's zero line-height
+  // then draws the text above the field instead of beside the button.
+  ::ng-deep .mat-mdc-form-field-icon-suffix {
+    white-space: nowrap;
+  }
+
   mat-form-field {
     width: 100%;
     z-index: 1;

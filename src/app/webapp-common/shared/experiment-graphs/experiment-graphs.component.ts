@@ -1,7 +1,10 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, DestroyRef, effect, ElementRef, inject, input, model, NgZone, output, Renderer2, signal, untracked, viewChild, viewChildren} from '@angular/core';
+import {ChangeDetectorRef, Component, computed, DestroyRef, effect, ElementRef, inject, input, model, NgZone, output, Renderer2, signal, untracked, viewChild, viewChildren} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {allowedMergedTypes, checkIfLegendToTitle, sortMetricsList} from '../../tasks/tasks.utils';
 import {SingleGraphComponent} from '../single-graph/single-graph.component';
+import {ScalarGraphComponent} from '../single-graph/scalar-graph/scalar-graph.component';
+import {GraphBaseComponent} from '../single-graph/graph-base';
+import {RendererReadyPipe, UseScalarRendererPipe} from '../single-graph/scalar-renderer.pipes';
 import {ChartHoverModeEnum, EXPERIMENT_GRAPH_ID_PREFIX, SINGLE_GRAPH_ID_PREFIX, singleValueChartTitle} from '../../experiments/shared/common-experiments.const';
 import {ScalarKeyEnum} from '~/business-logic/model/events/scalarKeyEnum';
 import {GroupByCharts, groupByCharts} from '../../experiments/actions/common-experiment-output.actions';
@@ -34,9 +37,9 @@ import {MatDialog} from '@angular/material/dialog';
 import {GraphViewerData} from '@common/shared/single-graph/graph-viewer/graph-viewer.consts';
 import {selectHighlightedTaskId} from '@common/experiments-compare/reducers';
 import {injectParams} from 'ngxtension/inject-params';
-import {toSignal} from '@angular/core/rxjs-interop';
-import {selectRouterParams} from '@common/core/reducers/router-reducer';
-import {isEqual} from 'lodash-es';
+
+const defaultGraphHeight = 450;
+const defaultGraphsPerRow = 2;
 
 export const inHiddenList = (isCompare: boolean, hiddenList: string[], metric: string, variant: string, isGrouped: boolean, isListFlat: boolean) => {
   if (!hiddenList) {
@@ -71,7 +74,6 @@ export const inHiddenList = (isCompare: boolean, hiddenList: string[], metric: s
   selector: 'sm-experiment-graphs',
   templateUrl: './experiment-graphs.component.html',
   styleUrls: ['./experiment-graphs.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatIconModule,
     SingleValueSummaryTableComponent,
@@ -81,7 +83,10 @@ export const inHiddenList = (isCompare: boolean, hiddenList: string[], metric: s
     ResizeHandleDirective,
     TooltipDirective,
     MatIconButton,
-    SingleGraphComponent
+    SingleGraphComponent,
+    ScalarGraphComponent,
+    UseScalarRendererPipe,
+    RendererReadyPipe
   ]
 })
 
@@ -99,7 +104,7 @@ export class ExperimentGraphsComponent {
   readonly experimentGraphidPrefix = EXPERIMENT_GRAPH_ID_PREFIX;
   readonly singleGraphidPrefix = SINGLE_GRAPH_ID_PREFIX;
   allMetrics = viewChild<ElementRef>('allMetrics');
-  public height = 450;
+  public height = defaultGraphHeight;
   public width: number;
   public activeResizeElement: HTMLDivElement;
   hiddenList = input<string[]>();
@@ -145,8 +150,8 @@ export class ExperimentGraphsComponent {
   chartSettingsChanged = output<{ id: string, changes: ChartPreferences }>();
   allMetricGroups = viewChildren<ElementRef>('metricGroup');
   singleGraphs = viewChildren<ElementRef>('singleGraphContainer');
-  singleValueGraph = viewChildren<SingleGraphComponent>('singleValueGraph');
-  allGraphs = viewChildren(SingleGraphComponent);
+  singleValueGraph = viewChildren<GraphBaseComponent>('singleValueGraph');
+  allGraphs = viewChildren(GraphBaseComponent);
   allGraphsPrevious = computedPrevious(this.allGraphs);
   visibility = computed(() => {
     const isCompare = this.isCompare();
@@ -163,7 +168,7 @@ export class ExperimentGraphsComponent {
   });
   protected readonly singleValueChartTitle = singleValueChartTitle;
   protected graphsData = signal<Record<string, VisibleExtFrame[]>>(null);
-  protected graphsPerRow = signal(2);
+  protected graphsPerRow = signal(defaultGraphsPerRow);
   protected graphList = computed(() => this.graphsData() ? sortMetricsList(Object.keys(this.graphsData())) : []);
   protected noGraphs = computed(() => this.graphsData() !== null && Object.keys(this.graphsData()).length === 0);
   protected allHidden = computed(() => {
@@ -184,8 +189,9 @@ export class ExperimentGraphsComponent {
   });
   protected numIterations = computed(() => Array.from(new Set(Object.values(this.graphsData() ?? {}).reduce((acc, frames) =>
     [...acc, ...frames.map(frame => frame.iter)], []).flat())).filter(a => Number.isInteger(a)).length);
-  protected maxUserWidth = computed(() => maxInArray(Object.values(this.graphsData() ?? {}).flat().map((chart: ExtFrame) => chart.layout?.width || 0)));
-  protected maxUserHeight = computed(() => maxInArray(Object.values(this.graphsData() ?? {}).flat().map((chart: ExtFrame) => chart.layout?.height || 0)));
+  // maxInArray returns -Infinity for an empty list, which is truthy and poisons width/height
+  protected maxUserWidth = computed(() => Math.max(0, maxInArray(Object.values(this.graphsData() ?? {}).flat().map((chart: ExtFrame) => chart.layout?.width || 0))));
+  protected maxUserHeight = computed(() => Math.max(0, maxInArray(Object.values(this.graphsData() ?? {}).flat().map((chart: ExtFrame) => chart.layout?.height || 0))));
 
   protected multipleSingleValueDataFiltered = computed(() => {
     const data = this.multipleSingleValueData();
@@ -224,7 +230,7 @@ export class ExperimentGraphsComponent {
   protected plotlyReady = this.store.selectSignal(selectPlotlyReady);
   private storeHighlightedIds = this.store.selectSignal(selectHighlightedTaskId);
   protected highlightedTaskId = computed(() => this.ids() ? this.storeHighlightedIds() : null);
-  protected highlightedTaskIdPrevious = null;
+  protected highlightedTaskIdPrevious: string | null = null;
   protected hiddenTracesByPlot = signal<Record<string, number[]>>({});
 
   protected graphsDataHighlighted = computed(() => {
@@ -255,7 +261,10 @@ export class ExperimentGraphsComponent {
   });
 
   private isListFlat = computed(() => {
-    return !Object.values(this.list()).some(item => Object.keys(item).length > 0);
+    // `list` is undefined whenever the host has no metric list yet - on mount, and now also
+    // when the host drops it because the task was reset (DAG-20264). The other readers of
+    // list() already guard, this one threw.
+    return !Object.values(this.list() ?? {}).some(item => Object.keys(item).length > 0);
   })
 
   private timer: number;
@@ -299,13 +308,27 @@ export class ExperimentGraphsComponent {
         untracked(() => {
           // Enter only if caused by non-highlight actions
           if (this.allGraphs() && this.highlightedTaskId() === null && this.highlightedTaskIdPrevious === null) {
-            this.allMetricGroups()?.forEach(metricGroup => this.renderer.removeStyle(metricGroup.nativeElement, 'width'));
+            this.dropOrphanResizeGhosts();
+            this.clearInlineSizes();
             this.calculateGraphsLayout(0);
           }
           this.highlightedTaskIdPrevious = this.highlightedTaskId();
         });
       }
     });
+
+    // Sizing state belongs to a single layout: each groupBy mode sizes a different element
+    // (metric groups when flat, single graph containers when grouped) and caps graphs per row
+    // by a different graphs count, so reset all of it when the layout changes.
+    explicitEffect([this.isGroupGraphs, this.groupBy], () => {
+      this.dropResizeGhosts();
+      this.clearInlineSizes();
+      this.expandCollapsedGroups();
+      this.height = this.maxUserHeight() || defaultGraphHeight;
+      this.graphsPerRow.set(defaultGraphsPerRow);
+      this.store.dispatch(setGraphsPerRow({graphsPerRow: defaultGraphsPerRow}));
+      this.calculateGraphsLayout(0);
+    }, {defer: true});
 
     effect(() => {
       if (this.maxUserHeight()) {
@@ -348,7 +371,7 @@ export class ExperimentGraphsComponent {
           return;
         }
         const graphsData = this.addId(this.sortGraphsData(filteredMetrics || {}));
-        const toBeSigned = [];
+        const toBeSigned: {url: string; config: {skipFileServer: boolean; skipLocalFile: boolean; disableCache: number}}[] = [];
         this.chartSettings['singleValues'] = this.store.select(selectChartSettings('singleValues', null));
         Object.values(graphsData).forEach((graphs: ExtFrame[]) => {
           graphs.forEach((graph: ExtFrame) => {
@@ -432,7 +455,48 @@ export class ExperimentGraphsComponent {
     return this.el.nativeElement.clientWidth > this.breakPoint();
   }
 
+  // Both groupBy layouts reuse the same metric group elements (@for tracks the metric name),
+  // so inline sizes written for the previous layout have to be dropped explicitly.
+  private clearInlineSizes() {
+    [...this.allMetricGroups(), ...this.singleGraphs()].forEach(({nativeElement}) => {
+      this.renderer.removeStyle(nativeElement, 'width');
+      this.renderer.removeStyle(nativeElement, 'height');
+    });
+  }
+
+  // Group headers only exist while grouped - a group collapsed there would stay hidden,
+  // with no way to expand it, once the layout is flat.
+  private expandCollapsedGroups() {
+    this.allMetrics()?.nativeElement.querySelectorAll('.group-collapsed')
+      .forEach((group: HTMLElement) => this.renderer.removeClass(group, 'group-collapsed'));
+  }
+
+  // angular-resizable-element clones the dragged container into a plain DOM ghost and only
+  // removes it when resizeEnd fires. Re-rendering the list mid drag (groupBy switch, auto
+  // refresh) destroys the source element, its own removeGhostElement() then throws on the
+  // detached parent, and the clone is stranded inside .single-graph with resizeEnd never
+  // emitting - so every chart keeps an active .resize-overlay on top of it.
+  private dropResizeGhosts() {
+    this.activeResizeElement = null;
+    const root = this.allMetrics()?.nativeElement as HTMLElement;
+    root?.querySelectorAll('.resize-ghost-element').forEach(ghost => ghost.remove());
+    // the directive hides the dragged element while its ghost is up and restores it only in that
+    // same removeGhostElement() call, so undo both here
+    root?.querySelectorAll<HTMLElement>('.single-graph-container').forEach(container => {
+      this.renderer.removeStyle(container, 'visibility');
+      this.renderer.removeClass(container, 'resize-active');
+    });
+  }
+
+  private dropOrphanResizeGhosts() {
+    if (this.activeResizeElement?.isConnected) {
+      return; // a live drag still owns its ghost
+    }
+    this.dropResizeGhosts();
+  }
+
   public calculateGraphsLayout(delay = 200, graphsPerRow?: number) {
+    clearTimeout(this.timer);
     if (this.noGraphs() || this.skipLayoutCalc()) {
       return;
     }
@@ -505,7 +569,7 @@ export class ExperimentGraphsComponent {
   resizeStarted(metricGroup: HTMLDivElement, singleGraph?: HTMLDivElement) {
     this.activeResizeElement = singleGraph;
     this.changeDetection.detectChanges();
-    this.graphsNumberLimit = this.isGroupGraphs() ? metricGroup.querySelectorAll(':not(.resize-ghost-element) > sm-single-graph').length : this.graphList().length;
+    this.graphsNumberLimit = this.isGroupGraphs() ? metricGroup.querySelectorAll(':not(.resize-ghost-element) > sm-single-graph, :not(.resize-ghost-element) > sm-scalar-graph').length : this.graphList().length;
     this.resizeTextElement = singleGraph?.parentElement.querySelectorAll<HTMLDivElement>('.resize-ghost-element .resize-overlay-text')[0];
   }
 
@@ -537,7 +601,7 @@ export class ExperimentGraphsComponent {
   public generateIdentifier = (chartItem: ExtFrame) =>
     `${this.singleGraphidPrefix} ${this.experimentGraphidPrefix} ${chartItem.metric} ${chartItem.layout.title?.text} ${chartItem.iter} ${chartItem.variant} ${(chartItem.layout.images && chartItem.layout.images[0]?.source)}`;
 
-  creatingEmbedCodeGroup(metric: VisibleExtFrame[], domRect) {
+  creatingEmbedCodeGroup(metric: VisibleExtFrame[], domRect: HTMLElement) {
     const metricName = metric[0].metric;
     const objects = metric.map(m => m.data.filter(p => !p.fakePlot).map(p => p.task)).flat().filter(obj => obj);
     const copyAllPlots = this.visibility()[metric[0].metric]?.[0] === null ||

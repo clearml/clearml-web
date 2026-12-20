@@ -35,19 +35,19 @@
       >
       @if (readonlyProject()) {
         <div class="extra-errors">
-          <mat-error>Read Only Project can't be used as the target location for the cloned {{data.type}}</mat-error>
+          <mat-error data-id="readOnlyProjectError">Read Only Project can't be used as the target location for the cloned {{data.type}}</mat-error>
         </div>
       }
       @if (!cloneForm.controls.project.untouched && cloneForm.controls.project.errors; as errors) {
         <div class="extra-errors">
           @if (errors?.required) {
-            <mat-error>Please provide a Project</mat-error>
+            <mat-error data-id="projectRequiredError">Please provide a Project</mat-error>
           }
           @else if (errors?.minlength < 0) {
-            <mat-error>Project name can't contain only spaces</mat-error>
+            <mat-error data-id="projectNameSpacesError">Project name can't contain only spaces</mat-error>
           }
           @else if (errors?.uniqueName) {
-            <mat-error>Please provide a different name as this project name is
+            <mat-error data-id="projectExampleNameError">Please provide a different name as this project name is
               taken as an Example project
             </mat-error>
           }
@@ -62,9 +62,10 @@
           autocomplete="off"
           name="ExperimentName"
           cdkFocusInitial
+          data-id="nameInput"
         />
         @if (cloneForm.controls?.name?.errors?.required) {
-          <mat-error>Please provide a name</mat-error>
+          <mat-error data-id="nameRequiredError">Please provide a name</mat-error>
         }
       </mat-form-field>
       @if (type === 'task') {
@@ -86,6 +87,7 @@
           rows="3"
           name="ExperimentComment"
           matInput
+          data-id="descriptionInput"
         ></textarea>
       </mat-form-field>
     </div>

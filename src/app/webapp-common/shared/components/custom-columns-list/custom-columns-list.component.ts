@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {Component, input, output } from '@angular/core';
 import {ISmCol, TABLE_SORT_ORDER} from '../../ui-components/data/table/table.consts';
 import {MenuItemComponent} from '@common/shared/ui-components/panel/menu-item/menu-item.component';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
@@ -11,7 +11,6 @@ import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
         MenuItemComponent,
         MatProgressSpinnerModule,
     ],
-    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CustomColumnsListComponent {
   tableCols = input<ISmCol[]>();

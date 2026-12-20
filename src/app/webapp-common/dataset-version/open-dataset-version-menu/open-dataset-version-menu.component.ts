@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {Component} from '@angular/core';
 import {ExperimentMenuComponent} from '@common/experiments/shared/components/experiment-menu/experiment-menu.component';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {TagsMenuComponent} from '@common/shared/ui-components/tags/tags-menu/tags-menu.component';
@@ -20,7 +20,6 @@ import {ISelectedExperiment} from '~/features/experiments/shared/experiment-info
   selector: 'sm-open-dataset-version-menu',
   templateUrl: './open-dataset-version-menu.component.html',
   styleUrls: ['../../experiments/shared/components/experiment-menu/experiment-menu.component.scss', './open-dataset-version-menu.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TagsMenuComponent,
     MatIconModule,

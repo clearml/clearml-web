@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   HostListener,
@@ -11,10 +10,13 @@ import {
 import {Store} from '@ngrx/store';
 import {MatDialog} from '@angular/material/dialog';
 import {filter, map, switchMap, take} from 'rxjs/operators';
+import {of} from 'rxjs';
 import {Environment} from '../environments/base';
 import {getParcoords, getPlot, getSample, getScalar, getSingleValues, paramDecoder, reportsPlotlyReady} from './app.actions';
 import {appFeature} from './app.reducer';
-import {ExtFrame} from '@common/shared/single-graph/plotly-graph-base';
+import {ExtFrame, GraphBaseComponent} from '@common/shared/single-graph/graph-base';
+import {isScalarFrameType, USE_CHARTJS_FOR_SCALARS} from '@common/shared/single-graph/scalar-renderer.flag';
+import {ScalarGraphComponent} from '@common/shared/single-graph/scalar-graph/scalar-graph.component';
 import {DebugSample} from '@common/shared/debug-sample/debug-sample.reducer';
 import {getSignedUrl, setS3Credentials} from '@common/core/actions/common-auth.actions';
 import {ConfigurationService} from '@common/shared/services/configuration.service';
@@ -54,12 +56,12 @@ export interface SelectedMetricVariant extends MetricVariantResult {
   selector: 'sm-widget-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ParallelCoordinatesGraphComponent,
     SingleValueSummaryTableComponent,
     DebugImageSnippetComponent,
-    SingleGraphComponent
+    SingleGraphComponent,
+    ScalarGraphComponent
   ]
 })
 export class AppComponent implements OnInit {
@@ -75,6 +77,8 @@ export class AppComponent implements OnInit {
 
   protected title = 'report-widgets';
   public plotData: ExtFrame;
+  /** Chart.js renders scalar frames; plots stay on Plotly. Set together with `plotData`. */
+  public useScalarRenderer = false;
   public frame: DebugSample;
   public plotLoaded: boolean;
   private environment: Environment;
@@ -90,7 +94,8 @@ export class AppComponent implements OnInit {
   public isDarkTheme = false;
   public externalTool = false;
   public parcoordsData: { experiments: ExtraTask[]; params: { section: string; name: string; }[]; metrics: SelectedMetricVariant[] };
-  @ViewChild(SingleGraphComponent) 'singleGraph': SingleGraphComponent;
+  // Renderer-agnostic: resolves to whichever of sm-single-graph / sm-scalar-graph is rendered.
+  @ViewChild(GraphBaseComponent) 'singleGraph': GraphBaseComponent;
   public singleValueData: EventsGetTaskSingleValueMetricsResponseValues[];
   public readonly xaxis: ScalarKeyEnum;
 
@@ -189,7 +194,7 @@ export class AppComponent implements OnInit {
   /// Merging all variants of same metric to same graph. (single experiment)
   mergeVariants = (plots: ReportsApiMultiplotsResponse): Record<string, any> => {
     let previousPlotIsMergable = true;
-    return (Object.values(plots) as any).reduce((groupedPlots, pplot) => {
+    return (Object.values(plots) as any).reduce((groupedPlots: Record<string, any>, pplot: any) => {
       Object.values(pplot).forEach((exp) => {
         (Object.values(Object.values(exp)[0])[0] as { name: string; plots: MetricsPlotEvent[] }).plots.forEach((plot, index) => {
           const metric = plot.metric;
@@ -225,15 +230,15 @@ export class AppComponent implements OnInit {
         this.plotLoaded = true;
         if (this.tasksData().sourceTasks.length < 2) {
           const merged = this.mergeVariants(metricsPlots as ReportsApiMultiplotsResponse);
-          this.plotData = {...Object.values(merged)[0], ...Object.values(merged)[0].plotParsed};
+          this.setPlotData({...Object.values(merged)[0], ...Object.values(merged)[0].plotParsed});
         } else {
           const {merged} = prepareMultiPlots(metricsPlots as ReportsApiMultiplotsResponse);
           const newGraphs = convertMultiPlots(merged);
           const originalObject = this.searchParams.get('objects');
           const series = this.searchParams.getAll('series');
-          this.plotData = series?.length > 0 ? Object.values(newGraphs)[0].find(a => series.includes((a.data[0] as any).seriesName)) :
+          this.setPlotData(series?.length > 0 ? Object.values(newGraphs)[0].find(a => series.includes((a.data[0] as any).seriesName)) :
             Object.values(newGraphs)[0]?.find(a => originalObject === (a.task ?? a.data[0].task)) ??
-            Object.values(newGraphs)[0]?.[0];
+            Object.values(newGraphs)[0]?.[0]);
         }
 
 
@@ -273,8 +278,7 @@ export class AppComponent implements OnInit {
   // }
 
   private getScalars() {
-    this.store.select(appFeature.selectPlotlyReady).pipe(
-      filter(ready => !!ready),
+    this.rendererReady$().pipe(
       switchMap(() => this.store.select(appFeature.selectPlotData)),
       filter(plot => !!plot),
       take(1))
@@ -283,9 +287,24 @@ export class AppComponent implements OnInit {
 
         const metrics2 = [ScalarKeyEnum.IsoTime, ScalarKeyEnum.Timestamp].includes(this.xaxis) ? this.calcXaxis(metrics) : metrics;
 
-        this.plotData = Object.values(mergeMultiMetricsGroupedVariant(metrics2))?.[0]?.[0];
+        this.setPlotData(Object.values(mergeMultiMetricsGroupedVariant(metrics2))?.[0]?.[0]);
         this.cdr.markForCheck();
       });
+  }
+
+  /**
+   * Scalars are drawn by Chart.js, which is bundled — only the Plotly renderers have to wait for
+   * the external library to load.
+   */
+  private rendererReady$() {
+    return USE_CHARTJS_FOR_SCALARS && this.type === 'scalar'
+      ? of(true)
+      : this.store.select(appFeature.selectPlotlyReady).pipe(filter(ready => !!ready));
+  }
+
+  private setPlotData(frame: ExtFrame) {
+    this.plotData = frame;
+    this.useScalarRenderer = USE_CHARTJS_FOR_SCALARS && isScalarFrameType(frame?.layout?.type);
   }
 
   private getParallelCoordinate() {
@@ -344,7 +363,7 @@ export class AppComponent implements OnInit {
         if (variants.length > 0) {
           filteredSingleValueData = singleValueData.map(single => ({...single, values: single.values.filter(val => variants.includes(val.variant))}));
         }
-        this.plotData = createMultiSingleValuesChart(filteredSingleValueData);
+        this.setPlotData(createMultiSingleValuesChart(filteredSingleValueData));
       } else {
         this.singleValueData = singleValueData[0].values;
       }
@@ -358,7 +377,10 @@ export class AppComponent implements OnInit {
     this.singleGraphHeight = window.innerHeight;
     const models = this.searchParams.has('models') || this.searchParams.get('objectType') === 'model';
     const objects = this.searchParams.getAll('objects');
-    if ((!['sample', 'single'].includes(this.type) || objects.length > 1)) {
+    // 'single' with several objects turns into a scalar bar chart (see getSingleValues), so both
+    // types are Chart.js-rendered and don't need the Plotly bundle at all.
+    const chartjsRendered = USE_CHARTJS_FOR_SCALARS && (this.type === 'scalar' || (this.type === 'single' && objects.length > 1));
+    if (!chartjsRendered && (!['sample', 'single'].includes(this.type) || objects.length > 1)) {
       loadExternalLibrary(this.store, this.environment.plotlyURL, reportsPlotlyReady);
     }
     const queryParams = {
@@ -431,7 +453,7 @@ export class AppComponent implements OnInit {
     }, '*');
   }
 
-  sampleClicked({src}) {
+  sampleClicked({src}: {src: string}) {
     this.store.dispatch(setCurrentDebugImage({event: this.frame}));
     this.maximize();
     this.dialog.open(ImageViewerComponent, {
@@ -531,14 +553,14 @@ export class AppComponent implements OnInit {
   }
 
   private calcXaxis(metrics: MetricsPlotEvent[] | ReportsApiMultiplotsResponse) {
-    return Object.keys(metrics).reduce((groupAcc, groupName) => {
-      const group = metrics[groupName];
-      groupAcc[groupName] = Object.keys(group).reduce((graphAcc, graphName) => {
+    return Object.keys(metrics).reduce((groupAcc: Record<string, any>, groupName) => {
+      const group = (metrics as Record<string, any>)[groupName];
+      groupAcc[groupName] = Object.keys(group).reduce((graphAcc: Record<string, any>, graphName) => {
         const expGraph = group[graphName];
         graphAcc[graphName] = {};
         Object.keys(expGraph).reduce((graphAcc2, exp) => {
           const graph = expGraph[exp];
-          return graphAcc[graphName][exp] = {...graph, x: graph.x.map(ts => new Date(ts))};
+          return graphAcc[graphName][exp] = {...graph, x: graph.x.map((ts: any) => new Date(ts))};
         }, {});
         return graphAcc;
       }, {});

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, Signal} from '@angular/core';
+import {Component, computed, inject, Signal} from '@angular/core';
 import {NA} from '~/app.constants';
 import {Store} from '@ngrx/store';
 import {DurationPipe} from '@common/shared/pipes/duration.pipe';
@@ -17,21 +17,20 @@ import {
   ShowTooltipIfEllipsisDirective
 } from '@common/shared/ui-components/indicators/tooltip/show-tooltip-if-ellipsis.directive';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
-import {PrimeTemplate} from 'primeng/api';
+import {SmTemplateDirective} from '@common/shared/ui-components/data/table/sm-template.directive';
 import {DecimalPipe} from '@angular/common';
 
 @Component({
   selector: 'sm-serving-general-info',
   templateUrl: './serving-general-info.component.html',
   styleUrls: ['./serving-general-info.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TableComponent,
     CopyClipboardComponent,
     LabeledRowComponent,
     TooltipDirective,
     ShowTooltipIfEllipsisDirective,
-    PrimeTemplate,
+    SmTemplateDirective,
     DurationPipe,
     DecimalPipe,
   ]
@@ -50,7 +49,8 @@ export class ServingGeneralInfoComponent {
       const modelUrl = this.endpoint().instances[0]?.reference.find(ref => ref.type === 'url');
       return [
         {label: 'ENDPOINT NAME', value: this.endpoint().endpoint || NA},
-        {label: 'ENDPOINT URL', value: this.endpoint().url || NA, href: ''},
+        // The Endpoint URL is a clickable hyperlink whenever it is a valid browser-accessible URL (DAG-19846).
+        {label: 'ENDPOINT URL', value: this.endpoint().url || NA, href: this.isBrowserAccessibleUrl(this.endpoint().url) ? this.endpoint().url : undefined},
         {label: 'MODEL NAME', value: this.endpoint().model || NA, href: modelUrl?.value},
         {label: 'UPTIME', value: this.endpoint().uptime_sec ? (this.duration.transform(this.endpoint().uptime_sec)) : NA},
         {label: 'PREPROCESS ARTIFACT', value: this.endpoint().preprocess_artifact || NA},
@@ -61,6 +61,10 @@ export class ServingGeneralInfoComponent {
       return [];
     }
   });
+
+  private isBrowserAccessibleUrl(url: string | undefined): boolean {
+    return !!url && /^https?:\/\/.+/i.test(url.trim());
+  }
 
   columns: ISmCol[] = [
     {

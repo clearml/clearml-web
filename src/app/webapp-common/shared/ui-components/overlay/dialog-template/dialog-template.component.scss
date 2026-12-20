@@ -19,6 +19,10 @@
     color: var(--color-primary);
     text-transform: uppercase;
 
+    &.shorter {
+      width: calc(100% - 132px);
+    }
+
     &.no-uppercase {
       text-transform: unset;
     }
@@ -55,7 +59,7 @@
     padding: 32px 64px;
     overflow-x: hidden;
     height: 100%;
-    max-height: 94vh;
+    max-height: var(--dialog-template-max-height, 94vh);
   }
 
   .include-banner {

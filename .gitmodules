@@ -1,0 +1,3 @@
+[submodule "src/app/webapp-common"]
+	path = src/app/webapp-common
+	url = git@bitbucket.org:seematics/webapp-common.git

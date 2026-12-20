@@ -47,7 +47,7 @@
       }
       @if (searchResultsCount() > 0 && !empty()) {
         <div class="separator"></div>
-        <div class="match">{{ searchCounterIndex() + 1 }} of {{ searchResultsCount() }}</div>
+        <div class="match" data-id="searchResultsCounter">{{ searchCounterIndex() + 1 }} of {{ searchResultsCount() }}</div>
         <div class="separator"></div>
       }
       <button mat-icon-button [disabled]="empty() || searchCounterIndex() < 1" (click)="findNext(true)">

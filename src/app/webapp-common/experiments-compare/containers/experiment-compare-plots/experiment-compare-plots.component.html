@@ -1,5 +1,5 @@
-<div class="d-flex h-100">
-  @if (!minimized) {
+<as-split class="h-100 w-100" [unit]="'pixel'" [gutterSize]="1">
+  <as-split-area [visible]="!minimized" [size]="listWidth" [minSize]="280" [maxSize]="800">
     <div class="list-container">
       <sm-selectable-grouped-filter-list
         placeHolder="Find plots"
@@ -11,25 +11,27 @@
         (searchTermChanged)="searchTermChanged($event)"
       ></sm-selectable-grouped-filter-list>
     </div>
-  }
-  <div class="graphs-container h-100 w-100">
-      <sm-experiment-graphs
-        [class.hidden]="loading()"
-        [noTasks]="!taskIds?.length"
-        [metrics]="graphs"
-        [hideLegend]="minimized"
-        [list]="graphList"
-        [isCompare]="true"
-        [isGroupGraphs]="true"
-        [hiddenList]="settings.selectedMetricsPlot"
-        [exportForReport]="!modelsFeature"
-        [splitSize]="splitSize$ | ngrxPush"
-        (createEmbedCode)="createEmbedCode($event)"
-        (resetGraphs)="resetMetrics()"
-        [defaultHoverMode]="'x unified'"
-        (chartSettingsChanged)="changeChartSettings($event)"
-        >
-      </sm-experiment-graphs>
-  </div>
-</div>
+  </as-split-area>
+  <as-split-area>
+    <div class="graphs-container h-100 w-100">
+        <sm-experiment-graphs
+          [class.hidden]="loading()"
+          [noTasks]="!taskIds?.length"
+          [metrics]="graphs"
+          [hideLegend]="minimized"
+          [list]="graphList"
+          [isCompare]="true"
+          [isGroupGraphs]="true"
+          [hiddenList]="settings.selectedMetricsPlot"
+          [exportForReport]="!modelsFeature"
+          [splitSize]="splitSize$ | ngrxPush"
+          (createEmbedCode)="createEmbedCode($event)"
+          (resetGraphs)="resetMetrics()"
+          [defaultHoverMode]="'x unified'"
+          (chartSettingsChanged)="changeChartSettings($event)"
+          >
+        </sm-experiment-graphs>
+    </div>
+  </as-split-area>
+</as-split>
 

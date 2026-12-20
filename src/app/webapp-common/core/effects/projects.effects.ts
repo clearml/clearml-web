@@ -1,3 +1,4 @@
+import {FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {inject, Injectable} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
@@ -38,17 +39,15 @@ import {selectExperimentsTableFilters} from '@common/experiments/reducers';
 import {Params} from '@angular/router';
 import {selectTableFilters} from '@common/models/reducers';
 import {selectSelectModelTableFilters} from '@common/select-model/select-model.reducer';
-import {TagColorMenuComponent} from '@common/shared/ui-components/tags/tag-color-menu/tag-color-menu.component';
 import {selectProjectType} from '@common/core/reducers/view.reducer';
 import {OrganizationGetTagsResponse} from '~/business-logic/model/organization/organizationGetTagsResponse';
 import {ProjectsGetUserNamesRequest} from '~/business-logic/model/projects/projectsGetUserNamesRequest';
 import {ProjectsGetUserNamesResponse} from '~/business-logic/model/projects/projectsGetUserNamesResponse';
 import {fetchUsersForTypes} from '~/features/projects/projects.consts';
-import {FilterMetadata} from 'primeng/api';
 
 export const ALL_PROJECTS_OBJECT = {id: '*', name: 'All Tasks'};
 
-export const getPaginatedAndSearchedAndSelectedProjects = (action, projectsApi: ApiProjectsService, showHidden: boolean, scrollId: string, filters: Record<string, FilterMetadata>, additionalProjects?: string[]) => forkJoin([
+export const getPaginatedAndSearchedAndSelectedProjects = (action: {searchString: string; loadMore: boolean; allowPublic?: boolean; additionalProjects?: string[]}, projectsApi: ApiProjectsService, showHidden: boolean, scrollId: string, filters: Record<string, FilterMetadata>, additionalProjects?: string[]) => forkJoin([
   projectsApi.projectsGetAllEx({
     allow_public: action.allowPublic,
     page_size: rootProjectsPageSize,
@@ -79,7 +78,7 @@ export const getPaginatedAndSearchedAndSelectedProjects = (action, projectsApi: 
 ])
   .pipe(map(([allProjects, specificProjects, selectedProjects]) => ({
       projects: [
-        ...(specificProjects.length > 0 && allProjects.projects.some(project => project.id === specificProjects[0]?.id) ? [] : specificProjects),
+        ...(specificProjects.length > 0 && allProjects.projects.some((project: ProjectsGetAllResponseSingle) => project.id === specificProjects[0]?.id) ? [] : specificProjects),
         ...allProjects.projects,
         ...selectedProjects
       ],
@@ -170,8 +169,8 @@ export class ProjectsEffects {
       }).pipe(map(res => [res, simpleProjectNames]));
     }),
     map(([res, projectsNames]) => actions.setProjectAncestors({
-        projects: res?.projects?.filter(project => projectsNames.includes(project.name))
-          .sort((projectA, projectB) => (projectA.name?.split('/').length >= projectB.name?.split('/').length) ? 1 : -1)
+        projects: res?.projects?.filter((project: ProjectsGetAllResponseSingle) => projectsNames.includes(project.name))
+          .sort((projectA: ProjectsGetAllResponseSingle, projectB: ProjectsGetAllResponseSingle) => (projectA.name?.split('/').length >= projectB.name?.split('/').length) ? 1 : -1)
       })
     )));
 
@@ -200,9 +199,9 @@ export class ProjectsEffects {
 
   openTagColor = createEffect(() => this.actions$.pipe(
     ofType(actions.openTagColorsMenu),
-    map(action => {
-      this.dialog.open(TagColorMenuComponent, {data: {tags: action.tags}});
-    })
+    // Loaded on demand - the dialog pulls in ngx-color-picker, which this root effect would otherwise make eager
+    switchMap(action => import('@common/shared/ui-components/tags/tag-color-menu/tag-color-menu.component')
+      .then(({TagColorMenuComponent}) => this.dialog.open(TagColorMenuComponent, {data: {tags: action.tags}})))
   ), {dispatch: false});
 
   //getAll but not projects'
@@ -238,8 +237,8 @@ export class ProjectsEffects {
         withLatestFrom(this.store.select(selectMainPageTagsFilter), this.store.select(selectProjectType)),
         mergeMap(([res, fTags, projectType]) => [
           actions.setTags({tags: res.tags}),
-          ...(fTags?.length > 0 && fTags.some(fTag => !res.tags.includes(cleanTag(fTag))) ? [setMainPageTagsFilter({
-            tags: fTags.filter(fTag => res.tags.includes(cleanTag(fTag))),
+          ...(fTags?.length > 0 && fTags.some((fTag: string) => !res.tags.includes(cleanTag(fTag))) ? [setMainPageTagsFilter({
+            tags: fTags.filter((fTag: string) => res.tags.includes(cleanTag(fTag))),
             feature: projectType
           })] : [])
         ]),

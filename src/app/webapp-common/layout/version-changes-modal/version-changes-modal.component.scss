@@ -1,4 +1,6 @@
 :host {
+  --dialog-template-max-height: 80vh;
+
   .tip-container {
     display: flex;
     justify-content: space-between;

@@ -2,7 +2,7 @@
   <mat-form-field appearance="outline" class="mat-light">
     <mat-label>Report name</mat-label>
     @if (reportForm.controls.name.touched && reportForm.controls.name.errors; as errors) {
-      <mat-error>
+      <mat-error data-id="reportNameError">
         @if (errors?.required) {
           Please add name.
         }
@@ -17,6 +17,7 @@
     <input name="reportName"
       formControlName="name"
       matInput
+      data-id="reportNameInput"
       autocomplete="off"
       >
   </mat-form-field>
@@ -34,23 +35,24 @@
     <div class="extra-errors">
       @if (!reportForm.controls.project.untouched && reportForm.controls.project.errors; as errors) {
         @if (errors?.required) {
-          <mat-error>Please select project.</mat-error>
+          <mat-error data-id="projectRequiredError">Please select project.</mat-error>
         }
         @else if (errors?.minlength < 0) {
-          <mat-error>Project name can't contain only spaces</mat-error>
+          <mat-error data-id="projectNameError">Project name can't contain only spaces</mat-error>
         }
       }
     </div>
 </sm-paginated-entity-selector>
   <mat-form-field appearance="outline">
     @if (reportForm.controls.description?.invalid) {
-      <mat-error>Please add description.
+      <mat-error data-id="descriptionRequiredError">Please add description.
       </mat-error>
     }
     <mat-label>Description</mat-label>
     <textarea class="report-description"
       formControlName="description"
       matInput
+      data-id="reportDescriptionInput"
     ></textarea>
   </mat-form-field>
   <mat-dialog-actions>

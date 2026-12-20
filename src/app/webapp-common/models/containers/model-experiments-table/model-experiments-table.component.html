@@ -16,6 +16,7 @@
       </mat-form-field>
       <sm-clear-filters-button
         [tableFilters]="(tableFilters$ | ngrxPush)"
+        [searchQuery]="(searchTerm$ | ngrxPush)?.query"
         (clearTableFilters)="clearTableFilters()"
       ></sm-clear-filters-button>
     </div>
@@ -28,13 +29,14 @@
         [tableCols]="tableCols"
         [experiments]="experiments$ | ngrxPush"
         [tableFilters]="(tableFilters$ | ngrxPush)"
+        [searchQuery]="(searchTerm$ | ngrxPush)?.query"
         [tags]="tags"
         [noMoreExperiments]="noMoreExperiments$ | ngrxPush"
         [entityType]="entityTypes.experiment"
         [selectedExperiment]="null"
         (experimentSelectionChanged)="experimentSelectionChanged($event)"
         (loadMoreExperiments)="getNextExperiments()"
-        (filterChanged)="filterChanged($event)"
+        (filterChanged)="filterChanged($any($event))"
         (clearTableFiltersAndSearch)="clearTableFilters()"
         (columnResized)="resizeCol($event)"
       ></sm-experiments-table>

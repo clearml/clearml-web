@@ -29,6 +29,7 @@ import {ReversePipe} from '@common/shared/pipes/reverse.pipe';
 import {UniqueByPipe} from '@common/shared/pipes/unique-by.pipe';
 import {PushPipe} from '@ngrx/component';
 import {MatIconModule} from '@angular/material/icon';
+import {Params} from '@angular/router';
 
 @Component({
   selector: 'sm-open-dataset-version-info',
@@ -65,7 +66,7 @@ export class OpenDatasetVersionInfoComponent extends PipelineControllerInfoCompo
     this.defaultDetailsMode = StatusOption.content;
   }
 
-  override convertPipelineToDagModel(pipeline): PipelineItem[] {
+  override convertPipelineToDagModel(pipeline: any): PipelineItem[] {
     const res = super.convertPipelineToDagModel(pipeline);
     if (res?.length > 0) {
       window.setTimeout(() => this.selectStep(last(res)), 1000);
@@ -75,11 +76,11 @@ export class OpenDatasetVersionInfoComponent extends PipelineControllerInfoCompo
     return res;
   }
 
-  override getEntityId(params) {
+  override getEntityId(params: Params) {
     return params?.versionId;
   }
 
-  protected override getTreeObject(task) {
+  protected override getTreeObject(task: IExperimentInfo) {
     return task?.configuration?.['Dataset Struct']?.value;
   }
 

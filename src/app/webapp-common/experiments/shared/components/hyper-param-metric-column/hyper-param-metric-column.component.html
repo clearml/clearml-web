@@ -1,10 +1,12 @@
 <span
   class="metric-cell ellipsis"
-  [smTooltip]="roundedMetricValue?.[experiment.id] && !roundedMetricValue?.noRound ? (col | getVariantWithoutRound:experiment?.last_metrics) : ''"
+  data-id="metricValue"
+  [smTooltip]="roundedMetricValue?.[experiment.id] && !roundedMetricValue?.noRound ? $any(col | getVariantWithoutRound:experiment?.last_metrics) : ''"
 >{{col | getParamMetricValue:experiment:roundedMetricValue}}</span>
 @if (roundedMetricValue && roundedMetricValue[experiment.id]) {
   <i
     class="al-icon sm ms-2 al-ico-line-expand"
     [class.rotate-180]="roundedMetricValue.noRound"
+    data-id="expandMetricButton"
   (click)="expandColToggle($event, col)"></i>
 }

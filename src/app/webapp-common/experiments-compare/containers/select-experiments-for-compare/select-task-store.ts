@@ -1,6 +1,6 @@
 import {signalStore, type, withState} from '@ngrx/signals';
 import {eventGroup, Events, on, withEventHandlers, withReducer} from '@ngrx/signals/events';
-import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
+import {ISmCol, FilterMetadata, SortMeta} from '@common/shared/ui-components/data/table/table.consts';
 import {tableEvents, withTableStore} from '@common/experiments-compare/containers/select-experiments-for-compare/table-store';
 import {inject} from '@angular/core';
 import {ApiTasksService} from '~/business-logic/api-services/tasks.service';
@@ -26,12 +26,23 @@ import {ApiUsersService} from '~/business-logic/api-services/users.service';
 import {UsersGetAllExResponse} from '~/business-logic/model/users/usersGetAllExResponse';
 import {getPaginatedAndSearchedAndSelectedProjects} from '@common/core/effects/projects.effects';
 import {selectShowHidden} from '@common/core/reducers/projects.reducer';
-import {withDevtools} from '@angular-architects/ngrx-toolkit';
+import {withDevtools} from '@ngrx-toolkit/core';
 import {setServerError} from '@common/core/actions/layout.actions';
 import {getGetAllQuery} from '@common/experiments/effects/common-experiments-view.effects';
 import {EXPERIMENTS_PAGE_SIZE} from '@common/experiments/shared/common-experiments.const';
-import {FilterMetadata, SortMeta} from 'primeng/api';
+import {TasksGetAllExRequest} from '~/business-logic/model/tasks/tasksGetAllExRequest';
 
+/**
+ * Adds the caller's extra conditions to the table's query. A list joins the table's list on the same
+ * field instead of replacing it (get_all_ex ANDs a list's include and __$not terms), so e.g. an
+ * extra {type: ['__$not', 'application']} keeps the Type filter and the default excluded types.
+ */
+const withExtraQuery = (query: TasksGetAllExRequest, extra?: Record<string, unknown>): TasksGetAllExRequest =>
+  Object.entries(extra ?? {}).reduce((acc, [key, value]) => {
+    const current = acc[key];
+    acc[key] = Array.isArray(current) && current.length && Array.isArray(value) ? [...current, ...value] : value;
+    return acc;
+  }, {...query} as Record<string, unknown>) as TasksGetAllExRequest;
 
 export const selectTaskEvents = eventGroup({
   source: 'Select task',
@@ -59,7 +70,9 @@ export const selectTaskEvents = eventGroup({
       filters: Record<string, FilterMetadata>;
       cols: ISmCol[];
       metricCols: ISmCol[];
-      showArchived: boolean
+      showArchived: boolean;
+      /** Extra tasks.get_all_ex conditions the caller always applies, beyond the table's filters. */
+      extraQuery?: Record<string, unknown>;
     }>(),
     setTasks: type<{ tasks: ITableExperiment[]; scrollId: string; noMore: boolean; isLoadMore: boolean }>()
   }
@@ -146,7 +159,7 @@ export const selectTaskStore = signalStore(
             const scrollId = payload.isLoadMore ? store.scrollId() : null;
 
             globalStore.dispatch(viewEvents.activateLoader({endpoint: 'select task'}));
-            return tasksService.tasksGetAllEx(getGetAllQuery({
+            return tasksService.tasksGetAllEx(withExtraQuery(getGetAllQuery({
               refreshScroll: false,
               scrollId: scrollId,
               projectId: payload.projectId,
@@ -163,7 +176,7 @@ export const selectTaskStore = signalStore(
               isPipeline: payload.isPipeline,
               pageSize: EXPERIMENTS_PAGE_SIZE,
               isDataset: payload.isDataset
-            })).pipe(
+            }), payload.extraQuery)).pipe(
               mergeMap((res) => [
                 selectTaskEvents.setTasks({
                   tasks: res.tasks as ITableExperiment[],
@@ -174,7 +187,7 @@ export const selectTaskStore = signalStore(
                 viewEvents.deactivateLoader({endpoint: 'select task'})
               ]),
               catchError((error) => [
-                viewEvents.requestFailed(error),
+                viewEvents.requestFailed({err: error}),
                 viewEvents.deactivateLoader({endpoint: 'select task'})
               ])
             );
@@ -193,7 +206,7 @@ export const selectTaskStore = signalStore(
                 tableEvents.setSystemTags({tags: res.system_tags})
               ]),
               catchError(error => [
-                viewEvents.requestFailed(error),
+                viewEvents.requestFailed({err: error}),
                 viewEvents.addMessage({
                   severity: MESSAGES_SEVERITY.WARN,
                   msg: 'Fetch tags failed',
@@ -217,8 +230,8 @@ export const selectTaskStore = signalStore(
               ...(payload.searchValue && {task_name: `(?i)${payload.searchValue}`}) // (?i) is case insensitive
             }).pipe(
               mergeMap(({parents}: ProjectsGetTaskParentsResponse) => {
-                const filteredParentIds = store.tableFilters?.['parent.name']?.value || [];
-                const missingParentsIds = filteredParentIds.filter(parentId => !parents.find(parent => parent.id === parentId));
+                const filteredParentIds = (store.tableFilters as unknown as Record<string, FilterMetadata>)?.['parent.name']?.value || [];
+                const missingParentsIds = filteredParentIds.filter((parentId: string) => !parents.find(parent => parent.id === parentId));
                 return (missingParentsIds.length ? tasksService.tasksGetAllEx({
                   id: missingParentsIds,
                   only_fields: ['name', 'project.name']
@@ -229,7 +242,7 @@ export const selectTaskStore = signalStore(
                 );
               }),
               catchError(error => [
-                  viewEvents.requestFailed(error),
+                  viewEvents.requestFailed({err: error}),
                   viewEvents.addMessage({
                     severity: MESSAGES_SEVERITY.WARN,
                     msg: 'Fetch parents failed',
@@ -251,12 +264,12 @@ export const selectTaskStore = signalStore(
               mergeMap((res) => {
                 let shouldFilterFilters: boolean;
                 let filteredTableFilter = {} as TableFilter;
-                if (store.tableFilters?.['type']?.value) {
+                if ((store.tableFilters as unknown as Record<string, FilterMetadata>)?.['type']?.value) {
                   filteredTableFilter = {
                     col: 'type',
-                    value: store.tableFilters?.['type'].value.filter(filterType => res.types.includes(filterType))
+                    value: (store.tableFilters as unknown as Record<string, FilterMetadata>)?.['type'].value.filter((filterType: string) => res.types.includes(filterType))
                   };
-                  shouldFilterFilters = filteredTableFilter.value.length !== store.tableFilters?.['type'].value.length;
+                  shouldFilterFilters = filteredTableFilter.value.length !== (store.tableFilters as unknown as Record<string, FilterMetadata>)?.['type'].value.length;
                 }
                 return [
                   shouldFilterFilters ? tableEvents.tableFilterChanged({
@@ -267,7 +280,7 @@ export const selectTaskStore = signalStore(
                 ];
               }),
               catchError(error => [
-                viewEvents.requestFailed(error),
+                viewEvents.requestFailed({err: error}),
                 viewEvents.addMessage({
                   severity: MESSAGES_SEVERITY.WARN,
                   msg: 'Fetch types failed',
@@ -325,7 +338,7 @@ export const selectTaskStore = signalStore(
                 })
               ]),
               catchError(error => [
-                viewEvents.requestFailed(error)
+                viewEvents.requestFailed({err: error})
               ])
             ))
         ),
@@ -340,7 +353,7 @@ export const selectTaskStore = signalStore(
               tableEvents.setUsers({users: res.users})
             ]),
             catchError(error => [
-              viewEvents.requestFailed(error)
+              viewEvents.requestFailed({err: error})
             ])
           ))
         ),
@@ -366,13 +379,13 @@ export const selectTaskStore = signalStore(
               mergeMap((data) => [
                 selectTaskEvents.hyperParamSelectedInfoExperiments({
                   col: action.payload.col,
-                  values: data.values.filter(x => !!x),
+                  values: data.values.filter((x: string) => !!x),
                   loadMore: store.hyperParamsFiltersPage() > 0
                 }),
                 viewEvents.deactivateLoader({endpoint: action.type})
               ]),
               catchError(error => [
-                viewEvents.requestFailed(error),
+                viewEvents.requestFailed({err: error}),
                 viewEvents.deactivateLoader({endpoint: action.type})
               ])
             );

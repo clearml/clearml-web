@@ -1,11 +1,11 @@
-<sm-card class="model-card" (click)="modelClicked()" [isExample]="!$any(model()?.company)?.id" [height]="264">
+<sm-card class="model-card" data-id="modelCard" (click)="modelClicked()" [isExample]="!$any(model()?.company)?.id" [height]="264">
   <div header-content>
     <div class="d-flex justify-content-between">
-      <div class="title me-auto" [smTooltip]="model()?.name" smShowTooltipIfEllipsis>{{model()?.name}}</div>
+      <div class="title me-auto" data-id="cardName" [smTooltip]="model()?.name" smShowTooltipIfEllipsis>{{model()?.name}}</div>
     </div>
     <div class="pt-2">
       <div class="d-flex align-items-center justify-content-start">
-        <span class="sub-title">ID:  {{model()?.id}} </span>
+        <span class="sub-title" data-id="modelId">ID:  {{model()?.id}} </span>
         <sm-copy-clipboard [clipboardText]="model()?.id" [label]="''"></sm-copy-clipboard>
       </div>
     </div>
@@ -22,12 +22,12 @@
 
   <div footer class="brio-footer">
     <div class="model-footer">
-      <div class="top-labels ellipsis" [smTooltip]="$any(model()?.task)?.name">CREATOR TASK:
+      <div class="top-labels ellipsis" data-id="creatorTask" [smTooltip]="$any(model()?.task)?.name">CREATOR TASK:
           {{$any(model()?.task)?.name}})
       </div>
       <div class="top-labels ellipsis d-flex justify-content-between">
-        <span [smTooltip]="model().created | date : TIME_FORMAT_STRING">Created {{model().created | timeAgo}}</span>
-        <span>{{$any(model()?.user)?.name}}</span>
+        <span data-id="createdTime" [smTooltip]="model().created | date : TIME_FORMAT_STRING">Created {{model().created | timeAgo}}</span>
+        <span data-id="userName">{{$any(model()?.user)?.name}}</span>
       </div>
     </div>
   </div>

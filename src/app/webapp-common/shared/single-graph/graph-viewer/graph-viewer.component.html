@@ -5,14 +5,14 @@
          [smTooltip]="title()" smShowTooltipIfEllipsis>
       @if (shouldShowDot()) {
         <span #dot
-              [style.background-color]="(smoothWeight() ? singleGraph().chart?.data[1]?.line?.color : singleGraph().chart?.data[0]?.line?.color) ?? freezeColor()"
+              [style.background-color]="singleGraph().getPrimaryTraceColor() ?? freezeColor()"
               [colorButtonRef]="dot"
-              [smChooseColor]="smoothWeight() ? $any(singleGraph().chart?.data[1]?.line?.color): $any(singleGraph().chart?.data[0]?.line?.color)"
-              [stringToColor]="singleGraph().singleColorKey"
+              [smChooseColor]="$any(singleGraph().getPrimaryTraceColor())"
+              [stringToColor]="singleGraph().getTitleColorKey()"
               class="title-color">
         </span>
       }
-      <span>{{ data.dialogTitle || title() }}</span>
+      <span data-id="graphViewerTitle">{{ data.dialogTitle || title() }}</span>
       <sm-tag-list [tags]="chart()?.tags"></sm-tag-list>
     </div>
     <input #fakeInput name="Don't remove - it take the autofocus from slider" style="opacity: 0; height: 0; width: 0">
@@ -22,7 +22,7 @@
           <div>
             @if (minMaxIterations.maxIteration !== minMaxIterations.minIteration || minMaxIterations.minIteration > 0) {
               <span>
-                Iteration <span class="number">{{ iteration() }}</span>
+                Iteration <span class="number" data-id="graphViewerIterationCount">{{ iteration() }}</span>
               </span>
             }
             @if (minMaxIterations.maxIteration !== minMaxIterations.minIteration) {
@@ -35,6 +35,7 @@
                 (mouseup)="fakeInput.focus()"
               >
                 <input matSliderThumb
+                       data-id="graphViewerIterationSlider"
                        [(ngModel)]="iteration"
                        #ngSliderThumb="matSliderThumb"/>
               </mat-slider>
@@ -46,11 +47,11 @@
     <div class="header-actions gap-3">
       <div [class.load-spinner]="isFetchingData()" class="d-flex align-items-center"></div>
       @if (isFetchingData() === false && isFullDetailsMode) {
-        <button mat-icon-button smTooltip="Refresh" matTooltipPosition="below" (click)="refresh()">
+        <button mat-icon-button data-id="graphViewerRefreshButton" smTooltip="Refresh" matTooltipPosition="below" (click)="refresh()">
           <mat-icon fontSet="al" fontIcon="al-ico-refresh"></mat-icon>
         </button>
       }
-      <button mat-icon-button smTooltip="Close" matTooltipPosition="below" (click)="closeGraphViewer()">
+      <button mat-icon-button data-id="graphViewerCloseButton" smTooltip="Close" matTooltipPosition="below" (click)="closeGraphViewer()">
         <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
       </button>
     </div>
@@ -63,12 +64,13 @@
           <span class="label-text axis-text-margin-left" data-id="HorizontalAxisText">Horizontal Axis</span>
           <mat-form-field appearance="outline" class="axis-type-field no-bottom">
             <mat-select
+              data-id="graphViewerAxisSelector"
               [value]="xAxisType()" (selectionChange)="setFreezeColor(); xAxisTypeChanged($event)"
               [disabled]="isFetchingData()"
               [hideSingleSelectionIndicator]="true"
             >
               @for (type of xAxisTypeOption; track type.value) {
-                <mat-option [value]="type.value">{{ type.name }}</mat-option>
+                <mat-option [value]="type.value" data-id="graphViewerAxisOption">{{ type.name }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -78,9 +80,9 @@
         <div class="d-flex field">
           <span class="label-text axis-text-margin-left">Smoothing</span>
           <mat-form-field appearance="outline" class="smooth-selector no-bottom">
-            <mat-select [value]="smoothType()" (selectionChange)="setFreezeColor(); selectSmoothType($event)" [hideSingleSelectionIndicator]="true">
+            <mat-select data-id="graphViewerSmoothingSelector" [value]="smoothType()" (selectionChange)="setFreezeColor(); selectSmoothType($event)" [hideSingleSelectionIndicator]="true">
               @for (smoothTypeOption of smoothTypeEnum | keyvalue; track smoothTypeOption.key) {
-                <mat-option [value]="smoothTypeOption.value">
+                <mat-option [value]="smoothTypeOption.value" data-id="graphViewerSmoothingOption">
                   {{ smoothTypeOption.value }}
                 </mat-option>
               }
@@ -103,10 +105,11 @@
                 [step]="smoothType() === smoothTypeEnum.exponential ? 0.001 :(smoothType() === smoothTypeEnum.gaussian || smoothType() === smoothTypeEnum.runningAverage) ? 2: 1"
                 [disabled]="smoothType() === smoothTypeEnum.any"
               ><input matSliderThumb
+                      data-id="graphViewerSmoothingWeightSlider"
                       [(ngModel)]="smoothWeight"
                       (ngModelChange)="setFreezeColor()"/>
               </mat-slider>
-              <span class="weight ms-3">{{ smoothWeight() }}</span>
+              <span class="weight ms-3" data-id="graphViewerSmoothingWeightValue">{{ smoothWeight() }}</span>
             </div>
           </div>
         }
@@ -120,17 +123,18 @@
                 [step]="0.1"
                 [disabled]="smoothType() === smoothTypeEnum.any"
               ><input matSliderThumb
+                      data-id="graphViewerSigmaSlider"
                       [(ngModel)]="sigma"
                       (ngModelChange)="setFreezeColor()"/>
               </mat-slider>
-              <span class="weight ms-3">{{ sigma() }}</span>
+              <span class="weight ms-3" data-id="graphViewerSigmaValue">{{ sigma() }}</span>
             </div>
           </div>
         }
         @if (smoothType() && smoothType() !== smoothTypeEnum.any) {
           <div class="d-flex field  ms-3">
             <span class="label-text axis-text-margin-left">Show Originals:</span>
-            <mat-slide-toggle class="smooth-slide-field" [(ngModel)]="showOrigin" labelPosition="after"></mat-slide-toggle>
+            <mat-slide-toggle class="smooth-slide-field" data-id="graphViewerShowOriginalsToggle" [(ngModel)]="showOrigin" labelPosition="after"></mat-slide-toggle>
           </div>
         }
       </div>
@@ -138,44 +142,78 @@
   }
 
   @if (chart()) {
-    <div class="graph-container">
-      <sm-single-graph
-        [class.less-padding]="true"
-        [class.two-in-a-row]="false"
-        [chart]="chart()"
-        [isMaximized]="true"
-        [smoothWeight]="smoothWeight()"
-        [smoothSigma]="sigma()"
-        [smoothType]="smoothType()"
-        [hideTitle]="true"
-        [hideMaximize]="'hide'"
-        [height]="dimensions().height"
-        [width]="dimensions().width"
-        [id]="id"
-        [identifier]="id"
-        [isCompare]="isCompare"
-        [xAxisType]="xAxisType()"
-        [lineWidth]="data.lineWidth"
-        [hideLegend]="hideLegend"
-        [chartSettings]="data.chartSettings"
-        [moveLegendToTitle]="checkIfLegendToTitle(chart()) && (!chart().layout.showlegend || (chart().data.length === 1 && !chart().data[0].showlegend))"
-        [legendConfiguration]="this.data.legendConfiguration || {}"
-        [graphsNumber]="9999"
-        [exportForReport]="!!embedFunction"
-        [darkTheme]="data.darkTheme"
-        [showOriginals]="showOrigin()"
-        (hiddenTracesChanged)="updateTracesVisibility($event)"
-        (createEmbedCode)="embedFunction($event)"
-      >
-      </sm-single-graph>
+    <div class="graph-container" [class.has-controls]="showSmooth || smoothWeight()">
+      @if (useScalarRenderer()) {
+        <sm-scalar-graph
+          [class.less-padding]="true"
+          [class.two-in-a-row]="false"
+          [chart]="chart()"
+          [isMaximized]="true"
+          [smoothWeight]="smoothWeight()"
+          [smoothSigma]="sigma()"
+          [smoothType]="smoothType()"
+          [hideTitle]="true"
+          [hideMaximize]="'hide'"
+          [height]="scalarHeight()"
+          [width]="dimensions().width"
+          [id]="id"
+          [identifier]="id"
+          [isCompare]="isCompare"
+          [xAxisType]="xAxisType()"
+          [lineWidth]="data.lineWidth"
+          [hideLegend]="hideLegend"
+          [chartSettings]="data.chartSettings"
+          [moveLegendToTitle]="checkIfLegendToTitle(chart()) && (!chart().layout.showlegend || (chart().data.length === 1 && !chart().data[0].showlegend))"
+          [legendConfiguration]="this.data.legendConfiguration || {}"
+          [graphsNumber]="9999"
+          [exportForReport]="!!embedFunction"
+          [darkTheme]="data.darkTheme"
+          [showOriginals]="showOrigin()"
+          [runStart]="data.runStart"
+          [runEnd]="data.runEnd"
+          (hiddenTracesChanged)="updateTracesVisibility($event)"
+          (createEmbedCode)="embedFunction($event)"
+        >
+        </sm-scalar-graph>
+      } @else {
+        <sm-single-graph
+          [class.less-padding]="true"
+          [class.two-in-a-row]="false"
+          [chart]="chart()"
+          [isMaximized]="true"
+          [smoothWeight]="smoothWeight()"
+          [smoothSigma]="sigma()"
+          [smoothType]="smoothType()"
+          [hideTitle]="true"
+          [hideMaximize]="'hide'"
+          [height]="dimensions().height"
+          [width]="dimensions().width"
+          [id]="id"
+          [identifier]="id"
+          [isCompare]="isCompare"
+          [xAxisType]="xAxisType()"
+          [lineWidth]="data.lineWidth"
+          [hideLegend]="hideLegend"
+          [chartSettings]="data.chartSettings"
+          [moveLegendToTitle]="checkIfLegendToTitle(chart()) && (!chart().layout.showlegend || (chart().data.length === 1 && !chart().data[0].showlegend))"
+          [legendConfiguration]="this.data.legendConfiguration || {}"
+          [graphsNumber]="9999"
+          [exportForReport]="!!embedFunction"
+          [darkTheme]="data.darkTheme"
+          [showOriginals]="showOrigin()"
+          (hiddenTracesChanged)="updateTracesVisibility($event)"
+          (createEmbedCode)="embedFunction($event)"
+        >
+        </sm-single-graph>
+      }
       @if (!isFullDetailsMode && !isCompare && !disableNavigation && !reportWidget) {
         <div class="navigation">
-          <button mat-flat-button class="icon-only icon-container controller next"
+          <button mat-flat-button class="icon-only icon-container controller next" data-id="graphViewerNextButton"
                   (click)="canGoNext() && next()" [class.disabled]="endOfTime()"
           >
             <mat-icon fontSet="al" fontIcon="al-ico-next"></mat-icon>
           </button>
-          <button mat-flat-button class="icon-only icon-container controller previous"
+          <button mat-flat-button class="icon-only icon-container controller previous" data-id="graphViewerPreviousButton"
                   (click)="canGoBack() && previous()" [class.disabled]="beginningOfTime()"
           >
             <mat-icon fontSet="al" fontIcon="al-ico-previous"></mat-icon>

@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   EventEmitter,
   Output, signal,
@@ -26,7 +25,6 @@ import {DotsLoadMoreComponent} from '@common/shared/ui-components/indicators/dot
     selector: 'sm-virtual-grid',
     templateUrl: './virtual-grid.component.html',
     styleUrls: ['./virtual-grid.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CdkFixedSizeVirtualScroll,
     CdkVirtualForOf,
@@ -62,7 +60,7 @@ export class VirtualGridComponent {
   padding = input(64 + 24 + 24);
   showLoadMoreButton = input(false);
   autoLoadMore = input(false);
-  trackFn = input(item => item.id);
+  trackFn = input((item: any) => item.id);
 
   @Output() itemClicked = new EventEmitter<unknown>();
   @Output() loadMoreClicked = new EventEmitter();

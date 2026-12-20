@@ -24,7 +24,7 @@
           [class.expanded]="tree().isExpanded(node)"
           [class.unchecked]="shouldUncheckParent()[node.name]">
       <i class="me-1 al-icon al-ico-next toggle-icon sm"></i>
-      <span class="ellipsis flex-grow-1 pe-1" [smTooltip]="node.displayName ?? node.name" [matTooltipShowDelay]="500" smShowTooltipIfEllipsis>{{ node.displayName ?? node.name }}</span>
+      <span class="ellipsis flex-grow-1 pe-1" data-id="graphItemName" [smTooltip]="node.displayName ?? node.name" [matTooltipShowDelay]="500" smShowTooltipIfEllipsis>{{ node.displayName ?? node.name }}</span>
       <button
         mat-icon-button
         data-id="showHideGraphList"

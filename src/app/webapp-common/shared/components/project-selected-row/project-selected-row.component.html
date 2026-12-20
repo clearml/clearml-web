@@ -1,8 +1,8 @@
 <div class="selected-project-row">
-  <div class="ms-2 ellipsis" smShowTooltipIfEllipsis [smTooltip]="project().name">{{ project()?.name }}</div>
+  <div class="ms-2 ellipsis" data-id="projectSelectedName" smShowTooltipIfEllipsis [smTooltip]="project().name">{{ project()?.name }}</div>
   <div>
   @if (!hideTrash()) {
-    <button mat-icon-button class="sm" (click)=" $event.preventDefault(); toggleSelection.emit()">
+    <button mat-icon-button class="sm" data-id="removeSelectedProjectButton" (click)=" $event.preventDefault(); toggleSelection.emit()">
       <mat-icon fontSet="al" fontIcon="al-ico-trash"></mat-icon>
     </button>
   }

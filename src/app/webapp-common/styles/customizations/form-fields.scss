@@ -1,58 +1,94 @@
 @use '@angular/material' as mat;
 
+// Material tokens first; the class overrides further down cover properties no token exists for.
 
-.mat-mdc-form-field {
-  --mat-form-field-outlined-label-text-populated-size: 12px;
-  --mat-form-field-subscript-text-tracking: 0;
-  --mat-form-field-container-height: 36px;
-  --mat-form-field-container-vertical-padding: 8px;
-  --mat-form-field-outlined-focus-outline-width: 1px;
-  --mat-form-field-subscript-text-size: 12px;
-
-  --mat-form-field-outlined-hover-outline-color: var(--color-outline);
-  --mat-form-field-outlined-outline-color: var(--color-outline-variant);
-  --mat-form-field-outlined-label-text-color: var(--color-on-surface-variant);
-  --mat-form-field-outlined-hover-label-text-color: var(--color-on-surface);
-
-  --mat-form-field-state-layer-color: transparent;
-  --mat-form-field-filled-container-color: transparent;
-  --mat-form-field-outlined-input-text-placeholder-color: var(--color-outline);
-
-  --mat-checkbox-unselected-icon-color: var(--color-primary);
-  --mat-checkbox-selected-icon-color: var(--color-primary);
-  --mat-radio-label-text-size: 14px;
-
-  --mat-select-panel-background-color: var(--color-surface-container-lowest);
-  --mat-autocomplete-background-color: var(--color-surface-container-lowest);
-  --mat-menu-container-color: var(--color-surface-container-low);
-
-  --mat-menu-item-label-text-size: 14px;
-  --mat-menu-item-label-text-line-height: 16px;
-
-  .mat-mdc-select-placeholder {
-    --mat-select-placeholder-text-color: var(--color-outline);
-  }
+mat-form-field {
+  @include mat.form-field-overrides((
+    outlined-label-text-populated-size: 12px,
+    subscript-text-tracking: 0,
+    container-height: 36px,
+    container-vertical-padding: 8px,
+    outlined-focus-outline-width: 1px,
+    subscript-text-size: 12px,
+    outlined-hover-outline-color: var(--color-outline),
+    outlined-outline-color: var(--color-outline-variant),
+    outlined-label-text-color: var(--color-on-surface-variant),
+    outlined-hover-label-text-color: var(--color-on-surface),
+    state-layer-color: transparent,
+    filled-container-color: transparent,
+    outlined-input-text-placeholder-color: var(--color-outline),
+  ));
+  @include mat.select-overrides((
+    placeholder-text-color: var(--color-outline),
+  ));
+  @include mat.checkbox-overrides((
+    unselected-icon-color: var(--color-primary),
+    selected-icon-color: var(--color-primary),
+  ));
+  @include mat.radio-overrides((
+    label-text-size: 14px,
+  ));
 
   &.no-bottom {
     margin-bottom: 0;
-    .mat-mdc-form-field-subscript-wrapper {
-      display: none;
-    }
   }
 
+  // Chip grids and selects keep their own inner padding.
+  &:has(mat-chip-grid) {
+    @include mat.form-field-overrides((container-vertical-padding: 4px));
+  }
+
+  &:has(mat-select) {
+    @include mat.form-field-overrides((container-vertical-padding: 6px));
+  }
+}
+
+mat-checkbox {
+  @include mat.checkbox-overrides((
+    label-text-size: 14px,
+  ));
+}
+
+// Overlay panels have no host element to scope to, so their tokens go on :root.
+// Called from components() so it lands after the theme's own token values.
+@mixin form-fields($theme) {
+  @include mat.select-overrides((
+    panel-background-color: var(--color-surface),
+  ));
+  @if mat.get-theme-type($theme) == dark {
+    @include mat.autocomplete-overrides((background-color: var(--color-surface-container-high)));
+  } @else {
+    @include mat.autocomplete-overrides((background-color: var(--color-surface)));
+  }
+}
+
+// --- Class overrides: no Material token exists for these properties. ---
+
+.mat-mdc-form-field {
+  // No token to hide the subscript; prefer subscriptSizing="dynamic" in new templates.
+  &.no-bottom .mat-mdc-form-field-subscript-wrapper {
+    display: none;
+  }
+
+  // No token for the text-field's horizontal padding.
   .mdc-text-field--outlined {
     padding-left: max(12px, var(--mat-form-field-outlined-container-shape));
     padding-right: max(12px, var(--mat-form-field-outlined-container-shape));
   }
 
+  // No token for the hint/error wrapper padding.
   .mat-mdc-form-field-hint-wrapper,
   .mat-mdc-form-field-error-wrapper {
     padding: 0;
-    --mat-typography-caption-letter-spacing: 0;
   }
 
+  &.time-field .mat-mdc-text-field-wrapper.mdc-text-field--outlined,
+  &.date-field .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+    padding-right: 6px;
+  }
 }
 
+// No token for the text-field wrapper/flex height.
 .mat-mdc-text-field-wrapper {
   height: auto;
 
@@ -61,21 +97,24 @@
   }
 }
 
-.mat-mdc-form-field-type-mat-chip-grid .mat-mdc-text-field-wrapper .mat-mdc-form-field-infix,
+// chip — no token for the infix height.
+.mat-mdc-form-field-type-mat-chip-grid .mat-mdc-text-field-wrapper .mat-mdc-form-field-infix {
+  height: auto;
+  min-height: 36px;
+}
+// textarea — no token for the infix height.
 .mat-mdc-text-field-wrapper .mat-mdc-form-field-infix:has(.mat-mdc-form-field-textarea-control) {
   height: auto;
   min-height: 36px;
-  padding: 5px 0;
 }
 
+// select — no token for the wrapper/infix height.
 .mat-mdc-form-field-type-mat-select .mat-mdc-text-field-wrapper {
   height: 36px;
 
   .mat-mdc-form-field-infix {
     min-height: 36px;
     height: 36px;
-    padding-top: 6px;
-    padding-bottom: 6px;
   }
 }
 
@@ -84,35 +123,42 @@
   max-width: 50vw !important;
 }
 
-.mat-mdc-form-field:has(.mat-mdc-floating-label) {
-
+// Floating label sits above the outline instead of in the notch: no tokens for the label
+// position or the notch shape.
+.mat-mdc-form-field {
   .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
-    margin-top: 20px;
-    padding-left: max(12px, var(--mat-form-field-outlined-container-shape));
     padding-right: max(12px, var(--mat-form-field-outlined-container-shape));
+  }
 
-    .mdc-notched-outline--upgraded {
-      .mdc-floating-label--float-above {
-        --mat-mdc-form-field-label-transform: translate(0, -38px) scale(1);
-        left: -11px;
-        display: inline-flex;
+  &:has(.mat-mdc-floating-label) {
+    .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+      margin-top: 20px;
+      padding-left: max(12px, var(--mat-form-field-outlined-container-shape));
+
+      .mdc-notched-outline--upgraded {
+        .mdc-floating-label--float-above {
+          --mat-mdc-form-field-label-transform: translate(0, -38px) scale(1);
+          left: -11px;
+          display: inline-flex;
+        }
       }
-    }
 
-    .mdc-notched-outline__notch {
-      clip-path: inset(-9em -999em -9em -14px);
-      border-top-style: solid;
-      border-width: 1px;
-      border-left: none !important;
-    }
+      .mdc-notched-outline__notch {
+        clip-path: inset(-9em -999em -9em -14px);
+        border-top-style: solid;
+        border-width: 1px;
+        border-left: none !important;
+      }
 
-    //mat-form-field background color
-    .mdc-notched-outline {
-      z-index: 0;
+      //mat-form-field background color
+      .mdc-notched-outline {
+        z-index: 0;
+      }
     }
   }
 }
 
+// No token for the outline stacking or the notch background.
 .mat-mdc-form-field {
   .mat-mdc-form-field-flex {
     .mdc-notched-outline {
@@ -125,10 +171,9 @@
   }
 }
 
+// No tokens for panel padding or option height/spacing/shape.
 .cdk-overlay-pane .mat-mdc-select-panel,
 .cdk-overlay-pane .mat-mdc-autocomplete-panel {
-  --mat-menu-item-label-text-size: 14px;
-  --mat-autocomplete-background-color: var(--color-surface);
   padding: 4px;
 
   .mat-mdc-option {
@@ -159,24 +204,26 @@
   }
 }
 
+// No token for the error text size (subscript-text-size covers the wrapper, not this element).
 .mat-mdc-form-field-error {
   font-size: 12px;
 }
 
+// No token for the checkbox size or the label's leading padding.
 .mdc-checkbox {
   transform: scale(0.9); /* Adjust the scale value as needed */
   & + .mdc-label {
     padding-left: 0
   }
 }
-.mat-mdc-checkbox .mat-internal-form-field {
-  --mat-checkbox-label-text-size: 14px;
-}
 
 
 sm-table {
-  --mat-checkbox-state-layer-size: 18px;
+  @include mat.checkbox-overrides((
+    state-layer-size: 18px,
+  ));
 
+  // No token for the unchecked box fill.
   .mdc-checkbox__background {
     background-color: var(--color-on-primary);
   }
@@ -194,10 +241,10 @@ input[type=number] {
   -moz-appearance: textfield !important;
 }
 
+// No token for a panel border.
 :root.dark-mode {
   .mat-mdc-select-panel,
   .mat-mdc-autocomplete-panel {
-    --mat-autocomplete-background-color: var(--color-surface-container-high);
     border: 1px solid var(--color-outline-variant);
   }
 }

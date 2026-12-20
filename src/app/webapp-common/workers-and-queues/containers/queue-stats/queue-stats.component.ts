@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component, computed, effect, ElementRef, inject, input, untracked,
   viewChild,
 } from '@angular/core';
@@ -24,7 +23,6 @@ import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/
   selector: 'sm-queue-stats',
   templateUrl: './queue-stats.component.html',
   styleUrls: ['./queue-stats.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     LineChartComponent,
     MatSelectModule,

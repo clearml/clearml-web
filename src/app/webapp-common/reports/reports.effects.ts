@@ -84,7 +84,7 @@ export class ReportsEffects {
 
   activeLoader = createEffect(() => this.actions.pipe(
     ofType(getReports, getReport, createReport, updateReport, restoreReport, archiveReport),
-    filter(action => !action['refresh']),
+    filter(action => !(action as unknown as Record<string, unknown>)['refresh']),
     map(action => activeLoader(action.type))
   ));
 
@@ -128,7 +128,7 @@ export class ReportsEffects {
         only_fields: ['name', 'comment', 'company', 'tags', 'report', 'project.name', 'user.name', 'status', 'last_update', 'system_tags'] as (keyof Report)[],
         size: PAGE_SIZE,
         project: projectId === '*' ? null : projectId,
-        scroll_id: action['loadMore'] ? scroll : null,
+        scroll_id: (action as unknown as Record<string, unknown>)['loadMore'] ? scroll : null,
         ...(hideExamples && {allow_public: false}),
         system_tags: [archive ? '__$and' : excludedKey, 'archived'],
         ...(mainPageUsersFilter?.length > 0 && {user: mainPageUsersFilter}),
@@ -151,7 +151,7 @@ export class ReportsEffects {
         .pipe(
           mergeMap((res: ReportsGetAllExResponse) => [
             deactivateLoader(action.type),
-            action['loadMore'] ?
+            (action as unknown as Record<string, unknown>)['loadMore'] ?
               addReports({
                 reports: res.tasks as IReport[],
                 scroll: res.scroll_id,
@@ -178,10 +178,10 @@ export class ReportsEffects {
     concatLatestFrom(() => this.store.select(selectMainPageTagsFilter)),
     mergeMap(([res, fTags]) => [
       setReportsTags({tags: res.tags}),
-      ...(fTags?.length > 0 && fTags?.some(fTag => !res.tags.includes(cleanTag(fTag))) ?
+      ...(fTags?.length > 0 && fTags?.some((fTag: string) => !res.tags.includes(cleanTag(fTag))) ?
         [
           setMainPageTagsFilter({
-            tags: fTags.filter(fTag => res.tags.includes(cleanTag(fTag))),
+            tags: fTags.filter((fTag: string) => res.tags.includes(cleanTag(fTag))),
             feature: 'reports'
           })
         ] : []),

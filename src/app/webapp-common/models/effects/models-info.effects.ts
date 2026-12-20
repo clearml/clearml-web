@@ -47,10 +47,10 @@ export class ModelsInfoEffects {
 
   activeLoader = createEffect(() => this.actions$.pipe(
     ofType(infoActions.getModelInfo, infoActions.getModel, infoActions.getPlots),
-    filter(action => !action?.['autoRefresh']),
+    filter(action => !(action as unknown as Record<string, unknown>)?.['autoRefresh']),
     map(action => activeLoader(action.type))));
 
-  private getPathsFromAction(action): string[] {
+  private getPathsFromAction(action: ReturnType<typeof setLastModelsTab>): string[] {
     switch (action.type) {
       case setLastModelsTab.type:
         return [`models.info.lastTab.${action.projectId}`];

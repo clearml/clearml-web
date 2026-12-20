@@ -2,7 +2,7 @@
 <div class="queues-header">
   <sm-common-search [searchActive]="true"></sm-common-search>
   @if (queuesManager) {
-    <button mat-flat-button (click)="addQueue()">
+    <button mat-flat-button (click)="addQueue()" data-id="addQueueButton">
       <mat-icon fontSet="al" fontIcon="al-ico-add"></mat-icon>
       NEW QUEUE
     </button>
@@ -20,7 +20,9 @@
       [queues]="filteredData()"
       [selectedQueue]="queueId() && $any([{id: queueId()}])"
       [tableSortFields]="tableSortFields()"
+      [columnsWidth]="columnsWidth()"
       [short]="!(shortScreen$ | ngrxPush)"
+      (columnResized)="columnResized($event)"
       (sortedChanged)="sortedChanged($any($event))"
       (deleteQueue)="deleteQueue($any($event))"
       (renameQueue)="renameQueue($any($event))"

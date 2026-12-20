@@ -36,6 +36,9 @@ $reqWidth: 56px;
     &.in_progress {
       background-color: var(--color-running-container);
     }
+    &.aborting {
+      background-color: var(--color-running-container);
+    }
     &.queued {
       background-color: var(--color-running-container);
     }

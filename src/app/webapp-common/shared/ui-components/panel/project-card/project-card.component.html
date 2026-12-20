@@ -1,4 +1,5 @@
 <sm-card class="project-card"
+  data-id="projectCard"
   (click)="projectClicked()"
   [isExample]="!['All Tasks'].includes(project.name) && !isRootProject() && (!project.company || ! project.company.id)"
   [showFolder]="true"
@@ -10,6 +11,7 @@
       <a
         *cdkVirtualFor="let subProject of project?.sub_projects; trackBy: trackById"
         smClickStopPropagation
+        data-id="subProjectLink"
         (click)="subProjectClicked(subProject.id)"
         [smTooltip]="subProject?.name"
         [innerHTML]="subProject?.name | breadcrumbsEllipsis"
@@ -17,18 +19,22 @@
     </cdk-virtual-scroll-viewport>
   </div>
   <div header-content class="d-flex align-items-center card-name">
+    @if (home) {
+      <mat-icon fontSet="al" [fontIcon]="homeIcon" class="sm home-icon" data-id="homeProjectIcon"
+                smTooltip="A private Home project"></mat-icon>
+    }
     <div class="title"
          [smTooltip]="project.name"
          smShowTooltipIfEllipsis
          [showAlwaysTooltip]="(project.name?.includes('/'))"
     >
-      <span class="project-name me-2">{{ project.basename }}</span>
+      <span class="project-name me-2" data-id="cardName">{{ project.basename }}</span>
     </div>
     @if (!hideMenu() && project.default_output_destination) {
       <mat-icon fontSet="al" fontIcon="al-ico-info-circle" class="sm info-icon" [smTooltip]="'Default output destination: ' + project.default_output_destination"></mat-icon>
     }
     @if (project.system_tags?.includes('default')) {
-      <div class="justify-content-end project-tag">Sample</div>
+      <div class="justify-content-end project-tag" data-id="sampleTag">Sample</div>
     }
     @if (!hideMenu()) {
       <sm-project-card-menu-extended
@@ -68,7 +74,7 @@
       <i class="al-icon al-ico-ghost sm-md"></i>
     }</div>
     @if (project?.stats) {
-      <div class="footer-title">
+      <div class="footer-title" data-id="computeTime">
         COMPUTE TIME: {{ computeTime }}
       </div>
     }

@@ -53,7 +53,7 @@ export const debugSampleReducer = createReducer(
   on(setViewerBeginningOfTime, (state, action) => ({...state, imageViewerBeginningOfTime: action.beginningOfTime})),
   on(setDebugImageIterations, (state, action) => ({...state, minMaxIterations: {min_iteration: action.min_iteration, max_iteration: action.max_iteration}})),
   on(setCurrentDebugImage, (state, action) => ({...state, currentImageViewerDebugImage: action.event})),
-  on(resetViewer, state => ({
+  on(resetViewer, (state): DebugSampleState => ({
     ...state,
     imageViewerEndOfTime: null,
     imageViewerBeginningOfTime: null,

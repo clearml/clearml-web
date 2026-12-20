@@ -1,9 +1,7 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit} from '@angular/core';
-
-import {Subscription} from 'rxjs';
+import {Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 
 import {NotifierAction} from '../models/notifier-action.model';
-import {NotifierConfig} from '../models/notifier-config.model';
 import {NotifierNotification} from '../models/notifier-notification.model';
 import {NotifierQueueService} from '../services/notifier-queue.service';
 import {NotifierService} from '../services/notifier.service';
@@ -23,7 +21,6 @@ import {NotifierNotificationComponent} from './notifier-notification.component';
  * strategy onPush, which means that we handle change detection manually in order to get the best performance. (#perfmatters)
  */
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush, // (#perfmatters)
   host: {
     class: 'notifier__container'
   },
@@ -33,32 +30,25 @@ import {NotifierNotificationComponent} from './notifier-notification.component';
     NotifierNotificationComponent
   ]
 })
-export class NotifierContainerComponent implements OnDestroy, OnInit {
+export class NotifierContainerComponent implements OnInit {
 
   /**
-   * List of currently somewhat active notifications
+   * List of currently somewhat active notifications (signal-backed so template
+   * updates trigger change detection without a manual ChangeDetectorRef).
    */
-  public notifications: NotifierNotification[];
-
-  /**
-   * Change detector
-   */
-  private readonly changeDetector: ChangeDetectorRef;
+  public readonly notifications = signal<NotifierNotification[]>([]);
 
   /**
    * Notifier queue service
    */
-  private readonly queueService: NotifierQueueService;
+  private readonly queueService = inject(NotifierQueueService);
 
   /**
    * Notifier configuration
    */
-  private readonly config: NotifierConfig;
+  private readonly config = inject(NotifierService).getConfig();
 
-  /**
-   * Queue service observable subscription (saved for cleanup)
-   */
-  private queueServiceSubscription: Subscription;
+  private readonly destroyRef = inject(DestroyRef);
 
   /**
    * Promise resolve function reference, temporarily used while the notification child component gets created
@@ -66,48 +56,16 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
   private tempPromiseResolver: (value: PromiseLike<undefined>) => void;
 
   /**
-   * Constructor
-   *
-   * @param changeDetector       Change detector, used for manually triggering change detection runs
-   * @param notifierQueueService Notifier queue service
-   * @param notifierService      Notifier service
-   */
-  public constructor(changeDetector: ChangeDetectorRef, notifierQueueService: NotifierQueueService, notifierService: NotifierService) {
-    this.changeDetector = changeDetector;
-    this.queueService = notifierQueueService;
-    this.config = notifierService.getConfig();
-    this.notifications = [];
-  }
-
-  /**
    * Component initialization lifecycle hook, connects this component to the action queue, and then handles incoming actions
    */
   public ngOnInit(): void {
-    this.queueServiceSubscription = this.queueService.actionStream.subscribe((action: NotifierAction) => {
-      this.handleAction(action).then(() => {
-        this.queueService.continue();
+    this.queueService.actionStream
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((action: NotifierAction) => {
+        this.handleAction(action).then(() => {
+          this.queueService.continue();
+        });
       });
-    });
-  }
-
-  /**
-   * Component destroyment lifecycle hook, cleans up the observable subsciption
-   */
-  public ngOnDestroy(): void {
-    if (this.queueServiceSubscription) {
-      this.queueServiceSubscription.unsubscribe();
-    }
-  }
-
-  /**
-   * Notification identifier, used as the ngFor trackby function
-   *
-   * @param   index        Index
-   * @param   notification Notifier notification
-   * @returns Notification ID as the unique identnfier
-   */
-  public identifyNotification(index: number, notification: NotifierNotification): string {
-    return notification.id;
   }
 
   /**
@@ -128,7 +86,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
    * @param notificationComponent Notification component reference
    */
   public onNotificationReady(notificationComponent: NotifierNotificationComponent): void {
-    const currentNotification: NotifierNotification = this.notifications[this.notifications.length - 1]; // Get the latest notification
+    const currentNotification: NotifierNotification = this.notifications()[this.notifications().length - 1]; // Get the latest notification
     currentNotification.component = notificationComponent; // Save the new omponent reference
     this.continueHandleShowAction(currentNotification); // Continue with handling the show action
   }
@@ -186,7 +144,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
   private continueHandleShowAction(notification: NotifierNotification): void {
 
     // First (which means only one) notification in the list?
-    const numberOfNotifications: number = this.notifications.length;
+    const numberOfNotifications: number = this.notifications().length;
     if (numberOfNotifications === 1) {
       notification.component.show().then(this.tempPromiseResolver); // Done
     } else {
@@ -195,8 +153,8 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
 
       // Stacking enabled? (stacking value below 2 means stacking is disabled)
       if (this.config.behaviour.stacking === false || this.config.behaviour.stacking < implicitStackingLimit) {
-        this.notifications[0].component.hide().then(() => {
-          this.removeNotificationFromList(this.notifications[0]);
+        this.notifications()[0].component.hide().then(() => {
+          this.removeNotificationFromList(this.notifications()[0]);
           notification.component.show().then(this.tempPromiseResolver); // Done
         });
       } else {
@@ -206,14 +164,14 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
         // Are there now too many notifications?
         if (numberOfNotifications > this.config.behaviour.stacking) {
 
-          const oldNotifications: NotifierNotification[] = this.notifications.slice(1, numberOfNotifications - 1);
+          const oldNotifications: NotifierNotification[] = this.notifications().slice(1, numberOfNotifications - 1);
 
           // Are animations enabled?
           if (this.config.animations.enabled) {
 
             // Is animation overlap enabled?
             if (this.config.animations.overlap !== false && this.config.animations.overlap > 0) {
-              stepPromises.push(this.notifications[0].component.hide());
+              stepPromises.push(this.notifications()[0].component.hide());
               setTimeout(() => {
                 stepPromises.push(this.shiftNotifications(oldNotifications, notification.component.getHeight(), true));
               }, this.config.animations.hide.speed - this.config.animations.overlap);
@@ -222,7 +180,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
               }, this.config.animations.hide.speed + this.config.animations.shift.speed - this.config.animations.overlap);
             } else {
               stepPromises.push(new Promise<undefined>((resolve: (value: PromiseLike<undefined>) => void) => {
-                this.notifications[0].component.hide().then(() => {
+                this.notifications()[0].component.hide().then(() => {
                   this.shiftNotifications(oldNotifications, notification.component.getHeight(), true).then(() => {
                     notification.component.show().then(resolve);
                   });
@@ -231,14 +189,14 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
             }
 
           } else {
-            stepPromises.push(this.notifications[0].component.hide());
+            stepPromises.push(this.notifications()[0].component.hide());
             stepPromises.push(this.shiftNotifications(oldNotifications, notification.component.getHeight(), true));
             stepPromises.push(notification.component.show());
           }
 
         } else {
 
-          const oldNotifications: NotifierNotification[] = this.notifications.slice(0, numberOfNotifications - 1);
+          const oldNotifications: NotifierNotification[] = this.notifications().slice(0, numberOfNotifications - 1);
 
           // Are animations enabled?
           if (this.config.animations.enabled) {
@@ -269,7 +227,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
             numberOfNotifications > this.config.behaviour.stacking :
             !this.config.behaviour.stacking
           ) {
-            this.removeNotificationFromList(this.notifications[0]);
+            this.removeNotificationFromList(this.notifications()[0]);
           }
           this.tempPromiseResolver(null);
         }); // Done
@@ -308,7 +266,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
         resolve(null);
         return;
       }
-      const oldNotifications: NotifierNotification[] = this.notifications.slice(0, notificationIndex);
+      const oldNotifications: NotifierNotification[] = this.notifications().slice(0, notificationIndex);
 
       // Do older notifications exist, and thus do we need to shift other notifications as a consequence?
       if (oldNotifications.length > 0) {
@@ -357,12 +315,12 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
   private handleHideOldestAction(action: NotifierAction): Promise<undefined> {
 
     // Are there any notifications? (prevent accidential errors)
-    if (this.notifications.length === 0) {
+    if (this.notifications().length === 0) {
       return new Promise<undefined>((resolve: (value: PromiseLike<undefined>) => void) => {
         resolve(null);
       }); // Done
     } else {
-      action.payload = this.notifications[0].id;
+      action.payload = this.notifications()[0].id;
       return this.handleHideAction(action);
     }
 
@@ -377,12 +335,12 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
   private handleHideNewestAction(action: NotifierAction): Promise<undefined> {
 
     // Are there any notifications? (prevent accidential errors)
-    if (this.notifications.length === 0) {
+    if (this.notifications().length === 0) {
       return new Promise<undefined>((resolve: (value: PromiseLike<undefined>) => void) => {
         resolve(null);
       }); // Done
     } else {
-      action.payload = this.notifications[this.notifications.length - 1].id;
+      action.payload = this.notifications()[this.notifications().length - 1].id;
       return this.handleHideAction(action);
     }
 
@@ -398,7 +356,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
     return new Promise<undefined>((resolve: (value: PromiseLike<undefined>) => void) => {
 
       // Are there any notifications? (prevent accidential errors)
-      const numberOfNotifications: number = this.notifications.length;
+      const numberOfNotifications: number = this.notifications().length;
       if (numberOfNotifications === 0) {
         resolve(null); // Done
         return;
@@ -411,7 +369,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
         for (let i: number = numberOfNotifications - 1; i >= 0; i--) {
           const animationOffset: number = this.config.position.vertical.position === 'top' ? numberOfNotifications - 1 : i;
           setTimeout(() => {
-            this.notifications[i].component.hide().then(() => {
+            this.notifications()[i].component.hide().then(() => {
 
               // Are we done here, was this the last notification to be hidden?
               if ((this.config.position.vertical.position === 'top' && i === 0) ||
@@ -428,7 +386,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
 
         const stepPromises: Promise<undefined>[] = [];
         for (let i: number = numberOfNotifications - 1; i >= 0; i--) {
-          stepPromises.push(this.notifications[i].component.hide());
+          stepPromises.push(this.notifications()[i].component.hide());
         }
         Promise.all(stepPromises).then(() => {
           this.removeAllNotificationsFromList();
@@ -471,8 +429,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
    * @param notification Notification to add to the list of notifications
    */
   private addNotificationToList(notification: NotifierNotification): void {
-    this.notifications.push(notification);
-    this.changeDetector.markForCheck(); // Run change detection because the notification list changed
+    this.notifications.update(list => [...list, notification]); // Signal write runs change detection
   }
 
   /**
@@ -481,17 +438,15 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
    * @param notification Notification to be removed from the list of notifications
    */
   private removeNotificationFromList(notification: NotifierNotification): void {
-    this.notifications =
-      this.notifications.filter((item: NotifierNotification) => item.component !== notification.component);
-    this.changeDetector.markForCheck(); // Run change detection because the notification list changed
+    this.notifications.update(list =>
+      list.filter((item: NotifierNotification) => item.component !== notification.component));
   }
 
   /**
    * Remove all notifications from the list (triggers change detection)
    */
   private removeAllNotificationsFromList(): void {
-    this.notifications = [];
-    this.changeDetector.markForCheck(); // Run change detection because the notification list changed
+    this.notifications.set([]);
   }
 
   /**
@@ -501,7 +456,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
    * @returns Notification, undefined if not found
    */
   private findNotificationById(notificationId: string): NotifierNotification | undefined {
-    return this.notifications.find((currentNotification: NotifierNotification) => currentNotification.id === notificationId);
+    return this.notifications().find((currentNotification: NotifierNotification) => currentNotification.id === notificationId);
   }
 
   /**
@@ -512,7 +467,7 @@ export class NotifierContainerComponent implements OnDestroy, OnInit {
    */
   private findNotificationIndexById(notificationId: string): number | undefined {
     const notificationIndex: number =
-      this.notifications.findIndex((currentNotification: NotifierNotification) => currentNotification.id === notificationId);
+      this.notifications().findIndex((currentNotification: NotifierNotification) => currentNotification.id === notificationId);
     return (notificationIndex !== -1 ? notificationIndex : undefined);
   }
 }

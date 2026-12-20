@@ -25,11 +25,41 @@
   }
 }
 
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  .status-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--color-running);
+  }
+
+  .status-text {
+    color: var(--color-running);
+  }
+
+  &.loading {
+    .status-dot {
+      background-color: var(--color-warning);
+    }
+
+    .status-text {
+      color: var(--color-warning);
+    }
+  }
+}
+
 .center-message {
-  position: absolute;
+  position: sticky;
   left: 50%;
   top: 50%;
   transform: translateX(-50%) translateY(-50%);
+  max-width: 358px;
+  text-align: center;
 }
 
 .enter {

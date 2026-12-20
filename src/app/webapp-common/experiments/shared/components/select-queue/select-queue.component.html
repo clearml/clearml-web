@@ -7,7 +7,7 @@
   <form class="d-flex gap-3 flex-column light-theme" (submit)="$event.preventDefault(); queueControl.valid && closeDialog(true)">
     @if (reference()) {
       <p>
-        <b [smTooltip]="reference().length > 80 ? reference() : undefined">{{ reference().length > 80 ? (reference() | slice:0:77) + '...' : reference() }}</b>
+        <b data-id="enqueueTaskReference" [smTooltip]="reference().length > 80 ? reference() : undefined">{{ reference().length > 80 ? (reference() | slice:0:77) + '...' : reference() }}</b>
         @if (data.retryMode) {
           <span> {{ data.taskIds.length > 1 ? 'have' : 'has' }} previously failed - Make sure you’ve corrected the problem before rerunning.</span>
           <div>Select queue for execution.</div>
@@ -18,7 +18,7 @@
     }
 
     @if (enqueueWarning()) {
-      <p class="mt-4 mb-4 text-danger enqueue-warning">
+      <p class="mt-4 mb-4 text-danger enqueue-warning" data-id="enqueueNoCodeWarning">
         <b>Note: Some tasks seems to not contain any executable code.
           <br>If enqueued to run, they might produce no results.</b>
       </p>
@@ -42,12 +42,14 @@
         ) {
           <mat-option
             class="item"
+            data-id="createNewQueueOption"
             [value]="{name: $any(queueControl.value)?.name ?? queueControl.value}"
           >"{{ displayFn(queueControl.value) }}"<span class="new">(Create New)</span></mat-option>
         }
         @for (option of filteredOptions(); track option.id) {
           <mat-option
             [value]="option"
+            data-id="queueOption"
             [smTooltip]="option.display_name ? option.display_name + ' (' + option.name + ')' : option.name"
             smShowTooltipIfEllipsis
           >
@@ -57,15 +59,55 @@
                 <b>{{ part[1] }}</b>
               }</span>
             }
+            @switch (queueBudgetStates()[option.id]) {
+              @case ('exceeded') {
+                <sm-budget-exceeded-badge class="ms-2" data-id="queueOptionBudgetExceededBadge"></sm-budget-exceeded-badge>
+              }
+              @case ('near') {
+                <sm-near-budget-badge class="ms-2" data-id="queueOptionNearBudgetBadge"></sm-near-budget-badge>
+              }
+            }
           </mat-option>
         }
       </mat-autocomplete>
       @if (queueControl.hasError('requiredAutocompleteSelection') || queueControl.hasError('required')) {
-        <mat-error>
+        <mat-error data-id="queueRequiredError">
           Please provide a value
         </mat-error>
       }
     </mat-form-field>
+
+    @if (selectedQueueBudget(); as budget) {
+      <div class="queue-budget" data-id="queueBudgetInfo" [class.near]="budget.state === 'near'" [class.exceeded]="budget.exceeded">
+        <div class="queue-budget-title">
+          <span>Time budget of policy <b data-id="queueBudgetPolicyName">{{ budget.policyName }}</b></span>
+          @if (budget.state === 'near') {
+            <sm-near-budget-badge></sm-near-budget-badge>
+          }
+        </div>
+        <div class="queue-budget-bar" role="progressbar" aria-label="Time budget used"
+             [attr.aria-valuenow]="budget.percent | number:'1.0-0'" aria-valuemin="0" aria-valuemax="100">
+          <div class="queue-budget-fill" [style.width.%]="budget.percent"></div>
+        </div>
+        <div class="queue-budget-usage">
+          <span data-id="queueBudgetUsage">{{ budget.usedHours | number:'1.0-1' }} of {{ budget.hours | number:'1.0-1' }} h used {{ budget.periodLabel }} ({{ budget.percent | number:'1.0-0' }}%)</span>
+          <span data-id="queueBudgetRemaining">{{ budget.remainingHours | number:'1.0-1' }} h left</span>
+        </div>
+        <div class="queue-budget-resets" data-id="queueBudgetResets">Resets {{ budget.periodEnd | date:'MMM d, HH:mm':'UTC' }} UTC</div>
+        @if (budget.state === 'near') {
+          <p class="queue-budget-note" data-id="queueBudgetNearNote">
+            If the budget runs out, the task waits in the queue, or is stopped and put back in it, until the budget resets or an admin raises it.
+          </p>
+        }
+      </div>
+    }
+
+    @if (selectedQueueBudgetExceeded() || selectedQueueBudget()?.exceeded) {
+      <p class="budget-exceeded-note" data-id="queueBudgetExceededNote">
+        <sm-budget-exceeded-badge></sm-budget-exceeded-badge>
+        <span>The resource policy of this queue used up its time budget. You can still enqueue: the task waits in the queue until the budget resets or an admin raises it.</span>
+      </p>
+    }
 
   </form>
   <div class="buttons">

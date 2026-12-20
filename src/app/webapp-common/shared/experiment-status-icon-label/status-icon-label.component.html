@@ -5,6 +5,7 @@
   @if (showLabel()) {
     <div
       class="ellipsis label"
+      data-id="statusLabel"
       [class.with-spinner]="showSpinner() && progress()"
     >{{experimentsStatusLabels()[status()] || status() | titlecase}}</div>
   }

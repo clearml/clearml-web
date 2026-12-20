@@ -109,8 +109,10 @@ export class ModelInfoScalarsComponent extends ExperimentOutputScalarsComponent 
     this.mainEffectRef2 = explicitEffect(
       [this.groupBy, this.scalars, this.xAxisType], ([groupBy, scalars]) => {
         if (groupBy && scalars &&
-          // prevent rendering chart with misfit x-axis type and data
-          (Object.values(scalars || {}).length === 0 || (this.xAxisType() !== 'iter' && Object.values(Object.values(scalars || {})[0] || {})?.[0]?.x?.[0] > 1600000000000) ||
+          // a groupBy change always has to re-convert, the x-axis fit check below must not defer it
+          (this.appliedGroupBy() !== groupBy ||
+            // prevent rendering chart with misfit x-axis type and data
+            Object.values(scalars || {}).length === 0 || (this.xAxisType() !== 'iter' && Object.values(Object.values(scalars || {})[0] || {})?.[0]?.x?.[0] > 1600000000000) ||
             (this.xAxisType() === 'iter' && Object.values(Object.values(scalars || {})[0] || {})?.[0]?.x?.[0] < 1600000000000))
         ) {
           this.dataHandler(scalars, this.listOfHidden(), groupBy, false);

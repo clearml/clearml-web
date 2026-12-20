@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, ChangeDetectorRef,
+  ChangeDetectorRef,
   Component,
   effect, ElementRef, inject,
   input,
@@ -15,7 +15,6 @@ import {distinctUntilChanged, map} from 'rxjs/operators';
     selector: 'sm-chips-list',
     templateUrl: './chips-list.component.html',
     styleUrls: ['./chips-list.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ChipsComponent,
         TooltipDirective

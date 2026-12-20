@@ -11,8 +11,8 @@
       <div class="param-line">
         <div class="param-key" [class.error]="form.controls.pipelineName.invalid && form.controls.pipelineName.touched">Pipeline name*</div>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <input matInput formControlName="pipelineName">
-          <mat-error>
+          <input matInput formControlName="pipelineName" data-id="pipelineNameInput">
+          <mat-error data-id="pipelineNameError">
             @if (form.controls.pipelineName.hasError('required')) {
               Pipeline name is required.
             }
@@ -28,9 +28,9 @@
       <div class="param-line">
         <div class="param-key" [class.error]="form.controls.pipelineVersion.invalid && form.controls.pipelineVersion.touched">Initial version</div>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <input matInput formControlName="pipelineVersion">
+          <input matInput formControlName="pipelineVersion" data-id="pipelineVersionInput">
           @if (form.controls.pipelineVersion.hasError('pattern')) {
-            <mat-error>Invalid version format</mat-error>
+            <mat-error data-id="pipelineVersionError">Invalid version format</mat-error>
           }
         </mat-form-field>
       </div>
@@ -40,6 +40,7 @@
           <sm-paginated-entity-selector
             class="project-selector no-bottom"
             formControlName="project"
+            data-id="projectSelector"
             required
             [data]="allProjects()"
             [isRequired]="true"
@@ -47,7 +48,7 @@
             (getEntities)="searchChanged({value: $event})"
             (loadMore)="loadMore()"
           ></sm-paginated-entity-selector>
-          <div class="error-message">
+          <div class="error-message" data-id="projectError">
             @if (form.controls.project.hasError('required') && form.controls.project.touched) {
               Project is required.
             }
@@ -57,7 +58,7 @@
           </div>
 
           @if (existingPipelineWarning()) {
-            <div class="warning-message">
+            <div class="warning-message" data-id="existingPipelineWarning">
               <mat-icon fontSet="al" fontIcon="al-ico-alert" class="sm"></mat-icon>
               <div>
                 <b>{{ form.controls.project.value }}</b> project already contains a <b>{{ form.controls.pipelineName.value }}</b> pipeline.
@@ -70,31 +71,34 @@
 
     }
 
-    @if (paramsArray.controls.length > 0) {
+    @if (paramsGroups.length > 0) {
       <div class="section-title">Parameters</div>
 
     <!-- Dynamic Params Loop -->
+    <!-- Bind each row to its own FormGroup, and track by that group: tracking by $index with
+         [formGroupName]="i" kept the inputs bound to discarded groups whenever the array was
+         rebuilt, so the form and what's on screen could disagree without any visible sign -->
     <div formArrayName="params">
-      @for (control of paramsArray.controls; track $index; let i = $index) {
-        <div class="param-line" [formGroupName]="i">
-          <div class="param-key ellipsis" smShowTooltipIfEllipsis [smTooltip]="control.value.name">
+      @for (control of paramsGroups; track control) {
+        <div class="param-line" [formGroup]="control">
+          <div class="param-key ellipsis" data-id="paramNameLabel" smShowTooltipIfEllipsis [smTooltip]="control.value.name">
             {{ control.value.name }}
           </div>
 
           @switch (control.value.type) {
             @case ('float') {
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <input type="text" matInput formControlName="value">
+                <input type="text" matInput formControlName="value" data-id="floatParamInput">
                 @if (control.get('value').hasError('pattern')) {
-                  <mat-error>Please provide a float</mat-error>
+                  <mat-error data-id="floatParamError">Please provide a float</mat-error>
                 }
               </mat-form-field>
             }
             @case ('int') {
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <input type="text" step="1" matInput formControlName="value">
+                <input type="text" step="1" matInput formControlName="value" data-id="intParamInput">
                 @if (control.get('value').hasError('pattern')) {
-                  <mat-error>Please provide an integer</mat-error>
+                  <mat-error data-id="intParamError">Please provide an integer</mat-error>
                 }
               </mat-form-field>
             }
@@ -126,6 +130,7 @@
 
         <i matSuffix
            class="al-icon sm-md search-icon me-2"
+           data-id="clearQueueButton"
            [class]="form.controls.queue.value ? 'al-ico-dialog-x pointer' : 'al-ico-search'"
            (click)="form.controls.queue.value && clearQueue()"
         ></i>

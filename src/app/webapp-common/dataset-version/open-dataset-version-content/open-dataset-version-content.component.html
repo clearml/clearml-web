@@ -6,11 +6,12 @@
     [action]="'leave'"
     (smHesitate)="menu.closed.emit();"
     >
-    <p class="command">{{command}}</p>
+    <p class="command" data-id="commandText">{{command}}</p>
     <div class="w-100 d-flex action">
       <i class="al-icon al-ico-success sm me-1" [class.visible]="copySuccess"></i>
       <div
         class="d-flex-center link copy-button pointer"
+        data-id="copyCommandButton"
         ngxClipboard
         [cbContent]="command"
         (cbOnSuccess)="$event.event.stopPropagation(); copied()"
@@ -48,14 +49,14 @@
       let-col
       let-i="rowIndex"
       let-line="rowData"
-      pTemplate="body">
+      smTemplate="body">
       <div>
         @switch (col.id) {
           @case ('name') {
-            <span class="ellipsis" [attr.fileType]="line.name?.match('\\.([^ .]+)$')?.[1] || 'none'" smShowTooltipIfEllipsis [smTooltip]="line.name">{{line.name}}</span>
+            <span class="ellipsis" data-id="fileNameCell" [attr.fileType]="line.name?.match('\\.([^ .]+)$')?.[1] || 'none'" smShowTooltipIfEllipsis [smTooltip]="line.name">{{line.name}}</span>
           }
           @default {
-            <div class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="line[col.id]">{{line[col.id]}}</div>
+            <div class="ellipsis" data-id="fileValueCell" smShowTooltipIfEllipsis [smTooltip]="line[col.id]">{{line[col.id]}}</div>
           }
         }
       </div>

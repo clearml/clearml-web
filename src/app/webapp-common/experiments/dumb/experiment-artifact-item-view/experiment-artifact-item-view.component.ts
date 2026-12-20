@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, Input} from '@angular/core';
+import {Component, Input} from '@angular/core';
 import {Artifact} from '~/business-logic/model/tasks/artifact';
 import {BaseClickableArtifactComponent} from '../base-clickable-artifact.component';
 import {fileSizeConfigStorage, FileSizePipe} from '@common/shared/pipes/filesize.pipe';
@@ -11,12 +11,14 @@ import {UpperCasePipe} from '@angular/common';
 import {MatIconButton} from '@angular/material/button';
 import {MatProgressSpinner} from '@angular/material/progress-spinner';
 import {MatIconModule} from '@angular/material/icon';
+import {clickLinkSafely, isSafeNavigationUrl, UNSAFE_URL_MESSAGE} from '@common/shared/utils/safe-url';
+import {addMessage} from '@common/core/actions/layout.actions';
+import {MESSAGES_SEVERITY} from '@common/constants';
 
 @Component({
   selector: 'sm-experiment-artifact-item-view',
   templateUrl: './experiment-artifact-item-view.component.html',
   styleUrls: ['./experiment-artifact-item-view.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SectionHeaderComponent,
     ScrollTextareaComponent,
@@ -46,13 +48,8 @@ export class ExperimentArtifactItemViewComponent extends BaseClickableArtifactCo
       this.timestamp = artifact.timestamp;
       this.inMemorySize = Number.isInteger(artifact?.content_size) && artifact.content_size < 500 * 1e6;
       this.isLocalFile = artifact.uri && this.adminService.isLocalFile(artifact.uri);
-      try {
-        if (artifact?.uri && !this.isLocalFile && new URL(this.artifact.uri)) {
-          this.isLinkable = true;
-        }
-      } catch {
-        this.isLinkable = false;
-      }
+      // A URI that doesn't parse, or uses a scheme such as javascript:, is shown as plain text.
+      this.isLinkable = !!artifact.uri && !this.isLocalFile && URL.canParse(artifact.uri) && isSafeNavigationUrl(artifact.uri);
     }
   }
 
@@ -62,10 +59,9 @@ export class ExperimentArtifactItemViewComponent extends BaseClickableArtifactCo
 
   linkClicked(event: Event) {
     this.signUrl(this.artifact.uri).subscribe(signed => {
-      const a = document.createElement('a');
-      a.href = signed;
-      a.target = '_blank';
-      a.click();
+      if (!clickLinkSafely(signed)) {
+        this.store.dispatch(addMessage(MESSAGES_SEVERITY.WARN, UNSAFE_URL_MESSAGE));
+      }
     });
     event.preventDefault();
   }

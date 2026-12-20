@@ -1,5 +1,5 @@
 <header class="header">
-  <mat-slide-toggle [formControl]="localRunsControl">Include Local Runs</mat-slide-toggle>
+  <mat-slide-toggle [formControl]="localRunsControl" data-id="includeLocalRunsToggle">Include Local Runs</mat-slide-toggle>
   <mat-divider [vertical]="true"></mat-divider>
 <!--  <mat-form-field appearance="outline" subscriptSizing="dynamic">-->
 <!--    <mat-select [formControl]="nominalControl">-->
@@ -12,6 +12,7 @@
 <!--  </mat-form-field>-->
 <!--  <mat-divider [vertical]="true"></mat-divider>-->
   <sm-period-selector
+    data-id="periodSelector"
     [formControl]="rangeControl"
     [timeFrameOptions]="timeFrameOptions">
   </sm-period-selector>
@@ -22,8 +23,8 @@
       <div class="title-icon">
         <mat-icon fontSet="al" fontIcon="al-ico-no-data-graph" class="xxl"></mat-icon>
       </div>
-      <div class="title">No information available for the selected period</div>
-      <div class="sub-title">Run additional workloads to see resource utilization</div>
+      <div class="title" data-id="workloadsEmptyStateTitle">No information available for the selected period</div>
+      <div class="sub-title" data-id="workloadsEmptyStateSubtitle">Run additional workloads to see resource utilization</div>
     </div>
   } @else {
     <div class="graphs">
@@ -37,7 +38,7 @@
             yLabel="hours" minUnit="day" [yTickFormatter]="formatter" class="graph__line" unit="hour"
           ></sm-line-chart>
           @if (this.nominal() === 'gpu' && usesDefaultWeight(data.value().queues)) {
-            <div class="graph__notice">* weight wasn't reported, using the default</div>
+            <div class="graph__notice" data-id="queueWeightNoticeMessage">* weight wasn't reported, using the default</div>
           }
           <sm-donut class="graph__donut" [data]="queueTotals()" [colors]="queueTotalsColors()" units="hour"></sm-donut>
         </div>
@@ -52,7 +53,7 @@
             yLabel="hours" minUnit="day" [yTickFormatter]="formatter" class="graph__line" unit="hour"
           ></sm-line-chart>
           @if (this.nominal() === 'gpu' && usesDefaultWeight(data.value().projects)) {
-            <div class="graph__notice">* weight wasn't reported, using the default</div>
+            <div class="graph__notice" data-id="projectWeightNoticeMessage">* weight wasn't reported, using the default</div>
           }
           <sm-donut class="graph__donut" [data]="projectsTotals()" [colors]="projectTotalsColors()" units="hour"></sm-donut>
         </div>
@@ -67,7 +68,7 @@
             yLabel="hours" minUnit="day" [yTickFormatter]="formatter" class="graph__line" unit="hour"
           ></sm-line-chart>
           @if (this.nominal() === 'gpu' && usesDefaultWeight(data.value().users)) {
-            <div class="graph__notice">* weight wasn't reported, using the default</div>
+            <div class="graph__notice" data-id="weightNoticeMessage">* weight wasn't reported, using the default</div>
           }
           <sm-donut class="graph__donut" [data]="usersTotals()" [colors]="usersTotalsColors()" units="hour"></sm-donut>
         </div>

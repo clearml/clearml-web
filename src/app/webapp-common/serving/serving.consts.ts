@@ -1,13 +1,20 @@
-import {ColHeaderFilterTypeEnum, ColHeaderTypeEnum, ISmCol} from '../shared/ui-components/data/table/table.consts';
+import {InjectionToken} from '@angular/core';
+import {ColHeaderFilterTypeEnum, ColHeaderTypeEnum, ISmCol, FilterMetadata, SortMeta} from '../shared/ui-components/data/table/table.consts';
 import {servingLoadingTableColFields, servingTableColFields} from '@common/serving/serving.actions';
 import {HeaderNavbarTabConfig} from '@common/layout/header-navbar-tabs/header-navbar-tabs-config.types';
 import {EndpointStats} from '~/business-logic/model/serving/endpointStats';
-import {FilterMetadata} from 'primeng/api';
-import {SortMeta} from 'primeng/api';
 import {escapeRegExp, get, parseInt} from 'lodash-es';
 import { ContainerInfo } from '~/business-logic/model/serving/containerInfo';
 
 export const servingTableCols: ISmCol[] = [
+  {
+    id: servingTableColFields.status,
+    headerType: ColHeaderTypeEnum.title,
+    sortable: false,
+    filterable: false,
+    header: 'STATUS',
+    style: {width: '130px'}
+  },
   {
     id: servingTableColFields.name,
     headerType: ColHeaderTypeEnum.sortFilter,
@@ -143,10 +150,25 @@ export const endpointsStatsParamInfo = {
   network_tx     : {title: 'Network Transmit', multiply: MiB}
 };
 
-export const modelServingRoutes = [
-  {header: 'ACTIVE', link: 'endpoints/active'},
-  {header: 'LOADING', subHeader: '', link: 'endpoints/loading'}
-] as HeaderNavbarTabConfig[];
+// featureName must equal link: the header-tabs `setFeature` keys the active tab off
+// `featureName ?? header`, while the active-tab index selector matches by `link`. Without a
+// featureName the click sets the header as active, the index resolves to -1, and MatTabGroup
+// clamps -1 to 0 — snapping back to the first (Model) tab. Keeping them equal keeps both paths
+// in sync so the selected tab sticks on the first click.
+export const inferenceServingTab: HeaderNavbarTabConfig = {
+  header: 'INFERENCE', link: 'endpoints/active', featureName: 'endpoints/active'
+};
+
+// Repo-agnostic serving tab configuration. webapp-common (and therefore open-webapp) defaults to
+// the Inference tab only — which also collapses the tab switcher (a single tab renders no tab bar,
+// see ServingComponent.setContextMenu). The enterprise `webapp` overrides this token with its full
+// tab set (Inference + Service); see ~/features/serving/serving-gateway.consts + app.routes.ts.
+// Keeping the default inference-only means open-webapp needs no changes and webapp-common stays
+// repo-agnostic — the enterprise Service tab and its route live entirely under ~/features/serving.
+export const SERVING_TABS = new InjectionToken<HeaderNavbarTabConfig[]>('ServingTabs', {
+  providedIn: 'root',
+  factory: () => [inferenceServingTab]
+});
 
 export function sortAndFilterEndpoints(endpoints: EndpointStats[] | ContainerInfo[], filters: Record<string, FilterMetadata>, sortFields: SortMeta[]): EndpointStats[] | ContainerInfo[] {
   if (endpoints === null) {
@@ -156,9 +178,9 @@ export function sortAndFilterEndpoints(endpoints: EndpointStats[] | ContainerInf
   Object.entries(filters).forEach(([key, filter]) => {
     tempEndpoints = tempEndpoints.filter(endpoint => {
       if (['model', 'input_type', 'preprocess_artifact'].includes(key)) { // Need a better rule for not range
-        return filter.value.includes(endpoint[key]);
+        return filter.value.includes((endpoint as Record<string, any>)[key]);
       } else {
-        return parseInt(endpoint[key]) >= (filter.value[0] || -Infinity) && parseInt(endpoint[key]) <= (filter.value[1] || Infinity);
+        return parseInt((endpoint as Record<string, any>)[key]) >= (filter.value[0] || -Infinity) && parseInt((endpoint as Record<string, any>)[key]) <= (filter.value[1] || Infinity);
       }
     });
   });
@@ -166,10 +188,10 @@ export function sortAndFilterEndpoints(endpoints: EndpointStats[] | ContainerInf
   return tempEndpoints.sort((a, b) => {
     let res = 0;
     sortFields.some(sortField => {
-      if (a[sortField.field] < b[sortField.field]) {
+      if ((a as Record<string, any>)[sortField.field] < (b as Record<string, any>)[sortField.field]) {
         res = -1 * sortField.order;
       }
-      if (a[sortField.field] > b[sortField.field]) {
+      if ((a as Record<string, any>)[sortField.field] > (b as Record<string, any>)[sortField.field]) {
         res = sortField.order;
       }
       return res;
@@ -178,7 +200,14 @@ export function sortAndFilterEndpoints(endpoints: EndpointStats[] | ContainerInf
   });
 }
 
-export const filterEndpoints = (endpoints, sq ) => {
+export const filterEndpoints = (endpoints: any[], sq: {query?: string; regExp?: boolean} ) => {
+  // Preserve the "not loaded yet" sentinel: a null/undefined input must stay null so the
+  // `selectCombinedSortedFilteredEndpoints` null-guard (and the container's `endpoints !== null`
+  // filter) keep the table in its loading state instead of flashing the empty-state while data
+  // is still being fetched (DAG-19833). `null?.filter()` would otherwise return undefined.
+  if (!endpoints) {
+    return null;
+  }
   let query = sq?.query.toLowerCase();
   try {
     if (!sq?.regExp) {

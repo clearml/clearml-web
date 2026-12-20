@@ -1,9 +1,9 @@
 import {
   Component,
+  computed,
   input,
   inject,
   forwardRef,
-  ChangeDetectionStrategy,
   linkedSignal
 } from '@angular/core';
 import {ControlValueAccessor, FormBuilder, NG_VALUE_ACCESSOR, ReactiveFormsModule, Validators} from '@angular/forms';
@@ -19,12 +19,12 @@ import {ReplaceViaMapPipe} from '@common/shared/pipes/replaceViaMap';
 import {MatError, MatFormField} from '@angular/material/form-field';
 import {MatOption, MatSelect} from '@angular/material/select';
 import {MatIconModule} from '@angular/material/icon';
+import {ConfigurationService} from '@common/shared/services/configuration.service';
 
 @Component({
   selector: 'sm-experiment-execution-source-code',
   templateUrl: './experiment-execution-source-code.component.html',
   styleUrls: ['./experiment-execution-source-code.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -48,6 +48,8 @@ import {MatIconModule} from '@angular/material/icon';
 })
 export class ExperimentExecutionSourceCodeComponent implements ControlValueAccessor {
   private formBuilder = inject(FormBuilder);
+  private config = inject(ConfigurationService);
+  protected brandName = computed(() => this.config.configuration().brandName);
 
   editable = input<boolean>();
   protected readonly sourceTypesEnum = sourceTypesEnum;

@@ -5,8 +5,8 @@
 }
 @if (hiddenLabels.length > 0) {
   <div
-    class="hidden-items" customClass="break-line scrollable"
-    [smTooltip]="hiddenLabels.join('\n')" matTooltipPosition="right">
+    class="hidden-items" customClass="break-line scrollable" data-id="hiddenLabelsCount"
+    [smTooltip]="hiddenLabels.join('\n')" [matTooltipPosition]="tooltipPosition()">
     +{{hiddenLabels.length}}
   </div>
 }

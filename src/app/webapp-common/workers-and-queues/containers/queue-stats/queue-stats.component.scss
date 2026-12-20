@@ -12,7 +12,7 @@
     background-color: var(--color-surface-container-lowest);
     border: 1px solid var(--color-outline-variant);
     width: 50%;
-    border-radius: 4px;
+    border-radius: 12px;
 
     &.right {
       margin-left: 20px;
@@ -29,12 +29,14 @@
       width: 100%;
       white-space: nowrap;
       margin-bottom: 12px;
+      min-height: 36px;
 
       .title {
         display: flex;
         align-items: center;
         margin-right: 16px;
-        font-size: 15px;
+        font-size: 14px;
+        font-weight: 500;
         text-transform: uppercase;
         white-space: nowrap;
         overflow: hidden;

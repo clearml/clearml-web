@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   contentChildren,
@@ -48,6 +47,7 @@ import {
 import {updateProject as dialogUpdateProject} from '@common/shared/project-dialog/project-dialog.actions';
 import {TooltipDirective} from '@common/shared/ui-components/indicators/tooltip/tooltip.directive';
 import {isReadOnly} from '@common/shared/utils/is-read-only';
+import {isHomeProject} from '@common/shared/utils/home-project';
 import {ProjectSettingsStore} from '~/features/dashboard-search/project-settings-dashboard-search-permissions.store';
 
 export interface ProjectSettingsDialogConfig {
@@ -58,7 +58,6 @@ export interface ProjectSettingsDialogConfig {
   selector: 'sm-project-settings',
   templateUrl: './project-settings-dialog.component.html',
   styleUrls: ['./project-settings-dialog.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ProjectSettingsStore],
   imports: [
     MatInputModule,
@@ -99,7 +98,7 @@ export class ProjectSettingsDialogComponent {
     smoothSigma: 2,
     smoothType: smoothTypeEnum.exponential,
     xAxisType: ScalarKeyEnum.Iter,
-    hiddenMetricsScalar: [],
+    hiddenMetricsScalar: [] as string[],
     showOriginals: true,
     projectLevel: false
   };
@@ -208,7 +207,7 @@ export class ProjectSettingsDialogComponent {
     }
   }
 
-  updateProject(projectForm) {
+  updateProject(projectForm: { parent: string; name: string; description?: string; system_tags?: string[]; default_output_destination?: string }) {
     this.generalChanged.set(true);
     this.project = this.convertFormToProject(projectForm);
   }
@@ -217,7 +216,9 @@ export class ProjectSettingsDialogComponent {
     return {
       name: `${projectForm.parent === 'Projects root' ? '' : projectForm.parent + '/'}${projectForm.name}`,
       ...(projectForm.description && {description: projectForm.description}),
-      ...(projectForm.system_tags && {system_tags: projectForm.system_tags}),
+      // the form never loads a project's system tags; a Home must not send them, or the server reads
+      // it as dropping its 'home' tag and refuses the whole save (DAG-20977)
+      ...(projectForm.system_tags && !isHomeProject(this.data.project) && {system_tags: projectForm.system_tags}),
       default_output_destination: projectForm.default_output_destination
     };
   }

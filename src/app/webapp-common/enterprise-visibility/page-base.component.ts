@@ -1,6 +1,7 @@
-import {Component, inject} from '@angular/core';
+import {Component, computed, inject} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {selectThemeMode} from '@common/core/reducers/view.reducer';
+import {ConfigurationService} from '@common/shared/services/configuration.service';
 
 @Component({
   selector: 'sm-page-base',
@@ -8,7 +9,10 @@ import {selectThemeMode} from '@common/core/reducers/view.reducer';
   })
 export abstract class PageBaseComponent {
   private readonly store= inject(Store);
+  private readonly config = inject(ConfigurationService);
   protected theme = this.store.selectSignal(selectThemeMode);
+  protected brandName = computed(() => this.config.configuration().brandName);
+  protected brandNameUpper = computed(() => this.brandName().toUpperCase());
 
   imageClicked(image: HTMLImageElement) {
     if (image.closest('.image').classList.contains('full-screen')) {

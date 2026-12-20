@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {selectCurrentUser} from '../../core/reducers/users-reducer';
 import versionConf from '../../../../version.json';
@@ -14,10 +14,14 @@ import {ServerInfoResponse} from '~/business-logic/model/server/serverInfoRespon
   providedIn: 'root'
 })
 export class ServerUpdatesService {
+  private httpClient = inject(HttpClient);
+  private store = inject(Store);
+  private serverService = inject(ApiServerService);
+
   private initialized = false;
   private currentUser: GetCurrentUserResponseUserObject;
 
-  constructor(private httpClient: HttpClient, private store: Store, private serverService: ApiServerService) {
+  constructor() {
     if (localStorage.getItem('currentVersion') !== versionConf.version) {
       this.resetUpdateState();
     }
@@ -36,7 +40,7 @@ export class ServerUpdatesService {
           client: window.navigator.userAgent,
           uid: this.currentUser?.id,
             // eslint-disable-next-line @typescript-eslint/naming-convention
-          server_uuid: infoRes['uid'] || '',
+          server_uuid: (infoRes as Record<string, any>)['uid'] || '',
           time: new Date().toISOString(),
           versions: {
             ['clearml-server']: `${infoRes.version}`

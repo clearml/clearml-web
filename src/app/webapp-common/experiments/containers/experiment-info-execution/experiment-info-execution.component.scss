@@ -28,6 +28,11 @@
     margin-bottom: 2px;
     --mat-list-list-item-one-line-container-height: 40px;
     --mat-list-list-item-label-text-size: 12px;
+    --mat-list-list-item-focus-state-layer-color: transparent;
+
+    &:focus-visible {
+      box-shadow: inset 0 0 0 1px var(--color-outline-variant), inset 0 0 0 2px var(--color-surface);
+    }
 
     &.selected {
       --mat-list-list-item-label-text-color: var(--color-on-surface);
@@ -133,5 +138,12 @@
   .requirements-selector {
     height: 20px;
     margin-bottom: 24px;
+  }
+
+  .destination-warning-icon {
+    color: var(--color-warning);
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
   }
 }

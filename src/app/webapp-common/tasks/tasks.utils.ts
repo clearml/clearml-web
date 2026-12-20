@@ -19,7 +19,7 @@ export type IMultiplot = Record<string, Record<number, Record<string, { // exper
   plots: ExtFrame[];
 }>>>;
 
-export const mergeTasks = (tableTask, task) => {
+export const mergeTasks = (tableTask: any, task: any) => {
   task.project = tableTask.project;
   task.user = tableTask.user;
   task.task = tableTask.task;
@@ -34,12 +34,12 @@ export const checkIfLegendToTitle = (chartItem: ExtFrame) => {
     (!chartItem.data?.[0].name || chartItem.data?.[0].name === title || !title) && allowedMergedTypes.includes(chartItem?.data?.[0]?.type);
 };
 
-export const _mergeVariants = (base: any[], variant) => base.slice().concat(variant);
+export const _mergeVariants = (base: any[], variant: any) => base.slice().concat(variant);
 
 export const _mergePlotsData = (base: any, toMerge: any) =>
   JSON.stringify({...base, data: _mergeVariants(base.data, toMerge.data)});
 
-export const getModelDesignKey = (modelDes): string => {
+export const getModelDesignKey = (modelDes: any): string => {
   const modelStr = typeof modelDes == 'string';
   if (!modelDes || modelStr) {
     return undefined;
@@ -52,7 +52,7 @@ export const getModelDesignKey = (modelDes): string => {
 
 export const getModelDesign = (modelDesc: Task['execution']['model_desc']): { key: string; value: any } => {
   const key = getModelDesignKey(modelDesc);
-  return {key, value: key ? modelDesc[key] : modelDesc};
+  return {key, value: key ? (modelDesc as Record<string, any>)[key] : modelDesc};
 };
 
 export const prepareGraph = (data: ExtData[], layout: Partial<ExtLayout>, config: Partial<Config>, graph: Partial<ExtMetricsPlotEvent>): ExtFrame =>
@@ -67,7 +67,7 @@ export const prepareGraph = (data: ExtData[], layout: Partial<ExtLayout>, config
     type: (graph.type ?? Array.isArray(data) ? data[0]?.type : data) as unknown as string,
     variant: graph.variant,
     variants: graph.variants,
-    worker: graph['worker'],
+    worker: (graph as Record<string, any>)['worker'],
     group: null,
     name: null,
     traces: null,
@@ -97,15 +97,15 @@ export const convertPlot = (graph: MetricsPlotEvent, experimentId?: string): { p
   return {plot: prepareGraph(json.data, json.layout, json.config, graph), hadError};
 };
 
-export const convertPlots = ({plots, id}: { plots: Record<string, MetricsPlotEvent[]>; id: string }): { graphs: Record<string, ExtFrame[]>; parsingError } => {
+export const convertPlots = ({plots, id}: { plots: Record<string, MetricsPlotEvent[]>; id: string }): { graphs: Record<string, ExtFrame[]>; parsingError: boolean } => {
   let parsingError: boolean;
   return {
-    graphs: Object.entries(plots).sort(([a], [b]) => a.localeCompare(b, undefined, {sensitivity: 'base'})).reduce((acc, [key, graphs]) => {
+    graphs: Object.entries(plots).sort(([a], [b]) => a.localeCompare(b, undefined, {sensitivity: 'base'})).reduce<Record<string, ExtFrame[]>>((acc, [key, graphs]) => {
       acc[key] = graphs?.map(graph => {
         const {plot, hadError} = convertPlot(graph, id);
         parsingError = parsingError || hadError;
         return plot;
-      });
+      }) as ExtFrame[];
       return acc;
     }, {}),
     parsingError
@@ -113,7 +113,7 @@ export const convertPlots = ({plots, id}: { plots: Record<string, MetricsPlotEve
 };
 
 export const convertSplitScalars = (scalars: GroupedList, experimentId: string): Record<string, ExtFrame[]> =>
-  Object.entries(scalars).reduce((acc, [key, graph]) => {
+  Object.entries(scalars).reduce<Record<string, ExtFrame[]>>((acc, [key, graph]) => {
 
     const tickformat = getAxisFormat(graph);
     acc[key] = Object.entries(graph).sort((a, b) => a[0] > b[0] ? 1 : -1)
@@ -133,7 +133,7 @@ export const convertSplitScalars = (scalars: GroupedList, experimentId: string):
   }, {});
 
 export const convertScalars = (scalars: GroupedList, experimentId: string): Record<string, ExtFrame[]> =>
-  Object.entries(scalars).reduce((acc, [key, graph]) => {
+  Object.entries(scalars).reduce<Record<string, ExtFrame[]>>((acc, [key, graph]) => {
 
     const chartData = Object.entries(graph).sort((a, b) => a[0] > b[0] ? 1 : -1)
       .map(([, data]: [string, Partial<PlotData>]) => ({
@@ -160,8 +160,8 @@ const getAxisFormat = (chartData: Record<string, PlotData>): '.1e' | undefined =
 
 function onlySdkFields(parsePlots: { data: any; layout: any; config?: any; metric: string }[]): Record<string, boolean> {
   const sdkFields = ['mode', 'name', 'text', 'type', 'x', 'y'];
-  const onlySdk = {};
-  parsePlots.forEach(plot => onlySdk[plot.metric] = plot.data.every(data => Object.keys(data).every(field => sdkFields.includes(field))));
+  const onlySdk: Record<string, boolean> = {};
+  parsePlots.forEach(plot => onlySdk[plot.metric] = plot.data.every((data: Record<string, unknown>) => Object.keys(data).every(field => sdkFields.includes(field))));
   return onlySdk;
 }
 
@@ -176,7 +176,7 @@ export const groupIterations = (plots: MetricsPlotEvent[]): Record<string, ExtMe
   const shouldMerge = shouldBeMerged(parsePlots);
   let previousPlotIsMergable = true;
   return sortedPlots
-    .reduce((groupedPlots, plot, i) => {
+    .reduce<Record<string, ExtMetricsPlotEvent[]>>((groupedPlots, plot, i) => {
       const metric = plot.metric;
       groupedPlots[metric] = cloneDeep(groupedPlots[metric]) || [];
       const index = groupedPlots[metric].findIndex((existingGraph) => plot.iter === existingGraph.iter);
@@ -209,13 +209,13 @@ export const sortByField = (arr: any[], field: string) =>
 export const sortByFieldSummaryFirst = (arr: any[], field: string) =>
   sortBy(arr, item => item[field].replace(':', '~').replace(/^Summary$/, '   ').toLowerCase());
 
-export const compareByFieldFunc = (field) =>
+export const compareByFieldFunc = (field: string) =>
   (a: KeyValue<string, any>, b: KeyValue<string, any>) =>
-    a[field].replace(':', '~').toLowerCase() >
-    b[field].replace(':', '~').toLowerCase() ? 1 : -1;
+    (a as Record<string, any>)[field].replace(':', '~').toLowerCase() >
+    (b as Record<string, any>)[field].replace(':', '~').toLowerCase() ? 1 : -1;
 
-export const mergeMultiMetrics = (metrics): Record<string, ExtFrame[]> => {
-  const graphsMap = {};
+export const mergeMultiMetrics = (metrics: any): Record<string, ExtFrame[]> => {
+  const graphsMap: Record<string, ExtFrame[]> = {};
   Object.keys(metrics ?? {}).forEach(metric => {
     Object.keys(metrics[metric]).forEach(variant => {
       const chartData = Object.entries(metrics[metric][variant])
@@ -234,19 +234,19 @@ export const mergeMultiMetrics = (metrics): Record<string, ExtFrame[]> => {
   return graphsMap;
 };
 
-export const mergeMultiMetricsGroupedVariant = (metrics): Record<string, ExtFrame[]> => {
-  const graphsMap = {};
+export const mergeMultiMetricsGroupedVariant = (metrics: any): Record<string, ExtFrame[]> => {
+  const graphsMap: Record<string, ExtFrame[]> = {};
   const onlyOneGraph = Object.keys(metrics).length === 1 && Object.keys(Object.values(metrics)[0]).length === 1;
   Object.keys(metrics).forEach(metric => {
 
     //Search for duplicates names across all metrics and variants
-    const duplicateNamesObject = Object.values(Object.assign({}, ...Object.values(metrics).map(a => Object.values(a)).flat())).reduce((acc, legendItem: ExtData) => {
+    const duplicateNamesObject = (Object.values(Object.assign({}, ...Object.values(metrics).map(a => Object.values(a)).flat())) as ExtData[]).reduce((acc: Record<string, boolean>, legendItem: ExtData) => {
       const experimentName = legendItem.name;
       acc[experimentName] = acc[experimentName] !== undefined;
       return acc;
     }, {} as Record<string, boolean>);
 
-    const chartData = [];
+    const chartData: ExtData[][] = [];
     Object.keys(metrics[metric]).forEach(variant => {
       chartData.push(Object.entries(metrics[metric][variant])
         .map(([taskId, data]: [string, ExtData]) => ({
@@ -258,13 +258,13 @@ export const mergeMultiMetricsGroupedVariant = (metrics): Record<string, ExtFram
         }))
       );
     });
-    graphsMap[metric] = [prepareGraph((chartData as ExtData[]).flat(), {type: 'multiScalar', title: {text: metric}}, {}, {metric, variant: Object.keys(metrics[metric])[0], variants: Object.keys(metrics[metric])})];
+    graphsMap[metric] = [prepareGraph(chartData.flat(), {type: 'multiScalar', title: {text: metric}}, {}, {metric, variant: Object.keys(metrics[metric])[0], variants: Object.keys(metrics[metric])})];
   });
   return graphsMap;
 };
 
 export const convertMultiPlots = (plots: Record<string, Record<string, Partial<ExtFrame>>>, tagsLists?: Record<string, string[]>): Record<string, ExtFrame[]> =>
-  Object.entries(plots).reduce((acc, graphGroup) => {
+  Object.entries(plots).reduce<Record<string, ExtFrame[]>>((acc, graphGroup) => {
     const key = graphGroup[0];
     const graphs = graphGroup[1];
     acc[key] = Object.values(graphs).map(
@@ -276,7 +276,7 @@ export const convertMultiPlots = (plots: Record<string, Record<string, Partial<E
     return acc;
   }, {});
 
-export const multiplotsAddChartToGroup = (charts, parsed, metric, experimentName, experiment, experimentId, variant, iteration, showIterationInName: boolean) => {
+export const multiplotsAddChartToGroup = (charts: any, parsed: any, metric: any, experimentName: any, experiment: any, experimentId: any, variant: any, iteration: any, showIterationInName: boolean) => {
   let fullName: string;
   const metricVariant = `${metric} - ${variant}`;
 
@@ -293,14 +293,14 @@ export const multiplotsAddChartToGroup = (charts, parsed, metric, experimentName
     charts[metricVariant][index].variant = variant;
   }
 
-  const isVariantsSplit = (new Set<string>(parsed.data.map(varPlot => varPlot.name))).size > 1;
+  const isVariantsSplit = (new Set<string>(parsed.data.map((varPlot: any) => varPlot.name))).size > 1;
 
   // Checks whether variants in subplots have different domains (place on plot)
   const hasSubplots = parsed.layout.xaxis && parsed.layout.xaxis2;
   const seen = new Set();
   const subplotsHaveSameDomain = hasSubplots && parsed.data
-    .filter(d => !!d.xaxis)
-    .some((d) => {
+    .filter((d: any) => !!d.xaxis)
+    .some((d: any) => {
       const key = `${getDomainFromSubPlot(parsed, d.xaxis ?? parsed.layout, 'x')}|${getDomainFromSubPlot(parsed, d.yaxis, 'y')}`;
       if (seen.has(key)) {
         return true;
@@ -310,7 +310,7 @@ export const multiplotsAddChartToGroup = (charts, parsed, metric, experimentName
     });
 
 
-  const allWithoutName = parsed.data.length > 1 && parsed.data.some(plot => !plot.name);
+  const allWithoutName = parsed.data.length > 1 && parsed.data.some((plot: any) => !plot.name);
   for (let i = 0; i < parsed.data.length; i++) {
     let isMultipleTasks = false;
     const variantPlot = parsed.data.slice()[i];
@@ -354,9 +354,9 @@ export const multiplotsAddChartToGroup = (charts, parsed, metric, experimentName
       charts[metricName][fullName].data = [variantPlot];
     } else {
       charts[metricName][fullName].data = _mergeVariants(charts[metricName][fullName].data.slice(), variantPlot);
-      charts[metricName][fullName].data?.forEach((dat, i) =>
+      charts[metricName][fullName].data?.forEach((dat: any, i: number) =>
         //we don't need to show all occurrences of same legend - show only first
-        dat.showlegend = charts[metricName][fullName].data.findIndex(p => p.task === dat.task) === i);
+        dat.showlegend = charts[metricName][fullName].data.findIndex((p: any) => p.task === dat.task) === i);
       isMultipleTasks = true;
     }
     charts[metricName][fullName].layout = Object.assign({}, {...charts[metricName][fullName].layout}) as Layout;
@@ -377,7 +377,7 @@ export const multiplotsAddChartToGroup = (charts, parsed, metric, experimentName
   return charts;
 };
 
-const getDomainFromSubPlot = (plot, id: string, type: 'x' | 'y') => {
+const getDomainFromSubPlot = (plot: any, id: string, type: 'x' | 'y') => {
   const key = id === type ? `${type}axis` : `${type}axis${id.replace(type, '')}`;
   return plot.layout[key]?.domain?.join(',');
 };
@@ -388,7 +388,7 @@ function shouldBeMergedObj(experimentsPlots: Record<string, { data: ExtData[], l
 }
 
 function shouldBeMerged(experimentsPlots: { data: ExtData[], layout: ExtLayout, config?: plotly.Config; metric: string }[]): Record<string, boolean> {
-  const shouldMerge = {};
+  const shouldMerge: Record<string, boolean> = {};
   experimentsPlots.forEach((plot) => shouldMerge[plot.metric] = plot.data.length > 0 && plot.data.every(data => allowedMergedTypes.includes(data.type)));
   experimentsPlots.forEach((plot) => {
     const cleanFirstPlotLayout = {...experimentsPlots[0].layout, title: '', xaxis: {...experimentsPlots[0].layout.xaxis, title: ''}, yaxis: {...experimentsPlots[0].layout.yaxis, title: ''}};
@@ -398,8 +398,8 @@ function shouldBeMerged(experimentsPlots: { data: ExtData[], layout: ExtLayout, 
   return shouldMerge;
 }
 
-export const seperateMultiplotsVariants = (mixedPlot: IMultiplot, isMultipleVarients, duplicateNamesObject: Record<string, boolean>): { charts: IMultiplot; parsingError: boolean } => {
-    let charts = {};
+export const seperateMultiplotsVariants = (mixedPlot: IMultiplot, isMultipleVarients: any, duplicateNamesObject: Record<string, boolean>): { charts: IMultiplot; parsingError: boolean } => {
+    let charts: Record<string, any> = {};
     let parsingError: boolean;
     const values = Object.values(mixedPlot);
     if (!values || values.length === 0) {
@@ -472,9 +472,9 @@ function removeRedundantExperiments(multiPlots: ReportsApiMultiplotsResponse, ex
     return multiPlots;
   }
   // When we remove experiment form the list, don't call BE, just remove it from plots data
-  return Object.entries(multiPlots).reduce((acc, [metric, variant]) => {
-    acc[metric] = Object.entries(variant).reduce((acc1, [variantName, exps]) => {
-      acc1[variantName] = Object.entries(exps).reduce((acc2, [expId, plot]) => {
+  return Object.entries(multiPlots).reduce<Record<string, any>>((acc, [metric, variant]) => {
+    acc[metric] = Object.entries(variant).reduce<Record<string, any>>((acc1, [variantName, exps]) => {
+      acc1[variantName] = Object.entries(exps).reduce<Record<string, any>>((acc2, [expId, plot]) => {
         if (experimentsIds.includes(expId)) {
           acc2[expId] = plot;
         }
@@ -495,7 +495,7 @@ export const prepareMultiPlots = (multiPlots: ReportsApiMultiplotsResponse, glob
   const experimentsIds = globalLegend.map(g => g.id);
   const newMultiPlots = removeRedundantExperiments(multiPlots, experimentsIds);
 
-  const idToName = {};
+  const idToName: Record<string, string> = {};
   const duplicateNamesObject = globalLegend.reduce((acc, legendItem) => {
     const experimentName = legendItem.name;
     acc[experimentName] = acc[experimentName] !== undefined;
@@ -517,16 +517,16 @@ export const prepareMultiPlots = (multiPlots: ReportsApiMultiplotsResponse, glob
   return {merged, parsingError: hadParsingError};
 };
 
-function addMissingExperimentsToPlots(charts, idToName) {
+function addMissingExperimentsToPlots(charts: any, idToName: any) {
   Object.values(charts as any).forEach(variant => Object.values(variant).forEach(plot => {
     const multiVariant = Object.keys(variant).length > 1;
     if (!plot.layout?.images && plot.data?.[0]?.type !== 'table') {
       // (WIP) We should deal with overriding user legend false before
-      plot.data.filter(data => data.showlegend === false).forEach(data => {
+      plot.data.filter((data: any) => data.showlegend === false).forEach((data: any) => {
         data.visible = true;
         // data.showlegend = true;
       });
-      const existsTasksIds = (plot.data).map(data => data.task);
+      const existsTasksIds = (plot.data).map((data: any) => data.task);
       Object.keys(idToName).forEach(taskId => {
         if (!existsTasksIds.includes(taskId)) {
           // For plots that only one experiment involve, we need to remove the title (We deal with multiple experiments before)
@@ -599,7 +599,7 @@ export function createMultiSingleValuesMultiChart(singleValues: EventsGetTaskSin
     });
   });
 
-  return Object.entries(groupedData).map(([variant, tasks], i) => prepareGraph(tasks.map(task => ({
+  return Object.entries(groupedData).map(([variant, tasks], i) => prepareGraph(tasks.map((task: any) => ({
     ...task,
     type: 'bar',
     task: task.task,
@@ -613,24 +613,24 @@ export function createMultiSingleValuesChart(singleValues: EventsGetTaskSingleVa
   const yValues = singleValues?.map(singleValue => singleValue.values.map(trace => (trace.value))).flat(1) ?? [0];
   const maxY = maxInArray(yValues);
   const tickformat = maxY >= 1e9 || (maxY < 1e-5 && maxY > 0) ? '.1e' : undefined;
-  const chartLayout = {title: {text: 'Summary'}, barmode: 'group' as ExtLayout['barmode'], bargap: 0.08, bargroupgap: 0, xaxis: {title: {text: 'Series'}}, yaxis: {tickformat}};
+  const chartLayout = {title: {text: 'Summary'}, type: 'singleValues', barmode: 'group' as ExtLayout['barmode'], bargap: 0.08, bargroupgap: 0, xaxis: {title: {text: 'Series'}}, yaxis: {tickformat}};
   const chartData = singleValues.map(task => ({
     type: 'bar',
     task: task.task,
     name: task.task_name,
-    visible: visibles[task.task],
+    visible: (visibles as Record<string, any>)[task.task],
     x: task.values.map(v => v.variant),
     y: task.values.map(v => v.value)
   }) as ExtData);
   return prepareGraph(chartData, chartLayout, {}, {type: 'singleValue', metric: 'Summary'});
 }
 
-export const _testWhite = (x) => {
+export const _testWhite = (x: any) => {
   const white = new RegExp(/^[\s\-_]$/);
   return white.test(x.charAt(0));
 };
 
-export const stripHtml = (s) => s.replace(/<[^>]*>?/gm, '');
+export const stripHtml = (s: any) => s.replace(/<[^>]*>?/gm, '');
 
 export const timeInWords = (milliseconds: number, granularityLevel = 3) => {
   let remaining = Math.floor(milliseconds / 1000);

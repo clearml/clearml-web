@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {Component, input} from '@angular/core';
 
 @Component({
   selector: 'sm-divider',
@@ -6,7 +6,6 @@ import {ChangeDetectionStrategy, Component, input} from '@angular/core';
     <span class="">{{ label() }}</span>
   `,
   styleUrls: ['./divider.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [],
   host: {
     '[style.--width.px]': 'width()',

@@ -1,3 +1,4 @@
+import {FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {ActionCreator, createFeatureSelector, createReducer, createSelector, on, ReducerTypes} from '@ngrx/store';
 import {Project} from '~/business-logic/model/projects/project';
 import {User} from '~/business-logic/model/users/user';
@@ -17,6 +18,7 @@ import {
   searchStart,
   setEndpointsResults, setErrors,
   setExperimentsResults,
+  setGatewayEndpointsResults,
   setLoadingEndpointsResults,
   setModelsResults,
   setOpenDatasetsResults,
@@ -30,7 +32,6 @@ import {SearchState} from '../common-search/common-search.reducer';
 import {ActiveSearchLink, activeSearchLink} from '~/features/dashboard-search/dashboard-search.consts';
 import {IReport} from '@common/reports/reports.consts';
 import {setFilterByUser} from '@common/core/actions/users.actions';
-import {FilterMetadata} from 'primeng/api';
 import {TableFilter} from '@common/shared/utils/tableParamEncode';
 import {selectRouterQueryParams} from '@common/core/reducers/router-reducer';
 import {EndpointStats} from '~/business-logic/model/serving/endpointStats';
@@ -48,6 +49,7 @@ export interface DashboardSearchState {
   reports: IReport[];
   endpoints: EndpointStats[];
   loadingInstances: ContainerInfo[];
+  gatewayEndpoints: EndpointStats[];
   openDatasets: Project[];
   users: User[];
   term: SearchState['searchQuery'];
@@ -60,6 +62,7 @@ export interface DashboardSearchState {
   scrollIds: Record<ActiveSearchLink, string>;
   pages: Record<ActiveSearchLink, number>;
   errors: Record<ActiveSearchLink, string>;
+  searching: boolean;
 }
 
 
@@ -77,13 +80,15 @@ export const searchInitialState: DashboardSearchState = {
   reports: null,
   endpoints: null,
   loadingInstances: null,
+  gatewayEndpoints: null,
   resultsCount: null,
   scrollIds: null,
   active: false,
   isAdvanced: false,
   loadMoreActive: false,
   pages: null,
-  errors: null
+  errors: null,
+  searching: false
 };
 
 export const dashboardSearchReducers = [
@@ -97,16 +102,21 @@ export const dashboardSearchReducers = [
     term: searchInitialState.term,
     forceSearch: false,
     scrollIds: null,
-    resultsCount: null
+    resultsCount: null,
+    searching: false
   })),
   on(searchSetTerm, (state, action): DashboardSearchState => ({
     ...state,
     term: action,
     forceSearch: action.force,
-    scrollIds: null
+    scrollIds: null,
+    endpoints: null,
+    gatewayEndpoints: null,
+    loadingInstances: null
   })),
   on(searchSetTableFilters, (state, action): DashboardSearchState => ({
     ...state,
+    searching: true,
     tabsColumnFilters: {
       ...state.tabsColumnFilters,
       [action.activeLink]: {
@@ -156,6 +166,10 @@ export const dashboardSearchReducers = [
     ...state,
     loadingInstances: action.instances,
   })),
+  on(setGatewayEndpointsResults, (state, action): DashboardSearchState => ({
+    ...state,
+    gatewayEndpoints: action.endpoints,
+  })),
   on(setSearchProjectsTags, (state, action): DashboardSearchState => ({
     ...state,
     projectsTags: action.tags,
@@ -178,12 +192,17 @@ export const dashboardSearchReducers = [
     projects: searchInitialState.projects,
     openDatasets: searchInitialState.openDatasets,
     reports: searchInitialState.reports,
+    searching: true
   })),
   on(searchClear, (state): DashboardSearchState => ({...state, ...searchInitialState})),
   on(clearSearchFilters, (state): DashboardSearchState => ({
     ...state,
-    tabsColumnFilters: searchInitialState.tabsColumnFilters
+    tabsColumnFilters: searchInitialState.tabsColumnFilters,
+    searching: true
   })),
+  on(setProjectsResults, setPipelinesResults, setOpenDatasetsResults, setExperimentsResults, setModelsResults, setReportsResults,
+    setEndpointsResults, setLoadingEndpointsResults, setGatewayEndpointsResults,
+    (state): DashboardSearchState => ({...state, searching: false})),
 ] as ReducerTypes<DashboardSearchState, ActionCreator[]>[];
 
 export const dashboardSearchReducer = createReducer(
@@ -198,6 +217,7 @@ export const selectModelsResults = createSelector(selectSearch, (state: Dashboar
 export const selectReportsResults = createSelector(selectSearch, (state: DashboardSearchState): IReport[] => state.reports);
 export const selectEndpointsResults = createSelector(selectSearch, (state: DashboardSearchState): EndpointStats[] => state.endpoints);
 export const selectLoadingEndpointsResults = createSelector(selectSearch, (state: DashboardSearchState): ContainerInfo[] => state.loadingInstances);
+export const selectGatewayEndpointsResults = createSelector(selectSearch, (state: DashboardSearchState): EndpointStats[] => state.gatewayEndpoints);
 export const selectPipelinesResults = createSelector(selectSearch, (state: DashboardSearchState): Project[] => state.pipelines);
 export const selectDatasetsResults = createSelector(selectSearch, (state: DashboardSearchState): Project[] => state.openDatasets);
 export const selectActiveSearch = createSelector(selectSearch, (state: DashboardSearchState): boolean => state?.active);
@@ -213,6 +233,9 @@ export const selectFilteredEndpointsResults =
 export const selectFilteredLoadingEndpointsResults =
   createSelector(selectLoadingEndpointsResults, selectSearchTerm, (loadingEndpoints, searchTerm): EndpointStats[] =>
     filterEndpoints(loadingEndpoints, searchTerm)?.slice(0, SEARCH_PAGE_SIZE) ?? null);
+export const selectFilteredGatewayEndpointsResults =
+  createSelector(selectGatewayEndpointsResults, selectSearchTerm, (gatewayEndpoints, searchTerm): EndpointStats[] =>
+    filterEndpoints(gatewayEndpoints, searchTerm)?.slice(0, SEARCH_PAGE_SIZE) ?? null);
 export const selectResultsCount = createSelector(selectSearch, (state: DashboardSearchState) => state.resultsCount);
 export const selectSearchScrollIds = createSelector(selectSearch, (state: DashboardSearchState) => state.scrollIds);
 export const selectSearchPages = createSelector(selectSearch, (state: DashboardSearchState) => state.pages);
@@ -220,10 +243,10 @@ export const selectSearchProjectsTags = createSelector(selectSearch, (state: Das
 export const selectSearchTags = createSelector(selectCompanyTags, selectSearchProjectsTags, selectRouterQueryParams, (companyTags, projectsTags, params) => params?.tab === 'projects' ? projectsTags : companyTags);
 export const selectResultErrors = createSelector(selectSearch, (state: DashboardSearchState) => state.errors ?
   Object.entries(Object.groupBy(Object.keys(state.errors), entity => {
-    const error = state.errors[entity];
+    const error = state.errors[entity as ActiveSearchLink];
     const matches = Array.from(error.matchAll(/field=(.*),|field=(.*)$/gm));
     if (matches?.length > 0) {
-      const fields = Array.from(new Set(matches.map(match => match[1] || match[2])));
+      const fields = Array.from(new Set(matches.map((match: RegExpMatchArray) => match[1] || match[2])));
       return `Invalid Fields ${fields.join(', ')}`;
     } else {
       return error;
@@ -233,3 +256,4 @@ export const selectResultErrors = createSelector(selectSearch, (state: Dashboard
   }, '') :
   null
 );
+export const selectSearching = createSelector(selectSearch, (state: DashboardSearchState) => state.searching);

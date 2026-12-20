@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {concatLatestFrom} from '@ngrx/operators';
 import {Store} from '@ngrx/store';
@@ -21,15 +21,13 @@ import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 
 @Injectable()
 export class ExperimentsCompareParamsEffects {
+  private actions$ = inject(Actions);
+  private store = inject(Store);
+  private tasksApi = inject(ApiTasksService);
+  private modelsApi = inject(ApiModelsService);
+  private experimentParamsReverter = inject(ExperimentParamsReverterService);
+  private modelDetailsReverter = inject(ModelDetailsReverterService);
 
-  constructor(private actions$: Actions,
-              private store: Store,
-              private tasksApi: ApiTasksService,
-              private modelsApi: ApiModelsService,
-              private experimentParamsReverter: ExperimentParamsReverterService,
-              private modelDetailsReverter: ModelDetailsReverterService,
-  ) {
-  }
 
   activeLoader$ = createEffect(() => this.actions$.pipe(
     ofType(paramsActions.experimentListUpdated, REFETCH_EXPERIMENT_REQUESTED),
@@ -90,11 +88,11 @@ export class ExperimentsCompareParamsEffects {
       )),
   ));
 
-  fetchEntity$(ids, entity) {
+  fetchEntity$(ids: string[], entity: EntityTypeEnum) {
     return entity === EntityTypeEnum.model ? this.fetchModelParams$(ids) : this.fetchExperimentParams$(ids);
   }
 
-  fetchExperimentParams$(ids): Observable<IExperimentDetail[]> {
+  fetchExperimentParams$(ids: string[]): Observable<IExperimentDetail[]> {
     return ids.length > 0 ?
       this.tasksApi.tasksGetAllEx({
         id: ids,
@@ -105,20 +103,14 @@ export class ExperimentsCompareParamsEffects {
       : of([]);
   }
 
-  fetchModelParams$(ids): Observable<{id?: string}[]> {
+  fetchModelParams$(ids: string[]): Observable<{id?: string}[]> {
     return ids.length > 0 ?
       this.modelsApi.modelsGetAllEx({
         id: ids,
 
         only_fields: ['company', 'id', 'labels', 'name', 'ready', 'tags', 'system_tags', 'user.name', 'parent', 'project.name', 'design', 'last_iteration', 'last_update']
       })
-        .pipe(map(res => {
-          try {
-            return this.modelDetailsReverter.revertModelsDesign(ids, res.models, false);
-          } catch {
-            return this.modelDetailsReverter.revertModelsDesign(ids, res.models, true);
-          }
-        }))
+        .pipe(map(res => this.modelDetailsReverter.revertModelsDesign(ids, res.models)))
       : of([]);
   }
 }

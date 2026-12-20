@@ -1,9 +1,9 @@
 <div class="header" [class.minimized]="minimized">
   <sm-router-tab-nav-bar
     [splitSize]="splitSize$ | ngrxPush"
-    [links]="links"
+    [links]="links()"
   ></sm-router-tab-nav-bar>
-  <button mat-icon-button class="close-button" (click)="closePanel()">
+  <button mat-icon-button class="close-button" (click)="closePanel()" data-id="closeServingInfoButton">
     <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
   </button>
 </div>

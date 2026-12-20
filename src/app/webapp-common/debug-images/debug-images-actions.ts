@@ -6,7 +6,10 @@ import {EventsDebugImagesResponse} from '~/business-logic/model/events/eventsDeb
 export const DEBUG_IMAGES_PREFIX = '[DEBUG IMAGES] ';
 
 
-export const resetDebugImages = createAction(DEBUG_IMAGES_PREFIX + 'reset debug images');
+export const resetDebugImages = createAction(
+  DEBUG_IMAGES_PREFIX + 'reset debug images',
+  props<{ fullReset?: boolean }>()
+);
 
 export const setDebugImages = createAction(
   DEBUG_IMAGES_PREFIX + 'set debug images',

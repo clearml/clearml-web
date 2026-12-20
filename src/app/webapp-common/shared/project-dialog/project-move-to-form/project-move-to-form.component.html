@@ -1,19 +1,20 @@
 <div class="dynamic-subtitle">
   <div>Move</div>
-  <div><span class="p-name">{{ projectName | shortProjectName }}</span> from
-    <span class="p-name">{{ projectName | projectLocation }}</span></div>
+  <div><span class="p-name" data-id="moveFromProjectName">{{ projectName | shortProjectName }}</span> from
+    <span class="p-name" data-id="moveFromProjectLocation">{{ projectName | projectLocation }}</span></div>
   <div>To</div>
   <div>
     @if (project.parent) {
-      <span class="p-name">{{ project.parent }}</span>
+      <span class="p-name" data-id="moveToProjectName">{{ project.parent }}</span>
     } @else {
-      <span class="p-holder">Project…</span>
+      <span class="p-holder" data-id="moveToProjectName">Project…</span>
     } </div>
 </div>
 <form #moveToForm="ngForm" (submit)="send()">
   <sm-paginated-entity-selector
     #projectInput="ngModel"
     name="projectName"
+    data-id="moveProjectDestinationSelector"
     [(ngModel)]="project.parent"
     [data]="allProjects()"
     label="Destination"
@@ -32,19 +33,19 @@
     @if (projectInput.touched && projectInput?.errors; as errors) {
       <div class="extra-errors">
         @if (errors?.required) {
-          <mat-error>Please provide a Project</mat-error>
+          <mat-error data-id="moveProjectRequiredError">Please provide a Project</mat-error>
         }
         @if (errors?.uniqueName && !projectInput?.errors?.required) {
-          <mat-error>Can't move a project to its current location</mat-error>
+          <mat-error data-id="moveProjectUniqueNameError">Can't move a project to its current location</mat-error>
         }
         @if (errors?.invalidPrefix) {
-          <mat-error>Can't move a project to its nested projects</mat-error>
+          <mat-error data-id="moveProjectInvalidPrefixError">Can't move a project to its nested projects</mat-error>
         }
         @if (errors?.uniquePath) {
-          <mat-error>{{ projectInput.value }} already contains a project named {{ projectName | shortProjectName }}</mat-error>
+          <mat-error data-id="moveProjectUniquePathError">{{ projectInput.value }} already contains a project named {{ projectName | shortProjectName }}</mat-error>
         }
         @if (errors?.emptyName && !errors?.minlength) {
-          <mat-error>Project name can't contain only spaces.</mat-error>
+          <mat-error data-id="moveProjectEmptyNameError">Project name can't contain only spaces.</mat-error>
         }
       </div>
     }

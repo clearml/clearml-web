@@ -2,6 +2,7 @@
   <mat-form-field appearance="outline" class="m-0 no-bottom w-100" [class.no-bottom-border-radius]="selectedProjects().length">
     <mat-label>{{ label() }} @if (hint()) {<mat-icon fontSet="al" fontIcon="al-ico-info-circle" class="xs" [smTooltip]="hint()"></mat-icon>}</mat-label>
     <input #inputRef matInput type="text"
+           data-id="paginatedProjectSelectorInput"
            [matAutocomplete]="auto"
            [placeholder]="placeHolder()"
            [ngModel]="data()"
@@ -10,7 +11,7 @@
            (focusout)="onTouched && onTouched()"
     >
     @if (data()) {
-      <button class="sm" mat-icon-button matSuffix (click)="$event.preventDefault(); $event.stopPropagation(); clearInput(); inputRef.focus()">
+      <button class="sm" mat-icon-button matSuffix data-id="paginatedProjectSelectorClearButton" (click)="$event.preventDefault(); $event.stopPropagation(); clearInput(); inputRef.focus()">
         <mat-icon fontSet="al" fontIcon="al-ico-dialog-x"></mat-icon>
       </button>
     } @else {
@@ -22,7 +23,7 @@
                       (opened)="(!projects()?.length || data()) && getEntities.emit(data())"
                       autoActiveFirstOption>
       @for (project of orderedOptions(); track project.id) {
-        <mat-option [value]="project" (onSelectionChange)="autocompleteEnterHandler($event, project)" >
+        <mat-option [value]="project" data-id="paginatedProjectSelectorOption" (onSelectionChange)="autocompleteEnterHandler($event, project)" >
           <sm-project-option-row
             smClickStopPropagation
             [project]="project"
@@ -49,6 +50,7 @@
     <div class="selected-items">
       @for (project of selectedProjects(); track project.id) {
         <sm-project-selected-row
+          data-id="paginatedProjectSelectedItem"
           [project]="project"
           (toggleSelection)="toggleSelection(project)"
         ></sm-project-selected-row>

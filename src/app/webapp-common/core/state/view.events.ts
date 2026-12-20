@@ -23,6 +23,7 @@ export const viewEvents =  eventGroup({
         actions: Action[];
         name: string;
       }[],
+      autoHide?: number | false;
     }>(),
     setBackdrop: type<{ active: boolean }>(),
     activateLoader: type<{ endpoint: string}>(),

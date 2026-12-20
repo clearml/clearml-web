@@ -1,5 +1,6 @@
 <sm-search-results-table
   [loading]="loadMoreActive()"
+  [searching]="searching()"
   [pages]="pages()"
   [advanced]="isAdvancedSearch()"
   [userId]="currentUser().id"
@@ -19,6 +20,7 @@
   (openDatasetSelected)="openDatasetCardClicked($event)"
   (loadMoreClicked)="loadMore($event)"
   (closeDialog)="closeDialog()"
+  (clearFilters)="clearFiltersAndSearch()"
   [projectsList]="projectsResults$ | ngrxPush"
   [tasksList]="experimentsResults$ | ngrxPush"
   [modelsList]="modelsResults$ | ngrxPush"

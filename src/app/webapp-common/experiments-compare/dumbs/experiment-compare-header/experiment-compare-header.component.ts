@@ -1,12 +1,14 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, inject, Input, OnDestroy, OnInit} from '@angular/core';
+import {FilterMetadata, SortMeta} from '@common/shared/ui-components/data/table/table.consts';
+import {ChangeDetectorRef, Component, computed, inject, Input, OnDestroy, OnInit} from '@angular/core';
 import {MatFormField, MatOption, MatSelect, MatSelectChange, MatSelectTrigger} from '@angular/material/select';
 import {Store} from '@ngrx/store';
-import {selectHideIdenticalFields, selectShowGlobalLegend, selectShowRowExtremes} from '../../reducers';
+import {selectHideIdenticalFields, selectShowGlobalLegend, selectShowMetricValuesChart, selectShowRowExtremes} from '../../reducers';
 import {Observable, Subscription} from 'rxjs';
 import {
   setExportTable,
   setHideIdenticalFields,
   setShowGlobalLegend,
+  setShowMetricValuesChart,
   setShowRowExtremes,
 } from '../../actions/compare-header.actions';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -31,13 +33,11 @@ import {MatIconModule} from '@angular/material/icon';
 import {refreshIfNeeded} from '@common/experiments-compare/actions/compare-header.actions';
 import {RefreshService} from '@common/core/services/refresh.service';
 import {injectParams} from 'ngxtension/inject-params';
-import {FilterMetadata, SortMeta} from 'primeng/api';
 
 @Component({
   selector: 'sm-experiment-compare-header',
   templateUrl: './experiment-compare-header.component.html',
   styleUrls: ['./experiment-compare-header.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatFormField,
     MatOption,
@@ -64,7 +64,7 @@ export class ExperimentCompareHeaderComponent implements OnInit, OnDestroy {
   private refresh = inject(RefreshService);
   private dialog = inject(MatDialog);
 
-  viewModeToIcon = {
+  viewModeToIcon: Record<string, string> = {
     graph: 'al-ico-charts-view',
     scatter: 'al-ico-scatter-view',
   };
@@ -72,6 +72,7 @@ export class ExperimentCompareHeaderComponent implements OnInit, OnDestroy {
   private routerSubscription: Subscription;
   public selectHideIdenticalFields$: Observable<boolean>;
   public selectShowRowExtremes$: Observable<boolean>;
+  public selectShowMetricValuesChart$: Observable<boolean>;
 
   public viewMode: string;
   public currentPage: string;
@@ -94,6 +95,7 @@ export class ExperimentCompareHeaderComponent implements OnInit, OnDestroy {
   ) {
     this.selectHideIdenticalFields$ = this.store.select(selectHideIdenticalFields);
     this.selectShowRowExtremes$ = this.store.select(selectShowRowExtremes);
+    this.selectShowMetricValuesChart$ = this.store.select(selectShowMetricValuesChart);
     this.queryParamsViewMode$ = this.store.select(selectRouterQueryParams)
       .pipe(map(params => params[this.currentPage]));
     this.routerSubscription = this.store.select(selectRouterParams).subscribe((params) => {
@@ -182,6 +184,10 @@ export class ExperimentCompareHeaderComponent implements OnInit, OnDestroy {
 
   showExtremesToggled(event: MatSlideToggleChange) {
     this.store.dispatch(setShowRowExtremes({payload: event.checked}));
+  }
+
+  showValuesChartToggled(event: MatSlideToggleChange) {
+    this.store.dispatch(setShowMetricValuesChart({payload: event.checked}));
   }
 
   setAutoRefresh($event: boolean) {

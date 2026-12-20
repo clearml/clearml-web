@@ -1,5 +1,5 @@
 import {Component, computed, effect, inject, signal} from '@angular/core';
-import {selectCredentials, selectNewCredential} from '@common/core/reducers/common-auth-reducer';
+import {CredentialKeyExt, selectCredentials, selectNewCredential} from '@common/core/reducers/common-auth-reducer';
 import {selectCurrentUser} from '@common/core/reducers/users-reducer';
 import {createCredential, credentialRevoked, getAllCredentials, resetCredential, updateCredentialLabel} from '@common/core/actions/common-auth.actions';
 import {Store} from '@ngrx/store';
@@ -57,11 +57,11 @@ export class UserCredentialsComponent {
     this.store.dispatch(createCredential({workspace: this.currentUser().company, openCredentialsPopup: true}));
   }
 
-  onCredentialRevoked(accessKey) {
+  onCredentialRevoked(accessKey: string) {
     this.store.dispatch(credentialRevoked({accessKey, workspaceId: this.currentUser().company.id}));
   }
 
-  updateLabel({credential, label}) {
+  updateLabel({credential, label}: {credential: CredentialKeyExt; label?: string}) {
     this.store.dispatch(updateCredentialLabel({credential: {...credential, company: this.currentUser().company.id}, label}));
   }
 }

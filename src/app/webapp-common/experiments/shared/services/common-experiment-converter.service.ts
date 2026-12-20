@@ -29,7 +29,7 @@ export class CommonExperimentConverterService {
 
   commonConvertExecution(execution: IExecutionForm, model: IExperimentModelInfo): Execution {
     return {
-      framework: model?.input?.['framework'],
+      framework: (model?.input as Record<string, any>)?.['framework'],
       // eslint-disable-next-line @typescript-eslint/naming-convention
       docker_cmd: execution?.docker_cmd
     };

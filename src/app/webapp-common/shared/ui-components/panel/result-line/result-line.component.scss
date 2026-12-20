@@ -20,12 +20,14 @@
     }
 
     .text-row {
-      width: calc(100% - 46px);
+      width: calc(100% - 34px);
 
       .title {
-        display: flex;
+        display: grid;
         align-items: center;
         justify-content: space-between;
+        grid-template-columns: 5fr 1fr;
+        gap: 6px;
 
         .right-icons {
           display: flex;

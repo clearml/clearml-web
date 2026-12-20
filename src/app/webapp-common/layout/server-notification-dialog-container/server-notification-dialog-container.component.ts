@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {select, Store} from '@ngrx/store';
 import { MatDialog} from '@angular/material/dialog';
 import {selectNotification} from '../../core/reducers/view.reducer';
@@ -11,7 +11,6 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
     selector: 'sm-server-notification-dialog-container',
     template: '',
     styleUrls: ['./server-notification-dialog-container.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ServerNotificationDialogContainerComponent {
   private readonly store = inject(Store);

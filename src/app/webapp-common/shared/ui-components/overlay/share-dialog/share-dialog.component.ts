@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
+import {Component, inject, signal} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogActions, MatDialogRef} from '@angular/material/dialog';
 import {IShareDialogConfig} from './share-dialog.model';
 import {addMessage} from '@common/core/actions/layout.actions';
@@ -17,7 +17,6 @@ import {MatButton} from '@angular/material/button';
   selector: 'sm-share-dialog',
   templateUrl: './share-dialog.component.html',
   styleUrls: ['./share-dialog.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogTemplateComponent,
     ClipboardModule,
@@ -41,7 +40,7 @@ export class ShareDialogComponent {
   protected link = this.data.link || '';
   protected shared = signal(!!this.data.alreadyShared);
 
-  closeDialog(isConfirmed) {
+  closeDialog(isConfirmed?: boolean) {
     this.dialogRef.close({isConfirmed, shared: this.shared()});
   }
 

@@ -15,6 +15,7 @@
     <mat-datepicker #fromPicker [startAt]="$any(_greaterThan.date)"></mat-datepicker>
     <sm-duration-input-list
       name="lessThan"
+      data-id="fromDurationInput"
       [durationValue]="_greaterThan.date ? _greaterThan.time || MINIMUM_TIME_DISPLAY : null"
       [inputs]="[{type: 'hours', placeholder: '--'}, {type: 'minutes', placeholder: '--'}]"
       [returnFactor]="1000"
@@ -47,6 +48,7 @@
     <sm-duration-input-list
       [durationValue]="_lessThan.date ? _lessThan.time || MINIMUM_TIME_DISPLAY : null"
       name="greaterThan"
+      data-id="toDurationInput"
       [inputs]="[{type: 'hours', placeholder: '--'}, {type: 'minutes', placeholder: '--'}]"
       (onDurationChanged)="onTimeHandler($event, '_lessThan')"
       [readonly]="!_lessThan.date"
@@ -57,7 +59,7 @@
               (click)="hasLessThanValue ? onResetToDateInput() : onFakeNowCheckbox()"
               [smTooltip]="hasLessThanValue ? 'Clear' : 'Autofill current time'"
       >
-        <mat-icon fontSet="al" [fontIcon]="hasLessThanValue ? 'al-ico-dialog-x' : 'al-ico-time'"></mat-icon>
+        <mat-icon fontSet="al" [fontIcon]="hasLessThanValue ? 'al-ico-dialog-x' : 'al-ico-time'" data-id="toFillRecentTimeButton"></mat-icon>
       </button>
     }
   </div>

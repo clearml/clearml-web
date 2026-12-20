@@ -1,4 +1,4 @@
-import {Component, TemplateRef, input, output, contentChild, ChangeDetectionStrategy} from '@angular/core';
+import {Component, TemplateRef, input, output, contentChild} from '@angular/core';
 import {CdkDrag, CdkDragDrop, CdkDropList} from '@angular/cdk/drag-drop';
 import {FormsTrackBy} from '../../../utils/forms-track-by';
 import { NgTemplateOutlet } from '@angular/common';
@@ -7,7 +7,6 @@ import { NgTemplateOutlet } from '@angular/common';
   selector: 'sm-simple-table-2',
   templateUrl: './simple-table.component.html',
   styleUrls: ['./simple-table.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CdkDropList,
     NgTemplateOutlet,
@@ -16,7 +15,7 @@ import { NgTemplateOutlet } from '@angular/common';
 })
 export class SimpleTableComponent extends FormsTrackBy {
 
-  public open = [];
+  public open: boolean[] = [];
 
   get formData() {
     return this.rowsData();

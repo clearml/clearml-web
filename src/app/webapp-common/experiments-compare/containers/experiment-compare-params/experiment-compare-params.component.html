@@ -24,7 +24,7 @@
             #virtualScrollRef
             class="virtual-scroll-container"
             [class.is-not-origin]="i > 0"
-            [class.with-ellipsis]="showEllipsis"
+            [class.with-ellipsis]="showEllipsis()"
             itemSize="28" minBufferPx="280" maxBufferPx="560"
             >
             <ng-container *cdkVirtualFor="let node of dataSource; let i = index">
@@ -42,14 +42,15 @@
                       class="sm" [class.rotate-right]="!treeControl.isExpanded(node)" fontIcon="al-ico-ico-chevron-down" data-id="expandDetailTab"
                     ></mat-icon>
                       <span class="title-key"
-                      [class.ellipsis]="showEllipsis">{{(renameMap[node.data.key] || node.data.key)}}</span>
+                      data-id="diffTreeNodeKey"
+                      [class.ellipsis]="showEllipsis()">{{(renameMap[node.data.key] || node.data.key)}}</span>
                     </div>
                   </div>
                 }
                 @if (!node.hasChildren) {
                   <div class="section" (click)="keyClicked(node.data)"
                     (mouseenter)="rowHovered(node.data?.path)">
-                <div [style.padding-left.px]="2 + node.level * 20" [class]="{
+                <div [style.padding-left.px]="2 + node.level * 20" data-id="selectedRowHighlighter" [class]="{
                   'node-item-container': true,
                   'identical-row': checkIfIdenticalRow(node.data),
                   'selected-diff': checkIfSelectedPath(node.data),
@@ -64,17 +65,19 @@
                         <div
                           #row class="node-row">
                           <pre class="node-key"
+                            data-id="diffTreeNodeKey"
                             [class.no-ellipsis]="node.data.key.length < 15"
-                            [class.ellipsis]="showEllipsis"
+                            [class.ellipsis]="showEllipsis()"
                             >{{node.data.key}}<i class="al-icon sm al-ico-line-expand extend-toggle"
-                            [class.rotate-180]="!showEllipsis"
+                            data-id="toggleKeyEllipsisButton"
+                            [class.rotate-180]="!showEllipsis()"
                           (click)="toggleEllipsis(); $event.stopPropagation()"></i>
                         </pre>
                         <pre class="node-val"
-                          [style.width.px]="showEllipsis ? nativeWidth - 180 - node.level * 20 : null"
+                          [style.width.px]="showEllipsis() ? nativeWidth - 180 - node.level * 20 : null"
                           [class.no-ellipsis]="node.data.value?.length < 15"
-                          [class.ellipsis]="showEllipsis" data-id="diffDataRow">{{node.data.value}}<i
-                          class="al-icon sm al-ico-line-expand extend-toggle" [class.rotate-180]="!showEllipsis"
+                          [class.ellipsis]="showEllipsis()" data-id="diffDataRow"><sm-inline-diff [value]="node.data.value" [origin]="node.data.originValue"/><i
+                          class="al-icon sm al-ico-line-expand extend-toggle" data-id="toggleValueEllipsisButton" [class.rotate-180]="!showEllipsis()"
                         (click)="toggleEllipsis(); $event.stopPropagation()"></i>
                       </pre>
                       @if (node.data.tooltip) {

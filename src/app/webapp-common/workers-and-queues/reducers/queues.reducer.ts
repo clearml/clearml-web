@@ -1,7 +1,6 @@
 import {queueActions, Queue} from '../actions/queues.actions';
 import {QUEUES_TABLE_COL_FIELDS, TIME_INTERVALS} from '../workers-and-queues.consts';
-import {TABLE_SORT_ORDER} from '../../shared/ui-components/data/table/table.consts';
-import {SortMeta} from 'primeng/api';
+import {TABLE_SORT_ORDER, SortMeta} from '../../shared/ui-components/data/table/table.consts';
 import {ITask} from '~/business-logic/model/al-task';
 import {createReducer, on} from '@ngrx/store';
 import {moveItemInArray} from '@angular/cdk/drag-drop';
@@ -14,6 +13,7 @@ export interface State {
   stats: {wait: Topic[]; length: Topic[]};
   selectedStatsTimeFrame: string;
   tableSortFields: SortMeta[];
+  columnsWidth: Record<string, number>;
 }
 
 const initQueues: State = {
@@ -23,6 +23,7 @@ const initQueues: State = {
   stats: {wait: null, length: null},
   selectedStatsTimeFrame: (3 * TIME_INTERVALS.HOUR).toString(),
   tableSortFields: [{field: QUEUES_TABLE_COL_FIELDS.NAME, order: TABLE_SORT_ORDER.ASC}],
+  columnsWidth: {},
 };
 
 export const reducer = createReducer(
@@ -33,7 +34,12 @@ export const reducer = createReducer(
   on(queueActions.fetchQueueSuccess, (state, action): State =>
     ({ ...state, selected: action.queue})),
   on(queueActions.setStats, (state, action): State => ({...state, stats: action.data})),
-  on(queueActions.resetQueues, (): State => ({...initQueues})),
+  // Column widths are a user preference — they outlive the page, unlike the fetched data.
+  on(queueActions.resetQueues, (state): State => ({...initQueues, columnsWidth: state.columnsWidth})),
+  on(queueActions.setColumnWidth, (state, action): State => ({
+    ...state,
+    columnsWidth: {...state.columnsWidth, [action.columnId]: action.widthPx}
+  })),
   on(queueActions.resetStats, (state): State => ({...state, stats: initQueues.stats})),
   on(queueActions.setStatsParams, (state, action): State =>
     ({...state, selectedStatsTimeFrame: action.timeFrame, stats: initQueues.stats})),

@@ -9,6 +9,7 @@
           #inputRef
           [class]="'text-center max-length-' + input.maxLength"
           matInput
+          [attr.data-id]="input.type + 'InputField'"
           (input)="setValue(inputRef.value, input.type)"
           [value]="hasNoValues && input.placeholder ? input.placeholder : this[input.type]"
           (keypress)="checkChars($event)"
@@ -32,6 +33,7 @@
         @if (val > 0) {
           <i
             [class]="'al-icon al-ico-dialog-x sm'"
+            data-id="resetInputButton"
             (click)="onResetIcon.emit()"
           ></i>
         }

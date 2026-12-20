@@ -6,14 +6,13 @@ import {get} from 'lodash-es';
   })
 export class TemplateInjectorPipe implements PipeTransform {
 
-  transform(formChanged, formGroup: any, index: number): string {
+  transform(values: Record<string, unknown>, formGroup: any, index: number): string {
     if (!formGroup.collapsibleTitleTemplate) {
       return `${formGroup.title || formGroup.name || 'Item '} #${index + 1}`;
     }
-    const nameValueMap = {};
-    formGroup.fields.forEach(field => nameValueMap[field.name] = field.val);
+    const nameValueMap: Record<string, any> = values ?? {};
     const match = new RegExp(/\$\{[ ]*([.a-zA-Z_-]*)[ ]*\}/ig);
-    const variables = Array.from(formGroup.collapsibleTitleTemplate.matchAll(match));
+    const variables = Array.from(formGroup.collapsibleTitleTemplate.matchAll(match)) as RegExpMatchArray[];
     let label = formGroup.collapsibleTitleTemplate;
     variables.forEach(variableArr => {
       const getter = variableArr[1];

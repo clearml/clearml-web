@@ -1,9 +1,10 @@
-import {ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, inject, input, OnDestroy, output, signal} from '@angular/core';
+import {Component, computed, ElementRef, HostListener, inject, input, OnDestroy, output, signal} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {setBackdrop} from '@common/core/actions/layout.actions';
 import {MatDialog} from '@angular/material/dialog';
 import {fromEvent, Subscription} from 'rxjs';
-import {tap, throttleTime} from 'rxjs/operators';
+import {filter, tap, throttleTime} from 'rxjs/operators';
+import {OverlayContainer} from '@angular/cdk/overlay';
 
 import {MatButton} from '@angular/material/button';
 import {computedPrevious} from 'ngxtension/computed-previous';
@@ -12,7 +13,6 @@ import {computedPrevious} from 'ngxtension/computed-previous';
     selector: 'sm-editable-section',
     templateUrl: './editable-section.component.html',
     styleUrls: ['./editable-section.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton
     ]
@@ -20,6 +20,7 @@ import {computedPrevious} from 'ngxtension/computed-previous';
 export class EditableSectionComponent implements OnDestroy {
   private store = inject(Store);
   private matDialog = inject(MatDialog);
+  private overlayContainer = inject(OverlayContainer);
   public elementRef = inject(ElementRef);
 
   private scrollSub: Subscription;
@@ -104,16 +105,23 @@ export class EditableSectionComponent implements OnDestroy {
     }
   }
 
+  private isOverlayOpen() {
+    // CDK removes the overlay host from the container once the overlay is detached
+    return this.overlayContainer.getContainerElement().childElementCount > 0;
+  }
+
   private listenScrollEvent() {
     if (!this.scrollToSection()) {
       return;
     }
 
     const {height: initHeight} = this.getEdges();
-    let initBottom;
+    let initBottom: number | undefined;
     const factor = initHeight / 2;
 
     this.scrollSub = fromEvent(window,'wheel', {passive: false}).pipe(
+      // let overlays (menus, selects, autocompletes, dialogs...) handle their own scrolling
+      filter(() => !this.isOverlayOpen()),
       tap(() => {
         if (initBottom === undefined) {
           const {bottom: currentBottom} = this.getEdges();

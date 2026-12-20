@@ -38,7 +38,7 @@ export class AppEffects {
     switchMap(action => this.httpClient.post<{ data: ReportsGetTaskDataResponse }>(`${this.basePath}/reports.get_task_data?${action.otherSearchParams.toString()}`,
       {
         id: action.tasks,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
+
         model_events: action.models,
         plots: {
           iters: 1,
@@ -63,9 +63,9 @@ export class AppEffects {
     mergeMap(action => this.httpClient.post<{ data: ReportsGetTaskDataResponse }>(`${this.basePath}/reports.get_task_data?${action.otherSearchParams.toString()}`,
         {
           id: action.tasks,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
+
           model_events: action.models,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
+
           scalar_metrics_iter_histogram: {
             metrics: action.metrics.map(metric => ({metric, variants: action.variants})),
             key: action.xaxis || ScalarKeyEnum.Iter
@@ -90,7 +90,7 @@ export class AppEffects {
     switchMap(action => this.httpClient.post<{ data: ReportsGetTaskDataResponse }>(`${this.basePath}/reports.get_task_data?${action.otherSearchParams.toString()}`,
         {
           id: action.tasks,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
+
           debug_images: {
             iters: 1,
             metrics: action.metrics.map(metric => ({metric, variants: action.variants}))
@@ -110,7 +110,7 @@ export class AppEffects {
     ofType(getParcoords),
     mergeMap((action) => this.httpClient.post<{ data: ReportsGetTaskDataResponse }>(`${this.basePath}/reports.get_task_data?${action.otherSearchParams.toString()}`, {
         id: action.tasks,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
+
         only_fields: ['last_metrics', 'name', 'last_iteration', 'project', ...action.variants.map(variant => `hyperparams.${variant}`)]
       }, {headers: this.getHeaders(action.company)})
         .pipe(
@@ -126,9 +126,9 @@ export class AppEffects {
     ofType(getSingleValues),
     switchMap((action) => this.httpClient.post<{ data: ReportsGetTaskDataResponse }>(`${this.basePath}/reports.get_task_data?${action.otherSearchParams.toString()}`, {
         id: action.tasks,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
+
         model_events: action.models,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
+
         single_value_metrics: {}
       }, {headers: this.getHeaders(action.company)})
     ),

@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -11,6 +10,7 @@ import {
 } from '@angular/core';
 import {humanizeUsage} from '@common/shared/utils/time-util';
 import {BaseChartDirective} from 'ng2-charts';
+import {chartProviders} from '@common/shared/components/charts/chart-providers';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {
   Chart,
@@ -29,7 +29,12 @@ import {fileSizeConfigCount} from '@common/shared/pipes/filesize.pipe';
 import {filesize} from 'filesize';
 import {Store} from '@ngrx/store';
 import {selectDarkTheme} from '@common/core/reducers/view.reducer';
+import {
+  CURSOR_TOOLTIP_OFFSET,
+  registerCursorTooltipPositioner
+} from '@common/shared/utils/chart-cursor-tooltip';
 
+registerCursorTooltipPositioner();
 
 declare module 'chart.js' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -49,9 +54,11 @@ export interface Topic {
   topic: number;
   secondAxis?: boolean;
   dashed?: boolean;
-  dates: { value: number; date: string; originalDate?: number}[];
+  /** `tooltipValue` replaces the point's formatted value in the tooltip, for a line whose drawn value is not what a hover should read */
+  dates: { value: number; date: string; originalDate?: number; tooltipValue?: string}[];
   fillBackground?: string;
   order?: number;
+  hideFromChart?: boolean;
 }
 
 interface DataPoint extends TooltipItem<'line'> {
@@ -63,9 +70,9 @@ interface DataPoint extends TooltipItem<'line'> {
   selector: 'sm-line-chart',
   templateUrl: './line-chart.component.html',
   styleUrls: ['./line-chart.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BaseChartDirective, MatProgressSpinnerModule],
-  })
+  providers: [chartProviders],
+})
 export class LineChartComponent {
   lineChartPlugins: Plugin<'line'>[] = [{
     id: 'hoverLine',
@@ -76,18 +83,21 @@ export class LineChartComponent {
         chartArea: {top, bottom},
       } = chart;
 
-      if (tooltip?.opacity) {
+      // The tooltip itself follows the pointer (see the `cursor` positioner), so the line is drawn
+      // on the hovered sample instead of on `caretX` — it marks the data, the tooltip doesn't.
+      const hovered = tooltip?.getActiveElements?.()[0]?.element.x;
+      if (tooltip?.opacity && hovered !== undefined) {
+        ctx.save();
         ctx.lineWidth = opts.width || 0;
         ctx.setLineDash(opts.dash || []);
         ctx.strokeStyle = opts.color || 'black';
 
-        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(tooltip.caretX, bottom);
-        ctx.lineTo(tooltip.caretX, top);
+        ctx.moveTo(hovered, bottom);
+        ctx.lineTo(hovered, top);
         ctx.stroke();
         ctx.closePath();
-        ctx.setLineDash([]);
+        ctx.restore();
       }
     },
   },
@@ -97,7 +107,15 @@ export class LineChartComponent {
   yTickFormatter = input<(value: number) => string>(val =>
     filesize(val, fileSizeConfigCount)
   );
+  /**
+   * Optional formatter for the tooltip value. When set it takes over from the `unit`-based
+   * `humanizeUsage` default — needed for units the humanizer has no notion of (e.g. money),
+   * where humanizing by an empty unit renders a bare number that reads like a token count.
+   */
+  valueFormatter = input<((value: number) => string) | null>(null);
   yLabel = input<string>();
+  /** Title of the right axis, drawn when a topic has `secondAxis` */
+  secondAxisLabel = input('Total');
   unit = input<string>();
   hideLegend = input<boolean>();
   hideTooltipTitle = input<boolean>();
@@ -105,8 +123,13 @@ export class LineChartComponent {
   showLoadingOverlay = input(false);
   showGrid = input(true);
   showTicks = input(true);
+  stacked = input(false);
+  /** Legend order relative to the dataset array — defaults to `stacked()` (existing stacked-chart behavior). Set explicitly to keep the legend in the same order as the tooltip/toggle. */
+  legendReverse = input<boolean>();
+  chartPadding = input<number | {top?: number; bottom?: number; left?: number; right?: number}>(24);
   precision = input(0);
   data = input<Topic[]>();
+  tooltipTotalData = input<{date: string; value: number}[] | null>(null);
   animationDuration = computed(() =>
     this.data()?.[0]?.dates?.length > 0 ? 0 : 500
   );
@@ -128,7 +151,7 @@ export class LineChartComponent {
         },
         maintainAspectRatio: false,
         layout: {
-          padding: {top: 24, bottom: 24, left: 24, right: 24},
+          padding: this.chartPadding(),
         },
         elements: {
           line: {
@@ -161,6 +184,9 @@ export class LineChartComponent {
                 second: 'pp',
               },
             },
+            border: {
+              display: this.showGrid(),
+            },
             grid: {
               display: this.showGrid(),
               ...(this.darkTheme() && {color: '#39405f'}),
@@ -173,6 +199,7 @@ export class LineChartComponent {
               ...(this.darkTheme() && {color: '#c1cdf3'}),
             },
             position: 'left',
+            stacked: this.stacked() || undefined,
             suggestedMin: 0,
             beginAtZero: true,
             ticks: {
@@ -183,6 +210,9 @@ export class LineChartComponent {
               ...(this.darkTheme() && {color: '#c1cdf3'}),
               callback: value =>
                 typeof value === 'number' ? this.yTickFormatter()(value) : value,
+            },
+            border: {
+              display: this.showGrid(),
             },
             grid: {
               display: this.showGrid(),
@@ -198,7 +228,7 @@ export class LineChartComponent {
               title: {
                 display: true,
                 color: this.colorScheme()[this.data().findIndex(topic => topic.secondAxis) % this.colorScheme()?.length],
-                text: 'Total',
+                text: this.secondAxisLabel(),
               },
               ticks: {
                 display: this.showTicks(),
@@ -219,6 +249,7 @@ export class LineChartComponent {
           legend: {
             display: !this.hideLegend(),
             position: 'bottom',
+            reverse: this.legendReverse() ?? this.stacked(),
             labels: {
               ...(this.darkTheme() && {color: '#dce0ee'}),
               font: {weight: 'normal', size: 12},
@@ -232,6 +263,9 @@ export class LineChartComponent {
           tooltip: {
             enabled: false, // Disable the built-in tooltip
             external: this.externalTooltipHandler.bind(this), // Register our custom handler
+            // Anchor the box to the pointer instead of to the hovered sample, so it doesn't jump
+            // vertically as the pointer travels along a jagged series.
+            position: 'cursor',
           },
           hoverLine: {
             dash: [6, 6],
@@ -287,14 +321,18 @@ export class LineChartComponent {
       borderWidth: topic.secondAxis ? 2 : 1.4,
       ...(topic.dashed && {borderDash: [15, 5]}),
       lineTension: 0,
-      pointBackgroundColor: reservedColors[topic.topicName],
-      borderColor: reservedColors[topic.topicName],
-      backgroundColor: reservedColors[topic.topicName],
+      pointBackgroundColor: topic.fillBackground ?? reservedColors[topic.topicName],
+      borderColor: topic.fillBackground ?? reservedColors[topic.topicName],
+      backgroundColor: topic.fillBackground ?? reservedColors[topic.topicName],
       ...(topic.fillBackground && {
         fill: 'origin',
-        backgroundColor: topic.fillBackground
+      }),
+      ...(this.stacked() && !topic.dashed && {
+        fill: true,
+        stack: 'main',
       }),
       yAxisID: topic.secondAxis ? 'y1' : 'y',
+      ...(topic.hideFromChart && {hidden: true}),
       ...(newIndex > -1 &&
         currentChart?.data.datasets.length > newIndex && {
           hidden: !currentChart.isDatasetVisible(newIndex),
@@ -316,20 +354,32 @@ export class LineChartComponent {
     }
 
     // --- Set Content ---
-    const title = tooltip.title?.join('\n') || '';
+    let title = tooltip.title?.join('\n') || '';
+    const totalData = this.tooltipTotalData();
+    if (totalData?.length && tooltip.dataPoints?.length) {
+      const hoveredDate = (tooltip.dataPoints[0].raw as any).date as string;
+      const totalEntry = totalData.find(d => d.date === hoveredDate);
+      if (totalEntry != null) {
+        const {humanizedValue, humanizedUnit} = humanizeUsage(this.unit(), totalEntry.value);
+        title = `${title}   Total: ${humanizedValue} ${humanizedUnit}`.trimEnd();
+      }
+    }
 
     // --- Position ---
+    // `caretX`/`caretY` are the pointer position (the `cursor` positioner), so the box tracks the
+    // mouse. It is measured from its previous render, hence the fallbacks on the first hover.
     const canvasRect = chart.canvas.getBoundingClientRect(); // Get canvas position relative to viewport
-    const tooltipWidth = this.customTooltip()?.nativeElement.offsetWidth ?? 300;
-    const viewportWidth = window.innerWidth; // Get viewport width
+    const box = this.customTooltip()?.nativeElement;
+    const tooltipWidth = box?.offsetWidth ?? 300;
+    const tooltipHeight = box?.offsetHeight ?? tooltip.height;
+    const pointerX = canvasRect.left + tooltip.caretX;
 
-    // Default position (relative to viewport)
-    let x = canvasRect.left + tooltip.caretX + 10;
-    const y = Math.max(0, canvasRect.top + tooltip.y - (tooltip.height / 2) + 10);
+    // Default position (relative to viewport, the tooltip being position: fixed)
+    let x = pointerX + CURSOR_TOOLTIP_OFFSET;
 
     // Flip to the left if it goes off-screen to the right
-    if (x + tooltipWidth > viewportWidth) {
-      x = canvasRect.left + tooltip.caretX - tooltipWidth - 10;
+    if (x + tooltipWidth > window.innerWidth) {
+      x = pointerX - tooltipWidth - CURSOR_TOOLTIP_OFFSET;
     }
 
     // Handle case where flipping left makes it go off-screen to the left
@@ -337,15 +387,27 @@ export class LineChartComponent {
       x = 10; // Add some padding from the left edge
     }
 
+    // Centered on the pointer vertically, kept inside the viewport
+    const y = Math.max(
+      10,
+      Math.min(canvasRect.top + tooltip.caretY - tooltipHeight / 2, window.innerHeight - tooltipHeight - 10)
+    );
+
     this.tooltipData.set({
       title,
       dataPoints: tooltip.dataPoints.map((item, i) => {
         const rawValue = (item.raw as any).value;
-        const humanizedResult = humanizeUsage(this.unit(), rawValue);
-        const formattedValue = `${humanizedResult.humanizedValue} ${humanizedResult.humanizedUnit}`;
+        const formatter = this.valueFormatter();
+        let formattedValue: string;
+        if (formatter) {
+          formattedValue = formatter(rawValue);
+        } else {
+          const humanizedResult = humanizeUsage(this.unit(), rawValue);
+          formattedValue = `${humanizedResult.humanizedValue} ${humanizedResult.humanizedUnit}`;
+        }
         return {
-        ...item, formattedValue: formattedValue,
-        ...(item.raw['overrideTooltipLabel'] && { overrideTooltipLabel: item.raw['overrideTooltipLabel']}),
+        ...item, formattedValue: (item.raw as Topic['dates'][number]).tooltipValue ?? formattedValue,
+        ...((item.raw as Record<string, any>)['overrideTooltipLabel'] && { overrideTooltipLabel: (item.raw as Record<string, any>)['overrideTooltipLabel']}),
         color: tooltip.labelColors[i],
         striped: item.dataset.borderDash?.length > 0}
       }),

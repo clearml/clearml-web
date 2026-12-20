@@ -47,7 +47,7 @@
     flex-direction: column;
     border-radius: 4px;
     border: solid 1px var(--color-surface-container-high);
-    background-color: var(--color-surface-container);
+    background-color: var(--color-surface);
     padding: 16px;
 
     .read-only-title {
@@ -73,7 +73,7 @@
     display: flex;
     align-items: center;
     color: var(--color-on-primary-container);
-    font-size: 16px;
+    font-weight: 500;
     i {
       color: var(--color-outline);
       &:hover {

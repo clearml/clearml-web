@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, OnDestroy, signal, viewChild} from '@angular/core';
+import {Component, inject, OnDestroy, signal, viewChild} from '@angular/core';
 import {Observable, of} from 'rxjs';
 import {Store} from '@ngrx/store';
 import {selectCompanyTags, selectProjectTags} from '@common/core/reducers/projects.reducer';
@@ -25,7 +25,6 @@ import {MatIcon} from '@angular/material/icon';
   selector: 'sm-tag-color-menu',
   templateUrl: './tag-color-menu.component.html',
   styleUrls: ['./tag-color-menu.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatInputModule,
     FormsModule,

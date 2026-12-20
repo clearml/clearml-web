@@ -43,6 +43,7 @@
     @if (project.last_update) {
       <span
         class="last-run"
+        data-id="datasetLastUpdate"
         [smTooltip]="project.last_update | date: timeFormatString"
         matTooltipPosition="after"
       >Updated {{project.last_update | timeAgo}}</span>

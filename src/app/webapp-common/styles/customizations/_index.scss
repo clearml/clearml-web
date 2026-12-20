@@ -26,6 +26,9 @@
 @use "dialogs";
 @use "ace";
 @use "sidenav";
+@use "form-fields";
+@use "menus";
+@use "tooltip";
 
 body {
   color: var(--color-on-surface-variant);
@@ -38,4 +41,7 @@ body {
   @include cards.cards($theme);
   @include dialogs.dialogs($theme);
   @include sidenav.drawer($theme);
+  @include form-fields.form-fields($theme);
+  @include menus.menus($theme);
+  @include tooltip.tooltips($theme);
 }

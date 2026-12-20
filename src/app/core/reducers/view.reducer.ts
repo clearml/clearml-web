@@ -19,7 +19,7 @@ const initViewState: ViewState = {
   showSurvey: true,
 };
 
-export const views = state => state.views as ViewState;
+export const views = (state: Record<string, unknown>) => state.views as ViewState;
 export const selectAvailableUpdates   = createSelector(views, state => state.availableUpdates);
 export const selectShowSurvey   = createSelector(views, state => state.showSurvey);
 export const selectUserSettingsNotificationPath = createSelector(views, (state) => '');

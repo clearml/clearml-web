@@ -1,4 +1,5 @@
 @use "sass:color";
+@use "sass:list";
 @use '@angular/material' as mat;
 
 :root {
@@ -12,12 +13,27 @@
   // color aliases
   --color-in_progress: var(--color-running);
   --color-in_progress-container: var(--color-running-container);
+  // keyed to the TaskStatusEnum.aborting status value; the matching `.aborting`
+  // class rules live in the status-icon / progress-bar / circle-status components.
+  --color-aborting: var(--color-running);
   --color-aborted: var(--color-completed);
   --color-stopped: var(--color-completed);
   --color-created: var(--color-draft);
   --color-stopped-container: var(--color-completed-container);
   --color-error-container: var(--color-failed-container);
   --color-queued: var(--color-pending);
+}
+
+// --color-replica-group-<n> and its on-, -container and on-...-container pairs, from
+// (main, on main, replica, on replica) per group
+@mixin replica-group-colors($groups) {
+  @for $i from 1 through list.length($groups) {
+    $group: list.nth($groups, $i);
+    --color-replica-group-#{$i - 1}: #{list.nth($group, 1)};
+    --color-on-replica-group-#{$i - 1}: #{list.nth($group, 2)};
+    --color-replica-group-#{$i - 1}-container: #{list.nth($group, 3)};
+    --color-on-replica-group-#{$i - 1}-container: #{list.nth($group, 4)};
+  }
 }
 
 @mixin generate-colors($theme) {
@@ -78,6 +94,7 @@
     --color-diff-line-hover: #{mat.get-theme-color($theme, error,80)};
     --color-diff-line-active: #{mat.get-theme-color($theme, error,70)};
     --color-diff-line-selected: #{mat.get-theme-color($theme, error,40)};
+    --color-diff-text: #{mat.get-theme-color($theme, error,70)};
     --color-on-diff: #{mat.get-theme-color($theme, error, 100)};
     --color-no-diff-hover: var(--color-outline-variant);
     --color-surface-variant: #DBE3F1;
@@ -107,6 +124,17 @@
 
     --color-empty-state: #{mat.get-theme-color($theme, neutral, 70)};
 
+    // the autoscale groups in a view, one per app (sm-replica-badge): a main is solid, its replicas
+    // a tint of it; each pair keeps 4.5:1 text contrast
+    @include replica-group-colors((
+      (#1f5fbf, #ffffff, #dce8fb, #173c8a),
+      (#0b7a75, #ffffff, #d3f0ed, #0a4f4c),
+      (#6b3fa0, #ffffff, #ebe1f7, #4a2a72),
+      (#b04f0a, #ffffff, #fce5d3, #723205),
+      (#2e7d32, #ffffff, #dcf0dd, #1d4f20),
+      (#ad2d66, #ffffff, #f8dde9, #721c43),
+    ));
+
   // DARK
   } @else {
     --color-on-primary-container-lower: #{mat.get-theme-color($theme, primary, 60)};
@@ -119,6 +147,7 @@
     --color-diff-line-hover: #{mat.get-theme-color($theme, error,25)};
     --color-diff-line-active: #{mat.get-theme-color($theme, error,20)};
     --color-diff-line-selected: #{mat.get-theme-color($theme, error,40)};
+    --color-diff-text: #{mat.get-theme-color($theme, error,35)};
     --color-on-diff: #{mat.get-theme-color($theme, error, 90)};
     --color-no-diff-hover: var(--color-on-surface-variant);
     --color-surface-variant: #404753;
@@ -146,5 +175,14 @@
     --color-neon-surface: #95F4DC;
     --color-on-neon-surface:  #005143;
     --color-empty-state: #{mat.get-theme-color($theme, neutral, 50)};
+
+    @include replica-group-colors((
+      (#a8c8ff, #00315f, #1c3e70, #d6e3ff),
+      (#6fd8d1, #003734, #0f4f4b, #b7f0ea),
+      (#d4bbff, #3b1a66, #4f3277, #ecdcff),
+      (#ffb68a, #522300, #6e3a14, #ffdcc7),
+      (#9bd69c, #0b3910, #1f5223, #c6efc5),
+      (#ffafcf, #5c1136, #772b4d, #ffd9e5),
+    ));
   }
 }

@@ -44,6 +44,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {PushPipe} from '@ngrx/component';
 import {CommonModule} from '@angular/common';
+import {isHomeProject} from '@common/shared/utils/home-project';
 
 
 @Component({
@@ -127,6 +128,7 @@ export class ProjectsPageComponent implements OnDestroy {
   public projectId: string;
   public subs = new Subscription();
   protected selectedProject: Project;
+  protected readonly isHomeProject = isHomeProject;
   public loading: boolean;
 
   constructor() {
@@ -205,17 +207,19 @@ export class ProjectsPageComponent implements OnDestroy {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  shouldReRoute(selectedProject, config) {
+  shouldReRoute(selectedProject: Project, config: string[]) {
     return false;
   }
 
-  protected getExtraProjects(selectedProjectId, selectedProject) {
+  protected getExtraProjects(selectedProjectId: string, selectedProject: Project) {
     return [{
       ...((selectedProjectId && selectedProject?.id) ? selectedProject : this.ALL_EXPERIMENTS_CARD),
       id: selectedProjectId ? selectedProjectId : '*',
       name: 'All Tasks',
       basename: 'All Tasks',
-      sub_projects: null
+      sub_projects: null,
+      // the "All Tasks" card of a Home is not itself a Home (DAG-20977)
+      home: false
     } as ProjectsGetAllResponseSingle];
   }
 
@@ -271,10 +275,10 @@ export class ProjectsPageComponent implements OnDestroy {
       });
   }
 
-  private showDeleteDialog(readyForDeletion) {
+  private showDeleteDialog(readyForDeletion: CommonProjectReadyForDeletion) {
     this.dialog.open<CommonDeleteDialogComponent, DeleteData, boolean>(CommonDeleteDialogComponent, {
       data: {
-        entity: readyForDeletion.project,
+        entity: readyForDeletion.project as DeleteData['entity'],
         numSelected: 1,
         entityType: this.getName(),
         projectStats: readyForDeletion

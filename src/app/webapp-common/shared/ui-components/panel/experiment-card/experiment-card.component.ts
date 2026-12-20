@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 import {isEmpty} from 'lodash-es';
 import {TIME_FORMAT_STRING} from '@common/constants';
 import {ITask} from '~/business-logic/model/al-task';
@@ -15,7 +15,6 @@ import {ShowTooltipIfEllipsisDirective} from '@common/shared/ui-components/indic
     selector: 'sm-experiment-card',
     templateUrl: './experiment-card.component.html',
     styleUrls: ['./experiment-card.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         CardComponent,
         TooltipDirective,

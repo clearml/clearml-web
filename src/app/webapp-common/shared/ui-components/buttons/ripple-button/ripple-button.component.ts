@@ -1,10 +1,9 @@
-import {ChangeDetectionStrategy, Component, Input} from '@angular/core';
+import {Component, Input} from '@angular/core';
 
 @Component({
   selector: 'sm-ripple-button',
   templateUrl: './ripple-button.component.html',
   styleUrls: ['./ripple-button.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RippleButtonComponent {
   @Input() top = 0;

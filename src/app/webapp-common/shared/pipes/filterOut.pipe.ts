@@ -9,6 +9,6 @@ export class FilterOutPipe<T> implements PipeTransform {
     if (!arr || !field || value === undefined) {
       return arr;
     }
-    return arr.filter(item => item[field] !== value);
+    return arr.filter(item => (item as Record<string, unknown>)[field] !== value);
   }
 }

@@ -41,4 +41,30 @@
 
 	}
 
+	// Thin countdown line pinned to the bottom edge, showing the remaining visibility time.
+	&__timer-bar {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 2px;
+		transform: scaleX(1);
+		transform-origin: left center;
+		opacity: .7;
+		pointer-events: none;
+		background-color: var(--color-surface-container-high); // default; overridden per type
+
+		&--running {
+			animation-name: notifier__timer-bar-deplete;
+			animation-timing-function: linear;
+			animation-fill-mode: forwards;
+		}
+	}
+
+}
+
+// Depletes the countdown line from full width to empty over the auto-hide duration.
+@keyframes notifier__timer-bar-deplete {
+	from { transform: scaleX(1); }
+	to { transform: scaleX(0); }
 }

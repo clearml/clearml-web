@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 import {catchError, mergeMap, switchMap, withLatestFrom} from 'rxjs/operators';
 import {deactivateLoader} from '@common/core/actions/layout.actions';
@@ -13,10 +13,10 @@ import {Store} from '@ngrx/store';
 
 @Injectable()
 export class DebugSampleEffects {
+  private actions$ = inject(Actions);
+  private eventsApi = inject(ApiEventsService);
+  private store = inject(Store);
 
-
-  constructor(private actions$: Actions, private eventsApi: ApiEventsService, private store: Store) {
-  }
 
   fetchDebugImagesForIter$ = createEffect(() => this.actions$.pipe(
     ofType(getDebugImageSample),

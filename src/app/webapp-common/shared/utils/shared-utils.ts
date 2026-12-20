@@ -11,7 +11,7 @@ const CRC_TABLE = () => {
   const polynomial = 0x04C11DB7;
   const table = new Array(256);
 
-  const reverse = (x, n) => {  // TODO
+  const reverse = (x: number, n: number) => {  // TODO
     let b = 0;
     while (--n >= 0) {
       b <<= 1;
@@ -48,7 +48,7 @@ export const isVideo = (contentType: MediaContentTypeEnum, uri: string) => {
   }
 };
 
-export const isSourceVideo = (source) => {
+export const isSourceVideo = (source: any) => {
 
   const contentType = (source.preview && source.preview.content_type) ? source.preview.content_type : source.content_type;
   const uri = (source.preview && source.preview.uri) ? source.preview.uri : source.uri;
@@ -72,7 +72,7 @@ export const isHtmlOrText = (url: string) => {
   }
 };
 
-export const createModelLink = (uri, modelId, modelSignedUri) => {
+export const createModelLink = (uri: string, modelId: string, modelSignedUri: string) => {
   const uriArray = uri.split('/');
   const filename = uriArray[uriArray.length - 1];
   const url = '/static/network?obj={"path":"' + modelSignedUri + '","fileName":"' + filename + '","id":"' + modelId + '"}';
@@ -96,7 +96,7 @@ export const addOrRemoveFromArray = <T>(arr: T[] = [], item: T) => {
   }
 };
 
-export const scrollToElement = id => {
+export const scrollToElement = (id: string) => {
   const element = document.getElementById(EXPERIMENT_GRAPH_ID_PREFIX + id);
   if (!element) {
     if (id) {
@@ -107,7 +107,7 @@ export const scrollToElement = id => {
   element.scrollIntoView({block: 'start', behavior: 'smooth'});
 };
 
-export const isScrolledIntoView = el => {
+export const isScrolledIntoView = (el: Element) => {
   const rect = el.getBoundingClientRect();
   const elemTop = rect.top;
   const elemBottom = rect.bottom;
@@ -137,9 +137,9 @@ export const addAlphaColor = (rgbaColor: string, alpha: string) => {
   return `rgb(${rgbaColorArr[0]},${rgbaColorArr[1]},${rgbaColorArr[2]}, ${alpha})`;
 };
 
-export const isExample = item => item?.company && !item.company?.id;
+export const isExample = (item: any) => item?.company && !item.company?.id;
 
-export const isAnnotationTask = entity => entity.system_tags && entity.system_tags.includes('Annotation');
+export const isAnnotationTask = (entity: any) => entity.system_tags && entity.system_tags.includes('Annotation');
 
 export const getCssTheme = (el: HTMLElement): string => {
   do {
@@ -154,7 +154,7 @@ export const getCssTheme = (el: HTMLElement): string => {
   return null;
 };
 
-export function crc32(str, ...rest /* , polynomial = 0x04C11DB7, initialValue = 0xFFFFFFFF, finalXORValue = 0xFFFFFFFF*/) {
+export function crc32(str: any, ...rest: number[] /* , polynomial = 0x04C11DB7, initialValue = 0xFFFFFFFF, finalXORValue = 0xFFFFFFFF*/) {
   const s = String(str);
   const table = CRC_TABLE;
   const initialValue = arguments.length < 3 ? 0xFFFFFFFF : (rest[1] >>> 0);
@@ -168,19 +168,19 @@ export function crc32(str, ...rest /* , polynomial = 0x04C11DB7, initialValue = 
       throw new RangeError();
     }
     const index = (crc & 255) ^ c;
-    crc = ((crc >>> 8) ^ table[index]) >>> 0;
+    crc = ((crc >>> 8) ^ (table as any)[index]) >>> 0;
   }
   return (crc ^ finalXORValue) >>> 0;
 }
 
 export const htmlTextShort = (name: string, limit = 80) => {
   if (name?.length > limit) {
-    return `<span title="${name}">${escape(name.slice(0, limit - 3))}...</span>`;
+    return `<span title="${escape(name)}">${escape(name.slice(0, limit - 3))}...</span>`;
   }
   return escape(name);
 };
 
-export const findRegexRecursively = (object, field: string, regex: RegExp) => {
+export const findRegexRecursively = (object: any, field: string, regex: RegExp): boolean | RegExpMatchArray | null => {
   const currentValue = get(object, field);
   if (currentValue) {
     return regex.test(currentValue);
@@ -221,7 +221,7 @@ export const getScaleFactor = (isMobile = false) => {
   }
 
   try {
-    if ((isWin || isMac) && (window['chrome'] || window['safari'])) {
+    if ((isWin || isMac) && ((window as any)['chrome'] || (window as any)['safari'])) {
       screenHeight = window.screen.height < window.screen.width ? window.screen.height : window.screen.width;
       dimensionRatio = Math.max(60, Math.min(100, Math.round((100 * (screenHeight / 1080) / 10)) * 10));
     }
@@ -234,12 +234,12 @@ export const getScaleFactor = (isMobile = false) => {
 
 export const cleanUserData = (user: User): User => user && Object.entries(user).reduce((curr, [key, value]) => {
   if (!(value === 'Unknown' || value === '')) {
-    curr[key] = value;
+    (curr as Record<string, any>)[key] = value;
   }
   return curr;
-}, {});
+}, {} as User);
 
-export const addMultipleSortColumns = (oldOrders, colId, isShift) => {
+export const addMultipleSortColumns = (oldOrders: {field: string; order: number}[], colId: string, isShift: boolean) => {
   let orders;
   const currentSortField = oldOrders?.find(field => field.field === colId);
   const newField = {
@@ -293,18 +293,18 @@ export const cloneItemIntoDummy = (eCell: HTMLElement, eDummyContainer: HTMLElem
   eDummyContainer.appendChild(eCloneParent);
 };
 
-export const convertSnakeToCamel = (obj) => {
-  return Object.keys(obj).reduce((result, key) => ({
+export const convertSnakeToCamel = (obj: any): any => {
+  return Object.keys(obj).reduce((result, key): any => ({
     ...result,
     [camelCase(key)]: typeof obj[key] === 'object' && obj[key] !== null ?
       Array.isArray(obj[key]) ?
-        obj[key].map(val => convertSnakeToCamel(val)) :
+        obj[key].map((val: any): any => convertSnakeToCamel(val)) :
         convertSnakeToCamel(obj[key]) :
       obj[key],
   }), {});
 };
 
-export const convertCamelToSnake = (obj) => {
+export const convertCamelToSnake = (obj: any) => {
   return Object.keys(obj).reduce(
     (result, key) => ({
       ...result,
@@ -339,15 +339,36 @@ export const getLowestFraction = (x0: number) => {
   return [h, k];
 }
 
-export const orderJson = (data: unknown) => {
+export const orderJson = (data: unknown): any => {
   if (data !== null && typeof data === 'object') {
     if (Array.isArray(data)) {
-      return data.map(val => orderJson(val));
+      return data.map((val: unknown): any => orderJson(val));
     }
     return Object.keys(data).sort().reduce((acc, key) => {
-      acc[key] = orderJson(data[key]);
+      acc[key] = orderJson((data as Record<string, unknown>)[key]);
       return acc;
-    }, {});
+    }, {} as Record<string, any>);
   }
   return data;
+}
+
+/**
+ * Remove the app's base href prefix from a path so the result is base-href-relative.
+ *
+ * The Angular Router re-prepends APP_BASE_HREF on navigateByUrl/navigate/parseUrl, so any
+ * path handed to it must NOT already contain the base href — otherwise a subpath deployment
+ * (e.g. base href "/clearml/") ends up duplicated: "/clearml/clearml" -> 404.
+ *
+ * Tolerant of a trailing slash on `baseHref` (LocationStrategy.getBaseHref() keeps it, e.g.
+ * "/clearml/") and anchored to the start so unrelated paths (e.g. "/clearmlfoo") are untouched.
+ */
+export const stripBaseHref = (path: string, baseHref: string): string => {
+  if (!path || !baseHref || baseHref === '/') {
+    return path;
+  }
+  const normalizedBase = baseHref.replace(/\/$/, '');
+  if (path === normalizedBase || path.startsWith(normalizedBase + '/')) {
+    return path.slice(normalizedBase.length) || '/';
+  }
+  return path;
 }

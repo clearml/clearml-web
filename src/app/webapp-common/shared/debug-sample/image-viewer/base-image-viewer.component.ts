@@ -10,6 +10,7 @@ import {Store} from '@ngrx/store';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {last} from 'lodash-es';
 import {isFileserverUrl} from '~/shared/utils/url';
+import {isSafeNavigationUrl} from '@common/shared/utils/safe-url';
 import {IsVideoPipe} from '@common/shared/pipes/is-video.pipe';
 import {IsAudioPipe} from '@common/shared/pipes/is-audio.pipe';
 import {resetViewer} from '@common/shared/debug-sample/debug-sample.actions';
@@ -23,7 +24,7 @@ export interface ImageViewerData {
   isAllMetrics: boolean;
   withoutNavigation: boolean;
   url: string;
-  embedFunction: (DOMRect, metric: string, variant: string) => null;
+  embedFunction: (domRect: DOMRect, metric: string, variant: string) => null;
   snippetsMetaData: {
     task: string;
     metric: string;
@@ -79,7 +80,7 @@ export abstract class BaseImageViewerComponent implements OnDestroy {
 
   protected imageHeight = computed(() => Math.floor(this.debugImage().nativeElement.naturalHeight * this.scaleOffset().scale));
   protected imageWidth = computed(() => Math.floor(this.debugImage().nativeElement.naturalWidth * this.scaleOffset().scale));
-  private wheelingTimeout;
+  private wheelingTimeout: ReturnType<typeof setTimeout>;
   maxScale: number;
   private viewerInitialized: boolean;
   private lastZoomMode: 'oneToOne' | 'fit';
@@ -225,8 +226,10 @@ export abstract class BaseImageViewerComponent implements OnDestroy {
   }
 
   downloadImage() {
-    if (this.currentDebugImage) {
-      const src = new URL(this.url() ?? this.currentDebugImage.url);
+    const url = this.url() ?? this.currentDebugImage?.url;
+    // The sample URL is user-written: never navigate to a javascript:/data: URL.
+    if (this.currentDebugImage && isSafeNavigationUrl(url) && URL.canParse(url)) {
+      const src = new URL(url);
       if (isFileserverUrl(this.currentDebugImage.url)) {
         src.searchParams.set('download', '');
       }

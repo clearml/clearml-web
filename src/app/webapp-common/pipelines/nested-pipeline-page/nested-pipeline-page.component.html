@@ -18,7 +18,7 @@
   (toggleNestedView)="toggleNestedView($event)"
   class="nested-project-view"
   >
-  <button create-button mat-flat-button (click)="createPipeline()">
+  <button create-button mat-flat-button (click)="createPipeline()" data-id="newPipelineButton">
     <mat-icon fontSet="al" fontIcon="al-ico-add"></mat-icon>
     NEW PIPELINE
   </button>
@@ -27,16 +27,16 @@
     <div class="title-icon">
       <mat-icon fontSet="al" fontIcon="al-ico-pipelines" class="xxl"></mat-icon>
     </div>
-    <div class="title">NO PIPELINES TO SHOW</div>
-    <div class="sub-title">Run your first pipeline to see it displayed here
+    <div class="title" data-id="pipelinesEmptyStateTitle">NO PIPELINES TO SHOW</div>
+    <div class="sub-title" data-id="pipelinesEmptyStateSubtitle">Run your first pipeline to see it displayed here
       @if (allExamples) {
         or <a href=""
         (click)="$event.preventDefault(); createPipelineExamples()"
-        class="link">generate example
+        class="link" data-id="generateExampleLink">generate example
       </a>
     }
   </div>
-  <sm-pipelines-empty-state [initPipelineCode]="initPipelineCode" [createButton]="true"></sm-pipelines-empty-state>
+  <sm-pipelines-empty-state [initPipelineCode]="initPipelineCode()" [createButton]="true"></sm-pipelines-empty-state>
 </div>
 </sm-nested-project-view-page>
 

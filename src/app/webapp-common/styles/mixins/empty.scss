@@ -4,7 +4,7 @@
     font-size: 14px;
     display: flex;
     position: absolute;
-    width: 100%;
+    width: calc(100% - 32px);
 
     > span {
       position: sticky;

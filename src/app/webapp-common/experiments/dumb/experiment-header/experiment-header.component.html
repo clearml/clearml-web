@@ -57,7 +57,7 @@
     }
 
     @if (tableMode() === 'compare' && compareView() === 'scalars') {
-      <button mat-icon-button (click)="toggleShowCompareSettings.emit()" [class.menu-opened]="showCompareScalarSettings()" smTooltip="Settings">
+      <button mat-icon-button data-id="compareSettingsButton" (click)="toggleShowCompareSettings.emit()" [class.menu-opened]="showCompareScalarSettings()" smTooltip="Settings">
         <mat-icon fontSet="al" fontIcon="al-ico-tune" [class.active]="showCompareScalarSettings()"></mat-icon>
       </button>
     }
@@ -97,7 +97,7 @@
 <ng-template #hyperParamsTemplate let-sectionData>
   <sm-select-hyper-params-for-custom-col
     class="hyper-params-custom-col"
-    [tableCols]="tableCols()"
+    [tableCols]="$any(tableCols())"
     [hyperParams]="sectionData.options"
     (goBack)="customColumnMode = customColumnModeEnum.Standard"
     (selectedHyperParamToShow)="selectedHyperParamToShow.emit($event)"

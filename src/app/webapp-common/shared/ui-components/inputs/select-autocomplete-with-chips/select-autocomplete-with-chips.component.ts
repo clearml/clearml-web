@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component, computed, effect,
   ElementRef,
   EventEmitter,
@@ -34,7 +33,6 @@ export interface IOption {
   selector: 'sm-select-autocomplete-with-chips',
   templateUrl: './select-autocomplete-with-chips.component.html',
   styleUrls: ['./select-autocomplete-with-chips.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -58,7 +56,7 @@ export interface IOption {
 
 export class SelectAutocompleteWithChipsComponent implements ControlValueAccessor {
 
-  onChange: (any) => void;
+  onChange: (value: unknown) => void;
   onTouched: () => void;
 
   separatorKeysCodes: number[] = [ENTER, COMMA];

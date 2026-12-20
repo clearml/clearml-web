@@ -1,9 +1,8 @@
 import {allItemsAreSelected} from '../../../utils/shared-utils';
 import {unionBy} from 'lodash-es';
 import {computed, DestroyRef, Directive, effect, inject, input, output, viewChild,} from '@angular/core';
-import {ISmCol, TABLE_SORT_ORDER, TableSortOrderEnum} from './table.consts';
+import {ISmCol, TABLE_SORT_ORDER, TableSortOrderEnum, SortMeta} from './table.consts';
 import {TableComponent} from './table.component';
-import {SortMeta} from 'primeng/api';
 import {EntityTypeEnum} from '~/shared/constants/non-common-consts';
 import {sortByArr} from '../../../pipes/show-selected-first.pipe';
 import {
@@ -40,8 +39,8 @@ export abstract class BaseTableView {
   currentUserId = input<string>();
 
 
-  filterSearchChanged = output<{colId: string; value}>();
-  filterChanged = output<{col: ISmCol; value; andFilter?: boolean}>();
+  filterSearchChanged = output<{colId: string; value: {value: string; loadMore?: boolean}}>();
+  filterChanged = output<{col: ISmCol; value: unknown; andFilter?: boolean}>();
   columnsReordered = output<string[]>();
   cardsCollapsedChanged = output();
   closePanel = output();
@@ -52,7 +51,7 @@ export abstract class BaseTableView {
   convertStatusMap = computed<Record<string, string>>(() =>
     this.entityType() === EntityTypeEnum.dataset && DATASETS_STATUS_LABEL
   );
-  protected tableSortFieldsObject = computed(() => this.tableSortFields()?.reduce((acc, sortField, i) => {
+  protected tableSortFieldsObject = computed(() => this.tableSortFields()?.reduce<Record<string, {index: number; field: string; order: TableSortOrderEnum}>>((acc, sortField, i) => {
     acc[sortField.field] = {
       index: i,
       field: sortField.field,
@@ -61,9 +60,9 @@ export abstract class BaseTableView {
     return acc;
   }, {}) ?? {});
 
-  protected selectionState = computed(() => !this.selectedEntitiesKey ? null : allItemsAreSelected(this[this.entitiesKey](), this[this.selectedEntitiesKey]()) ?
+  protected selectionState = computed(() => !this.selectedEntitiesKey ? null : allItemsAreSelected((this as unknown as Record<string, () => {id?: string}[]>)[this.entitiesKey]() as {id: string}[], (this as unknown as Record<string, () => {id?: string}[]>)[this.selectedEntitiesKey]() as {id: string}[]) ?
     'All' :
-    this[this.selectedEntitiesKey]()?.length > 0 ?
+    (this as unknown as Record<string, () => {id?: string}[]>)[this.selectedEntitiesKey]()?.length > 0 ?
       'Partial' :
       'None'
   );
@@ -88,9 +87,9 @@ export abstract class BaseTableView {
   }
 
   headerCheckboxClicked() {
-    let selectionUnion;
+    let selectionUnion: {id: string}[];
     if (this.selectionState() === 'None') {
-      selectionUnion = unionBy(this[this.entitiesKey](), this[this.selectedEntitiesKey](), 'id');
+      selectionUnion = unionBy((this as unknown as Record<string, () => {id: string}[]>)[this.entitiesKey](), (this as unknown as Record<string, () => {id: string}[]>)[this.selectedEntitiesKey](), 'id');
     } else {
       selectionUnion = [];
     }
@@ -104,15 +103,15 @@ export abstract class BaseTableView {
   protected getSelectionRange<T extends {id?: string}>(change: { value: boolean; event: Event }, entity: T): T[] {
     let addList = [entity];
     if ((change.event as MouseEvent).shiftKey && this.prevSelected) {
-      let index1 = this[this.entitiesKey]().findIndex(e => e.id === this.prevSelected);
-      let index2 = this[this.entitiesKey]().findIndex(e => e.id === entity.id);
+      let index1 = (this as unknown as Record<string, () => T[]>)[this.entitiesKey]().findIndex((e: T) => e.id === this.prevSelected);
+      let index2 = (this as unknown as Record<string, () => T[]>)[this.entitiesKey]().findIndex((e: T) => e.id === entity.id);
       if (index1 > index2) {
         [index1, index2] = [index2, index1];
       } else {
         index1++;
         index2++;
       }
-      addList = this[this.entitiesKey]().slice(index1, index2);
+      addList = (this as unknown as Record<string, () => T[]>)[this.entitiesKey]().slice(index1, index2);
       this.prevDeselect = entity.id;
     }
     this.prevSelected = entity.id;
@@ -123,26 +122,26 @@ export abstract class BaseTableView {
     let list = [entity.id];
     const prev = this.prevDeselect || this.prevSelected;
     if ((change.event as MouseEvent).shiftKey && prev) {
-      let index1 = this[this.entitiesKey]().findIndex(e => e.id === prev);
-      let index2 = this[this.entitiesKey]().findIndex(e => e.id === entity.id);
+      let index1 = (this as unknown as Record<string, () => T[]>)[this.entitiesKey]().findIndex((e: T) => e.id === prev);
+      let index2 = (this as unknown as Record<string, () => T[]>)[this.entitiesKey]().findIndex((e: T) => e.id === entity.id);
       if (index1 > index2) {
         [index1, index2] = [index2, index1];
       } else {
         index1++;
       }
-      list = this[this.entitiesKey]().slice(index1, index2 + 1).map(e => e.id);
+      list = (this as unknown as Record<string, () => T[]>)[this.entitiesKey]().slice(index1, index2 + 1).map((e: T) => e.id);
       this.prevSelected = entity.id;
     }
     this.prevDeselect = entity.id;
     return list;
   }
 
-  tableFilterChanged(col: ISmCol, event) {
+  tableFilterChanged(col: ISmCol, event: {value: unknown; andFilter?: boolean}) {
     this.filterChanged.emit({col, value: event.value, andFilter: event.andFilter});
     this.scrollTableToTop();
   }
 
-  sortOptionsList(list: IOption[], values) {
+  sortOptionsList(list: IOption[], values: unknown[]) {
     return list.toSorted((a, b) =>
       sortByArr(a.value, b.value, [null, ...(values || [])]));
   }
@@ -160,7 +159,7 @@ export abstract class BaseTableView {
   }
 
   scrollTableToTop() {
-    this.table()?.table().scrollTo({top: 0});
+    this.table()?.scrollTo({top: 0});
   }
 
   afterTableInit() {
@@ -170,12 +169,12 @@ export abstract class BaseTableView {
     }
   }
 
-  abstract emitSelection(selection: {id: string}[]);
+  abstract emitSelection(selection: {id: string}[]): void;
 
-  abstract openContextMenu(data: { e: Event; rowData; single?: boolean; backdrop?: boolean });
+  abstract openContextMenu(data: { e: Event; rowData: unknown; single?: boolean; backdrop?: boolean }): void;
 
   private clickDelayHandle: number;
-  cardClicked($event: MouseEvent, experiment) {
+  cardClicked($event: MouseEvent, experiment: unknown) {
     if (this.clickDelayHandle) {
       window.clearTimeout(this.clickDelayHandle);
       this.clickDelayHandle = null;

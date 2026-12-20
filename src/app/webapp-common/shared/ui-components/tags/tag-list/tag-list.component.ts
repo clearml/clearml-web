@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, signal} from '@angular/core';
+import {Component, computed, ElementRef, inject, input, output, signal} from '@angular/core';
 import {TagColorService} from '../../../services/tag-color.service';
 import {Observable} from 'rxjs';
 import {UserTagComponent} from '@common/shared/ui-components/tags/user-tag/user-tag.component';
@@ -18,7 +18,6 @@ export interface Tag {
   selector: 'sm-tag-list',
   templateUrl: './tag-list.component.html',
   styleUrls: ['./tag-list.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     UserTagComponent,
     PushPipe,

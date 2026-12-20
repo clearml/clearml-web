@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {Actions, createEffect, ofType} from '@ngrx/effects';
 import * as metricsValuesActions from '../actions/experiments-compare-metrics-values.actions';
 import {activeLoader, deactivateLoader, setServerError} from '@common/core/actions/layout.actions';
@@ -12,9 +12,10 @@ import {ModelsGetAllExResponse} from '~/business-logic/model/models/modelsGetAll
 
 @Injectable()
 export class ExperimentsCompareMetricsValuesEffects {
+  private actions$ = inject(Actions);
+  tasksApiService = inject(ApiTasksService);
+  private modelsApi = inject(ApiModelsService);
 
-  constructor(private actions$: Actions, public tasksApiService: ApiTasksService, private modelsApi: ApiModelsService) {
-  }
 
   activeLoader = createEffect(() => this.actions$.pipe(
     ofType(metricsValuesActions.getComparedExperimentsMetricsValues),
@@ -25,7 +26,7 @@ export class ExperimentsCompareMetricsValuesEffects {
     ofType(metricsValuesActions.getComparedExperimentsMetricsValues),
     mergeMap((action) => this.fetchEntities$(action)
       .pipe(
-        map(res => action.taskIds.map(id => res[action.entity === EntityTypeEnum.model ? 'models' : 'tasks'].find(ex => ex.id === id)).filter(ex => !!ex)),
+        map(res => action.taskIds.map(id => (res[action.entity === EntityTypeEnum.model ? 'models' : 'tasks'] as {id?: string}[]).find((ex: {id?: string}) => ex.id === id)).filter(ex => !!ex)),
         mergeMap(experiments => [
           metricsValuesActions.setComparedExperiments({experiments}),
           deactivateLoader(action.type)]),
@@ -37,7 +38,7 @@ export class ExperimentsCompareMetricsValuesEffects {
     )
   ));
 
-  fetchEntities$(action) {
+  fetchEntities$(action: ReturnType<typeof metricsValuesActions.getComparedExperimentsMetricsValues>) {
     return action.entity === EntityTypeEnum.model ? this.modelsApi.modelsGetAllEx({
         id: action.taskIds,
         // eslint-disable-next-line @typescript-eslint/naming-convention

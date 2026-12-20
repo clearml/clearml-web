@@ -15,13 +15,13 @@
       (inlineActiveStateChanged)="editExperimentName($event)"
       >
       <div class="experiment-name">
-        <span [smTooltip]="experiment()?.name" smShowTooltipIfEllipsis>{{experiment()?.name}}</span>
+        <span [smTooltip]="experiment()?.name" smShowTooltipIfEllipsis data-id="experimentNameText">{{experiment()?.name}}</span>
       </div>
     </sm-inline-edit>
   </div>
   <div class="d-flex align-items-center ms-auto gap-3">
     @if ((!minimized()) && shared()) {
-      <div class="shared line-item"
+      <div class="shared line-item" data-id="sharedBadge"
         ><i class="al-icon al-ico-link sm-md"></i></div>
       }
     <ng-content select=".linkToOrigin"></ng-content>
@@ -123,6 +123,7 @@
       #tagsMenuTrigger="matMenuTrigger"
       [matMenuTriggerFor]="tagsMenu.matMenu()"
       (menuClosed)="tagsMenuClosed()"
+      data-id="tagsMenuAnchor"
     ></span>
     <sm-tags-menu
       #tagsMenu

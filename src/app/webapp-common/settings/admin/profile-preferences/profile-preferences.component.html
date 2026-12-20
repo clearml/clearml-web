@@ -1,31 +1,36 @@
 <div class="toggles">
   <sm-usage-stats #usage [class.d-none]="!usage.shown"></sm-usage-stats>
-  @if (admin() || usage.shown) {
-    <mat-slide-toggle
-      (change)="statsChange($event)"
-      [checked]="show()"
-      color="accent"
+  @if (!hideForConsumers()) {
+    @if (admin() || usage.shown) {
+      <mat-slide-toggle
+        (change)="statsChange($event)"
+        [checked]="show()"
+        color="accent"
+        data-id="showHiddenProjectsToggle"
       ><span class="d-flex-center">Show Hidden Projects<i class="al-icon al-ico-ghost sm ms-3"></i></span>
+      </mat-slide-toggle>
+    }
+    <mat-slide-toggle
+      (change)="toggleExamples($event)"
+      [checked]="hideExamples()"
+      color="accent"
+      data-id="hideExamplesToggle"
+    >Don't show {{ config.configuration().brandName }} examples
     </mat-slide-toggle>
   }
-  <mat-slide-toggle
-    (change)="toggleExamples($event)"
-    [checked]="hideExamples()"
-    color="accent"
-    >Don't show ClearML examples
-  </mat-slide-toggle>
   @if (supportReScaling) {
     <mat-slide-toggle
       (change)="hidpiChange($event)"
       [checked]="disableHidpi"
+      data-id="disableHidpiToggle"
     >
       <div class="d-flex-center">
         Disable HiDPI browser scale override
         <mat-icon fontSet="al" fontIcon="al-ico-info-circle" class="sm info ms-3"
                   data-id="hidpiInfoIcon"
-                  smTooltip="ClearML dynamically sets the browser scaling factor for an optimal page layout. Disable for default desktop scale."
+                  smTooltip="{{ config.configuration().brandName }} dynamically sets the browser scaling factor for an optimal page layout. Disable for default desktop scale."
         ></mat-icon>
-        <a href="#" class="reload hidden ms-3" [class.hidden]="!disableHidpiChanged" (click)="$event.preventDefault(); reload($event)">Reload to apply</a>
+        <a href="#" class="reload hidden ms-3" [class.hidden]="!disableHidpiChanged" (click)="$event.preventDefault(); reload($event)" data-id="reloadToApplyLink">Reload to apply</a>
       </div>
     </mat-slide-toggle>
   }
@@ -34,20 +39,24 @@
       (change)="setNeverShowTipsAgain($event)"
       [checked]="neverShowTipsAgain()?.includes(popupId)"
       color="accent"
-      >Don't show pro tips periodically
+      data-id="neverShowTipsToggle"
+    >Don't show pro tips periodically
     </mat-slide-toggle>
   }
-  @if (!this.config.configuration().enterpriseServer) {
+  @if (this.config.configuration().communityServer) {
     <mat-slide-toggle
       (change)="toggleEnterpriseFeatures($event.checked)"
       [checked]="hideEnterpriseFeatures()"
       color="accent"
-    >Don't show Enterprise Features</mat-slide-toggle>
+      data-id="hideEnterpriseFeaturesToggle"
+    >Don't show Enterprise Features
+    </mat-slide-toggle>
   }
   <mat-slide-toggle
     (change)="toggleBlockUserScript($event)"
     [checked]="blockUserScripts()"
-    [disabled]="config.configuration().blockUserScript"
+    [disabled]="enforcedBlockUserScripts()"
+    data-id="blockUserScriptsToggle"
   >
     <div class="d-flex-center">
       Block running user's scripts in the browser
@@ -57,17 +66,18 @@
       ></mat-icon>
     </div>
   </mat-slide-toggle>
-    <mat-slide-toggle
-      (change)="hideSpecificContainerArguments($event)"
-      [checked]="!!hideRedactedArguments()"
-    >
-      <div class="d-flex-center">
-        Hide specific container arguments
-        <mat-icon fontSet="al" fontIcon="al-ico-info-circle" class="sm info ms-3"
-                  data-id="hideSpecificargInfoIcon"
-                  smTooltip="Redact the values for the specified container environment variables in the task execution page"
-        ></mat-icon>
-        <button class="ms-2" mat-button data-id="editButton" (click)="editHideSpecificContainerArguments()">Edit</button>
-      </div>
-    </mat-slide-toggle>
+  <mat-slide-toggle
+    (change)="hideSpecificContainerArguments($event)"
+    [checked]="!!hideRedactedArguments()"
+    data-id="hideRedactedArgumentsToggle"
+  >
+    <div class="d-flex-center">
+      Hide specific container arguments
+      <mat-icon fontSet="al" fontIcon="al-ico-info-circle" class="sm info mx-3"
+                data-id="hideSpecificargInfoIcon"
+                smTooltip="Redact the values for the specified container environment variables in the task execution page"
+      ></mat-icon>
+      <a href="#" data-id="editButton" (click)="$event.preventDefault(); $event.stopPropagation(); editHideSpecificContainerArguments()">Edit</a>
+    </div>
+  </mat-slide-toggle>
 </div>

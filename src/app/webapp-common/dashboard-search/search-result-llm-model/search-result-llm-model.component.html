@@ -1,0 +1,9 @@
+<sm-result-line
+  class="pointer"
+  data-id="llmModelSearchResultRow"
+  (click)="llmModelSelected.emit(entity())"
+  [fontIcon]="'al-ico-model-endpoints'"
+  [label]="entity().name"
+  [tags]="[]"
+  [statusOptionsLabels]="{}"
+></sm-result-line>

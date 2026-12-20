@@ -34,7 +34,6 @@ import {createFiltersFromStore, encodeColumns, encodeOrder, getTagsFilters} from
 import {emptyAction} from '~/app.constants';
 import {ApiProjectsService} from '~/business-logic/api-services/projects.service';
 import {SearchState} from '../../common-search/common-search.reducer';
-import {SortMeta} from 'primeng/api';
 import {
   CountAvailableAndIsDisableSelectedFiltered,
   MenuItems,
@@ -44,9 +43,8 @@ import {
   selectionDisabledPublishModels,
   selectionDisabledTags
 } from '../../shared/entity-page/items.utils';
-import {FilterMetadata} from 'primeng/api';
 import {ModelsGetAllExResponse} from '~/business-logic/model/models/modelsGetAllExResponse';
-import {ISmCol} from '../../shared/ui-components/data/table/table.consts';
+import {ISmCol, SortMeta, FilterMetadata} from '../../shared/ui-components/data/table/table.consts';
 import {hasValue} from '../../shared/utils/helpers.util';
 import {
   ProjectsGetModelMetadataValuesResponse
@@ -71,12 +69,12 @@ export class ModelsViewEffects {
   private userPreferences = inject(UserPreferences);
 
   activeLoader = createEffect(() => this.actions$.pipe(
-    ofType(actions.getNextModels, actions.globalFilterChanged, actions.fetchModelsRequested, actions.selectAllModels),
+    ofType(actions.getNextModels, actions.globalFilterChanged, actions.fetchModelsRequested, actions.selectAllModels, actions.showSelectedOnly),
     filter((action) => !(action as ReturnType<typeof actions.refreshModels>).hideLoader),
     map(() => activeLoader('Fetch Models'))
   ));
 
-  private getPathsFromAction(action): string[] {
+  private getPathsFromAction(action: Action & {projectId?: string}): string[] {
     switch (action.type) {
       case actions.setTableSort.type:
         return [`models.view.projectColumnsSortOrder.${action.projectId}`];
@@ -217,9 +215,9 @@ export class ModelsViewEffects {
     ofType(setProjectUsers),
     concatLatestFrom(() => this.store.select(modelsSelectors.selectTableFilters)),
     map(([action, filters]) => {
-      const userFiltersValue = filters?.user?.['name']?.value ?? [];
+      const userFiltersValue = (filters?.user as Record<string, FilterMetadata>)?.['name']?.value ?? [];
       const resIds = action.users.map(user => user.id);
-      const shouldGetFilteredUsersNames = !(userFiltersValue.every(id => resIds.includes(id)));
+      const shouldGetFilteredUsersNames = !(userFiltersValue.every((id: string) => resIds.includes(id)));
       return shouldGetFilteredUsersNames ? getFilteredUsers({filteredUsers: userFiltersValue}) : emptyAction();
     })
   ));
@@ -320,7 +318,7 @@ export class ModelsViewEffects {
                   resActions.push(getModelInfo({id: selectedModel.id}));
                 }
               }
-              if (selectedModel && action.autoRefresh && isEqual(models?.map(model => model.id).sort(), res.models.map(model => model.id).sort())) {
+              if (selectedModel && action.autoRefresh && isEqual(models?.map((model: {id: string}) => model.id).sort(), res.models.map((model: {id: string}) => model.id).sort())) {
                 resActions.push(actions.setModelsInPlace({models: res.models}));
               } else {
                 resActions.push(actions.setModels({models: res.models}));
@@ -456,7 +454,7 @@ export class ModelsViewEffects {
     mergeMap(([, models]) => [actions.setTableMode({mode: models.length > 0 ? 'info' : 'table'})])
   ));
 
-  getReadyFilter(tableFilters) {
+  getReadyFilter(tableFilters: Record<string, FilterMetadata>) {
     switch (tableFilters?.ready?.value?.length) {
       case 0:
         return null;
@@ -535,7 +533,7 @@ export class ModelsViewEffects {
     const metaColsFilters = metaCols ? flatten(metaCols.map(col => col.getter || col.id)) : [];
     const only_fields = [...new Set([...MODELS_ONLY_FIELDS, ...colsFilters, ...metaColsFilters])];
     const tableFilters = createFiltersFromStore(filters, true);
-    delete tableFilters['tags'];
+    delete (tableFilters as Record<string, unknown>)['tags'];
     return {
       id: selectedIds,
       ...tableFilters,
@@ -613,7 +611,7 @@ export class ModelsViewEffects {
     )
   );
 
-  setModelsUrlParams(filters, sortFields, isArchived, columns, isDeep) {
+  setModelsUrlParams(filters: Record<string, FilterMetadata>, sortFields: SortMeta[], isArchived: boolean, columns: string[], isDeep: boolean) {
     this.store.dispatch(setURLParams({filters, orders: sortFields, isArchived, columns, isDeep}));
   }
 
@@ -634,7 +632,7 @@ export class ModelsViewEffects {
       this.router.navigate(['projects', modelProject, 'models'], {queryParamsHandling: 'preserve', replaceUrl});
   }
 
-  isSelectedModelInCheckedModels(checkedModels, selectedModel) {
-    return selectedModel && checkedModels.map(model => model.id).includes(selectedModel.id);
+  isSelectedModelInCheckedModels(checkedModels: SelectedModel[], selectedModel: SelectedModel) {
+    return selectedModel && checkedModels.map((model: SelectedModel) => model.id).includes(selectedModel.id);
   }
 }

@@ -7,6 +7,8 @@
 @forward "customizations/slider";
 @use "customizations/colors";
 @use "customizations/dialogs";
+@use "customizations/form-fields";
+@use "customizations/tooltip";
 
 
 body {
@@ -16,4 +18,6 @@ body {
 @mixin components($theme) {
   @include colors.generate-colors($theme);
   @include dialogs.dialogs($theme);
+  @include form-fields.form-fields($theme);
+  @include tooltip.tooltips($theme);
 }

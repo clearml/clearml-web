@@ -1,0 +1,14 @@
+@if (parsed().frontmatter && showFrontmatter()) {
+  <mat-expansion-panel class="frontmatter-panel" [expanded]="false">
+    <mat-expansion-panel-header>
+      <mat-panel-title>Frontmatter</mat-panel-title>
+    </mat-expansion-panel-header>
+    <pre class="frontmatter" data-id="skillFrontmatterContent">{{ parsed().frontmatter }}</pre>
+  </mat-expansion-panel>
+}
+
+@if (bodyHtml()) {
+  <div class="skill-md-body" data-id="skillMdBody" [innerHTML]="bodyHtml()"></div>
+} @else {
+  <div class="skill-md-empty" data-id="skillMdEmptyMessage">This skill has no document content.</div>
+}

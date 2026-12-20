@@ -4,7 +4,8 @@ import {concatLatestFrom} from '@ngrx/operators';
 import {ApiProjectsService} from '~/business-logic/api-services/projects.service';
 import {requestFailed} from '../core/actions/http.actions';
 import {activeLoader, deactivateLoader, setServerError} from '../core/actions/layout.actions';
-import {addToProjectsList, getAllProjectsPageProjects, setCurrentScrollId, setNoMoreProjects, setProjectsOrderBy, setProjectsSearchQuery, showExampleDatasets, showExamplePipelines, updateProject, updateProjectSuccess} from './common-projects.actions';
+import {addToProjectsList, getAllProjectsPageProjects, resetProjects, setCurrentScrollId, setNoMoreProjects, setProjectsOrderBy, setProjectsSearchQuery, showExampleDatasets, showExamplePipelines, updateProject, updateProjectSuccess} from './common-projects.actions';
+import {setShowOtherHomes} from '../core/actions/projects.actions';
 import {selectProjectsOrderBy, selectProjectsScrollId, selectProjectsSearchQuery, selectProjectsSortOrder} from './common-projects.reducer';
 import {Store} from '@ngrx/store';
 import {TABLE_SORT_ORDER} from '../shared/ui-components/data/table/table.consts';
@@ -16,10 +17,11 @@ import {selectCurrentUser, selectShowOnlyUserWork} from '../core/reducers/users-
 import {ProjectsGetAllExResponse} from '~/business-logic/model/projects/projectsGetAllExResponse';
 import {
   selectHideExamples, selectMainPageTagsFilter, selectMainPageTagsFilterMatchMode,
-  selectMainPageUsersFilter, selectSelectedProject, selectSelectedProjectId, selectShowHidden
+  selectMainPageUsersFilter, selectSelectedProject, selectSelectedProjectId, selectShowHidden, selectShowOtherHomes
 } from '../core/reducers/projects.reducer';
 import {forkJoin, of} from 'rxjs';
 import {Project} from '~/business-logic/model/projects/project';
+import {ProjectsGetAllResponseSingleSubProjects} from '~/business-logic/model/projects/projectsGetAllResponseSingleSubProjects';
 import {setSelectedProjectStats} from '../core/actions/projects.actions';
 import {ActivatedRoute} from '@angular/router';
 import {ProjectsUpdateResponse} from '~/business-logic/model/projects/projectsUpdateResponse';
@@ -65,6 +67,12 @@ export class CommonProjectsEffects {
     )
   ));
 
+  /** An admin's "Users' Home projects" choice (DAG-20977) lists the page again, as the filters do. */
+  showOtherHomesChanged = createEffect(() => this.actions.pipe(
+    ofType(setShowOtherHomes),
+    mergeMap(() => [resetProjects(), getAllProjectsPageProjects()])
+  ));
+
   getAllProjects = createEffect(() => this.actions.pipe(
     ofType(getAllProjectsPageProjects),
     concatLatestFrom(() => [
@@ -93,11 +101,12 @@ export class CommonProjectsEffects {
             this.store.select(selectMainPageTagsFilter),
             this.store.select(selectMainPageTagsFilterMatchMode),
             this.store.select(selectMainPageUsersFilter),
+            this.store.select(selectShowOtherHomes),
           ]),
 
           switchMap(([currentProject,
                        orderBy, sortOrder, searchQuery, scrollId, user, showOnlyUserWork, showHidden, hideExamples,
-                       mainPageTagsFilter, mainPageTagsFilterMatchMode, mainPageUsersFilter]
+                       mainPageTagsFilter, mainPageTagsFilterMatchMode, mainPageUsersFilter, showOtherHomes]
             ) => {
               const selectedProjectName = selectSelectedProjectId && projectId && projectId !== '*' ? currentProject?.name : null;
               const selectedProjectBasename = selectedProjectName?.split('/').at(-1);
@@ -140,6 +149,8 @@ export class CommonProjectsEffects {
                   ...(mainPageUsersFilter?.length > 0 && {active_users:mainPageUsersFilter}),
                   ...(showOnlyUserWork && user?.id && {active_users: [user.id]}),
                   ...((showHidden) && {search_hidden: true}),
+                  // the other users' Homes, on the projects page, for an admin who asked (DAG-20977)
+                  ...(projectsView && showOtherHomes && user?.can_list_other_homes && {include_other_homes: true}),
                   ...(hideExamples && {allow_public: false}),
                   order_by: ['featured', ...(orderBy ? [sortOrder === TABLE_SORT_ORDER.DESC ? '-' + orderBy : orderBy] : [])],
                   only_fields: ['name', 'company', 'user', 'created', 'default_output_destination', 'basename', 'system_tags']
@@ -205,7 +216,7 @@ export class CommonProjectsEffects {
                         currentProjectRes?.projects?.length === 0 ?
                           {
                             isRoot: true,
-                            sub_projects: null,
+                            sub_projects: null as ProjectsGetAllResponseSingleSubProjects[],
                             name: `[${selectedProjectName}]`,
                             basename: `[${selectedProjectBasename}]`
                           } :
@@ -213,7 +224,7 @@ export class CommonProjectsEffects {
                             ...currentProjectRes.projects[0],
                             id: projectId,
                             isRoot: true,
-                            sub_projects: null,
+                            sub_projects: null as ProjectsGetAllResponseSingleSubProjects[],
                             name: !selectedProjectName && currentProjectRes.projects[0].stats ? '[Root]' : `[${selectedProjectName}]`,
                             basename: !selectedProjectName && currentProjectRes.projects[0].stats ? '[Root]' : `[${selectedProjectBasename}]`
                           },

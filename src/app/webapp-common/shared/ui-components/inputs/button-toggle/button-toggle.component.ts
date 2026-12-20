@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, forwardRef} from '@angular/core';
+import {Component, input, forwardRef} from '@angular/core';
 import {FormControl, ReactiveFormsModule, ControlValueAccessor, NG_VALUE_ACCESSOR} from '@angular/forms';
 import {RippleButtonComponent} from '@common/shared/ui-components/buttons/ripple-button/ripple-button.component';
 import {MatButtonToggleModule} from '@angular/material/button-toggle';
@@ -12,6 +12,8 @@ export interface Option<D> {
   label: string;
   icon?: string;
   ripple?: boolean;
+  /** Grey out this single option (the whole group can still be disabled via `disabled`). */
+  disabled?: boolean;
 }
 
 
@@ -19,7 +21,6 @@ export interface Option<D> {
     selector: 'sm-button-toggle',
     templateUrl: './button-toggle.component.html',
     styleUrls: ['./button-toggle.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButtonToggleModule,
         TooltipDirective,

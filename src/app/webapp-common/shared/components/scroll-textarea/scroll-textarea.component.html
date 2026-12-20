@@ -22,7 +22,7 @@
       [style.min-height]="minHeight()"
       [class.disabled]="disabled()"
       [class.isReadonly]="!editable()">
-      <div *cdkVirtualFor="let line of lines(); let lineIndex=index" class="line">@for (part of (search ? split(line, search) : [[line, search]]); track part; let last = $last) {
+      <div *cdkVirtualFor="let line of lines(); let lineIndex=index" class="line" data-id="diffLine">@for (part of (search ? split(line, search) : [[line, search]]); track part; let last = $last) {
         <span
           >{{part[0]}}@if (!last) {
           <span class="found" [class.current]="indexes[index] === lineIndex"
@@ -33,7 +33,7 @@
   </div>
 }
 @if ((forceEmpty() || (!showSpinner() && !formData()?.length)) && !editable()) {
-  <span class="no-changes">{{emptyMessage()}}</span>
+  <span class="no-changes" data-id="noChangesMessage">{{emptyMessage()}}</span>
 }
 @if (showSpinner()) {
   <mat-spinner class="mx-auto mt-3" [diameter]="32" [strokeWidth]="4" color="accent"></mat-spinner>

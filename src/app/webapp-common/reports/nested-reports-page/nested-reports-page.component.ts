@@ -1,3 +1,4 @@
+import {FilterMetadata} from '@common/shared/ui-components/data/table/table.consts';
 import {Component, OnInit, OnDestroy} from '@angular/core';
 import {
   NestedProjectViewPageComponent,
@@ -20,7 +21,7 @@ import {MatButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
 import {decodeFilter, encodeFilters} from '@common/shared/utils/tableParamEncode';
 import {setURLParams} from '@common/core/actions/router.actions';
-import {FilterMetadata} from 'primeng/api';
+import {ProjectsGetAllResponseSingle} from '~/business-logic/model/projects/projectsGetAllResponseSingle';
 
 @Component({
     selector: 'sm-nested-reports-page',
@@ -57,7 +58,7 @@ export class NestedReportsPageComponent extends ReportsPageComponent implements 
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected override getExtraProjects(selectedProjectId, selectedProject) {
+  protected override getExtraProjects(selectedProjectId: string, selectedProject: ProjectsGetAllResponseSingle): ProjectsGetAllResponseSingle[] {
     return [];
   }
 

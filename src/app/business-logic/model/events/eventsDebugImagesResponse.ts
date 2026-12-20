@@ -9,14 +9,13 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import {DebugImagesResponseMetrics} from '~/business-logic/model/events/debugImagesResponseMetrics';
 
 
 export interface EventsDebugImagesResponse {
     /**
      * Debug image events grouped by task metrics and iterations
      */
-    metrics?: Array<DebugImagesResponseMetrics>;
+    metrics?: Array<any>;
     /**
      * Scroll ID for getting more results
      */

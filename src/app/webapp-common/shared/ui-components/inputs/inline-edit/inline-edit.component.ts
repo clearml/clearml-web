@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   ElementRef,
   Renderer2,
@@ -22,7 +21,6 @@ import {MatIconButton} from '@angular/material/button';
   selector: 'sm-inline-edit',
   templateUrl: './inline-edit.component.html',
   styleUrls: ['./inline-edit.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'stopEditing()'
   },

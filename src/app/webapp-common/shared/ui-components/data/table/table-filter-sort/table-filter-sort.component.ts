@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -35,7 +34,6 @@ import {MatButton} from '@angular/material/button';
   selector: 'sm-table-filter-sort',
   templateUrl: './table-filter-sort.component.html',
   styleUrls: ['./table-filter-sort.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CheckboxThreeStateListComponent,
     TableFilterDurationNumericComponent,

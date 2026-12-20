@@ -59,11 +59,20 @@ export const selectTimeIsNow = createSelector(debugImages, (state) => state.time
 
 export const debugSamplesReducer = createReducer(
   initialState,
-  on(resetDebugImages, state => ({
+  on(resetDebugImages, (state, action): DebugImagesState => ({
     ...state,
     debugImages: initialState.debugImages,
     scrollId: initialState.scrollId,
-    noMore: initialState.noMore
+    noMore: initialState.noMore,
+    // On a task reset (fullReset) wipe the per-task state too. Otherwise a stale selected metric /
+    // optional-metrics list survives and re-populates the samples on the next (manual) refresh - the
+    // data would only disappear after a full browser reload. See DAG-19639.
+    // The plain reset (e.g. leaving the tab) keeps these so the metric selection is restored on return.
+    ...(action.fullReset && {
+      optionalMetrics: initialState.optionalMetrics,
+      selectedMetricsForTask: initialState.selectedMetricsForTask,
+      timeIsNow: initialState.timeIsNow
+    })
   })),
   on(setDebugImages, (state, action): DebugImagesState => ({...state, debugImages: {...state.debugImages, [action.task]: action.res}})),
   on(setExperimentsNames, (state, action): DebugImagesState => ({...state, tasks: action.tasks})),

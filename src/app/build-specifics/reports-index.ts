@@ -1,4 +1,5 @@
 import {provideStoreDevtools} from '@ngrx/store-devtools';
+import {Type} from '@angular/core';
 
 export const extCoreConfig = [
   provideStoreDevtools({
@@ -9,4 +10,5 @@ export const extCoreConfig = [
   })
 ];
 
-export const extCoreEffects =     []
+// Enterprise builds add extra effects here; the open edition has none.
+export const extCoreEffects: Type<unknown>[] = [];

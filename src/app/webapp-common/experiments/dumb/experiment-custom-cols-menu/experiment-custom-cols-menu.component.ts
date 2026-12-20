@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, EventEmitter, input, model, Output, TemplateRef} from '@angular/core';
+import {Component, computed, EventEmitter, input, model, Output, TemplateRef} from '@angular/core';
 import {CustomColumnMode} from '../../shared/common-experiments.const';
 import {ISmCol} from '@common/shared/ui-components/data/table/table.consts';
 import {MenuComponent} from '@common/shared/ui-components/panel/menu/menu.component';
@@ -12,7 +12,6 @@ import {MatButton} from '@angular/material/button';
     selector: 'sm-custom-cols-menu',
     templateUrl: './experiment-custom-cols-menu.component.html',
     styleUrls: ['./experiment-custom-cols-menu.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MenuComponent,
         CustomColumnsListComponent,

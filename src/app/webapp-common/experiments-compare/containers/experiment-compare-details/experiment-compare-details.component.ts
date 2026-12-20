@@ -1,10 +1,10 @@
-import {AfterViewInit, ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
+import {AfterViewInit, Component, OnInit} from '@angular/core';
 import {experimentListUpdated} from '../../actions/experiments-compare-details.actions';
 import {selectExperimentsDetails} from '../../reducers';
 import {filter, tap} from 'rxjs/operators';
-import {ExperimentCompareTree, IExperimentDetail} from '~/features/experiments-compare/experiments-compare-models';
+import {ExperimentCompareTree, ExperimentCompareTreeSection, IExperimentDetail} from '~/features/experiments-compare/experiments-compare-models';
 import {
-  convertConfigurationFromExperiments, convertContainerScriptFromExperiments, convertExperimentsArrays, convertNetworkDesignFromExperiments, getAllKeysEmptyObject, isDetailsConverted
+  convertConfigurationFromExperiments, convertContainerScriptFromExperiments, convertExperimentsArrays, convertNetworkDesignFromExperiments, convertUncommittedChangesFromExperiments, getAllKeysEmptyObject, isDetailsConverted
 } from '../../jsonToDiffConvertor';
 import {ExperimentCompareBase} from '../experiment-compare-base';
 import {ConfigurationItem} from '~/business-logic/model/tasks/configurationItem';
@@ -30,12 +30,12 @@ import {HideHashTitlePipe} from '@common/shared/pipes/hide-hash-title.pipe';
 import {HideHashPipe} from '@common/shared/pipes/hide-hash.pipe';
 import {PushPipe} from '@ngrx/component';
 import {MatIconModule} from '@angular/material/icon';
+import {InlineDiffComponent} from '@common/experiments-compare/dumbs/inline-diff/inline-diff.component';
 
 @Component({
   selector: 'sm-experiment-compare-details',
   templateUrl: './experiment-compare-details.component.html',
   styleUrls: ['../experiment-compare-base.component.scss', '../../cdk-drag.scss', './experiment-compare-details.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ExperimentCompareGeneralDataComponent,
     PortalComponent,
@@ -52,7 +52,8 @@ import {MatIconModule} from '@angular/material/icon';
     MatIconButton,
     HideHashTitlePipe,
     HideHashPipe,
-    PushPipe
+    PushPipe,
+    InlineDiffComponent
   ]
 })
 export class ExperimentCompareDetailsComponent extends ExperimentCompareBase implements OnInit, AfterViewInit {
@@ -86,6 +87,7 @@ export class ExperimentCompareDetailsComponent extends ExperimentCompareBase imp
       experiments = convertConfigurationFromExperiments(experiments, this.originalExperiments);
       experiments = convertNetworkDesignFromExperiments(experiments, this.originalExperiments);
       experiments = convertContainerScriptFromExperiments(experiments, this.originalExperiments);
+      experiments = convertUncommittedChangesFromExperiments(experiments, this.originalExperiments);
 
       this.resetComponentState(experiments);
       this.calculateTree(experiments);
@@ -97,7 +99,7 @@ export class ExperimentCompareDetailsComponent extends ExperimentCompareBase imp
     const mergedExperiment = getAllKeysEmptyObject(experiments);
     return experiments
       .reduce((acc, cur) => {
-        acc[cur.id] = this.buildExperimentTree(cur, this.baseExperiment, mergedExperiment, hasDataFeature);
+        (acc as Record<string, ExperimentCompareTreeSection>)[cur.id] = this.buildExperimentTree(cur, this.baseExperiment, mergedExperiment, hasDataFeature) as unknown as ExperimentCompareTreeSection;
 
         return acc;
       }, {} as ExperimentCompareTree);

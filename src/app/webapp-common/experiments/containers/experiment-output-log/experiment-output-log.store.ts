@@ -14,7 +14,7 @@ import {Store} from '@ngrx/store';
 import {viewEvents} from '@common/core/state/view.events';
 import {withViewBridge} from '@common/core/state/view.store';
 import {sortBy} from 'lodash-es';
-import {withDevtools} from '@angular-architects/ngrx-toolkit';
+import {withDevtools} from '@ngrx-toolkit/core';
 import {selectActiveWorkspace} from '@common/core/reducers/users-reducer';
 import {from, of} from 'rxjs';
 import {fromFetch} from 'rxjs/fetch';
@@ -27,6 +27,7 @@ export const experimentOutputLogEvents = eventGroup({
   events: {
     getLogs: type<{ id: string; direction: string; from?: number; refresh?: boolean }>(),
     resetLog: type<void>(),
+    setLogEmpty: type<void>(),
     downloadLog: type<{ id: string }>(),
     setLog: type<{ id: string; events: Log[]; total: number; direction: string; refresh: boolean }>(),
     setLoading: type<{ loading: boolean }>(),
@@ -64,7 +65,15 @@ export const ExperimentOutputLogStore = signalStore(
   withReducer(
     on(experimentOutputLogEvents.resetLog, () => ({
       ...initialState,
-      logFilter: null, // Ensure filter is also reset if needed, though initialState has it null
+      logFilter: null as string, // Ensure filter is also reset if needed, though initialState has it null
+    })),
+    // "this task has no log", as opposed to resetLog's "we don't know yet". The distinction is
+    // visible: `hasLog` is null for a null log, and the template then renders neither the log nor
+    // the NO LOG DATA placeholder, leaving the pane blank. Clearing `id` too means a response that
+    // was already in flight is dropped by setLog's guard below instead of repopulating the pane.
+    on(experimentOutputLogEvents.setLogEmpty, () => ({
+      ...initialState,
+      log: [] as Log[],
     })),
     on(experimentOutputLogEvents.getLogs, ({payload}) => ({loading: !payload.refresh, id: payload.id})),
     on(experimentOutputLogEvents.setLoading, ({payload}, state) => ({...state, loading: payload.loading})),

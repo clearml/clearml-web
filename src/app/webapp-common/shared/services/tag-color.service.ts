@@ -1,7 +1,7 @@
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {setTagColors, TagColor} from '../../core/actions/projects.actions';
 import {Store} from '@ngrx/store';
-import {selectTagColors, selectTagsColors} from '../../core/reducers/projects.reducer';
+import {selectTagsColors} from '../../core/reducers/projects.reducer';
 import {map} from 'rxjs/operators';
 
 
@@ -9,6 +9,8 @@ import {map} from 'rxjs/operators';
   providedIn: 'root'
 })
 export class TagColorService {
+  private store = inject(Store);
+
   public static predefined = [
     {foreground: 'white', background: '#803d3d'},
     {foreground: 'white', background: '#833e65'},
@@ -32,15 +34,14 @@ export class TagColorService {
     {foreground: 'white', background: '#434141'},
   ] as TagColor[];
 
-  private tagsColors: { [p: string]: TagColor };
-
-  constructor(private store: Store) {
-    store.select(selectTagsColors).subscribe(tagsColors => this.tagsColors = tagsColors);
-  }
+  private tagsColors = this.store.selectSignal(selectTagsColors);
 
   getColor(tag: string) {
-    return this.store.select(selectTagColors, {tag})
-      .pipe(map(tagColor => tagColor ? tagColor : this.calcColor(tag) ));
+    return this.store.select(selectTagsColors)
+      .pipe(
+        map(tags => tags[tag]),
+        map(tagColor => tagColor ? tagColor : this.calcColor(tag))
+      );
   }
 
   calcColor(tag: string) {
@@ -52,7 +53,7 @@ export class TagColorService {
 
   setColor(tag: string, colors: Partial<TagColor>) {
     if (!colors.background || !colors.foreground) {
-      const curr = this.tagsColors[tag] || this.calcColor(tag);
+      const curr = this.tagsColors()[tag] || this.calcColor(tag);
       this.store.dispatch(setTagColors({tag, colors: {
         background: colors.background || curr.background,
         foreground: colors.foreground || curr.foreground

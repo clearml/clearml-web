@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 import {TIME_FORMAT_STRING} from '@common/constants';
 import {ProjectCardComponent} from '@common/shared/ui-components/panel/project-card/project-card.component';
 import {CircleCounterComponent} from '@common/shared/ui-components/indicators/circle-counter/circle-counter.component';
@@ -20,7 +20,6 @@ import {PipelineCardMenuComponent} from '@common/pipelines/pipeline-card-menu/pi
     selector: 'sm-pipeline-card',
     templateUrl: './pipeline-card.component.html',
     styleUrls: ['./pipeline-card.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CircleCounterComponent,
     CardComponent,

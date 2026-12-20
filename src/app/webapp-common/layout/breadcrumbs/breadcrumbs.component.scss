@@ -44,7 +44,11 @@ span {
       white-space: nowrap;
       overflow: hidden;
       display: grid;
-      grid-template-columns: minmax(40px, 1fr) auto auto;
+      // only .name is always rendered; the id badge / badge / tag list are conditional.
+      // implicit columns keep the 8px gap from being reserved for absent children.
+      grid-template-columns: minmax(40px, 1fr);
+      grid-auto-flow: column;
+      grid-auto-columns: auto;
       align-items: center;
       grid-gap: 8px;
       .name {
@@ -194,6 +198,9 @@ span {
 }
 
 .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-left: 12px;
   background-color: var(--color-tertiary-fixed);
   color: var(--color-on-tertiary-fixed);
@@ -201,4 +208,11 @@ span {
   border-radius: 4px;
   font-size: 11px;
   text-transform: none;
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+    line-height: 14px;
+  }
 }

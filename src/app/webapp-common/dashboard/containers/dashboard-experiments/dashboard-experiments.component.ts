@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, input} from '@angular/core';
+import {Component, inject, input} from '@angular/core';
 import {Router} from '@angular/router';
 import {IRecentTask} from '../../common-dashboard.reducer';
 import {ITask} from '~/business-logic/model/al-task';
@@ -8,7 +8,6 @@ import {RecentExperimentTableComponent} from '@common/dashboard/dumb/recent-expe
   selector: 'sm-dashboard-experiments',
   templateUrl: './dashboard-experiments.component.html',
   styleUrls: ['./dashboard-experiments.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RecentExperimentTableComponent
   ]

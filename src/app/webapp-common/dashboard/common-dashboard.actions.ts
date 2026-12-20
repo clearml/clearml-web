@@ -22,3 +22,9 @@ export const setRecentReports = createAction(
   DASHBOARD_PREFIX + '[set recent reports]',
   props<{reports: IReport[]}>()
 );
+
+export const getRunningTasks = createAction(DASHBOARD_PREFIX + '[get running tasks]');
+export const setRunningTasks = createAction(
+  DASHBOARD_PREFIX + '[set running tasks]',
+  props<{tasks: IRecentTask[]}>()
+);

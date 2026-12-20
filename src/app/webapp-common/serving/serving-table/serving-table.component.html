@@ -10,7 +10,7 @@
     [columns]="tableCols()"
     [reorderableColumns]="reorderableColumns() && enableMultiSelect()"
     [scrollable]="true"
-    [columnsOrder]="colsOrder()"
+    [columnsOrder]="effectiveColsOrder()"
     [lazyLoading]="true"
     [selection]="selectedEndpoint()"
     [checkedItems]="selectedEndpoints()"
@@ -31,10 +31,10 @@
     (columnResized)="columnResized.emit($event)"
     (cardsCollapsedToggle)="cardsCollapsedChanged.emit()"
   >
-    <ng-template pTemplate="cardFilter">
+    <ng-template smTemplate="cardFilter">
       <sm-table-card-filter
         [options]="filtersOptions()"
-        [value]="filtersValues()"
+        [value]="$any(filtersValues())"
         [columns]="initialColumns"
         [filterMatch]="filtersMatch"
         fixedOptionsSubheader="System tags"
@@ -48,10 +48,10 @@
 
     <!--SORT FILTER TEMPLATE-->
 
-    <ng-template let-col pTemplate="sort-filter">
+    <ng-template let-col smTemplate="sort-filter">
       <sm-table-filter-sort
         [column]="col"
-        [value]="filtersValues()[col.id]"
+        [value]="$any(filtersValues())[col.id]"
         [searchValue]="searchValues[col.id]"
         [options]="filtersOptions()[col.id] | filter: searchValues[col.id]:'label'"
         [sortOrder]="tableSortFieldsObject()[col.id]"
@@ -68,10 +68,16 @@
 
     <ng-template let-col
                  let-endpoint="rowData"
-                 pTemplate="body">
+                 smTemplate="body">
       @switch (col.id) {
+        @case (endpointsTableColFields.status) {
+          <span class="status-badge" [class.loading]="endpoint?.loading" [smTooltip]="endpoint?.loading ? 'Loading' : 'Active'">
+            <span class="status-dot"></span>
+            <span class="status-text" data-id="endpointStatus">{{ endpoint?.loading ? 'Loading' : 'Active' }}</span>
+          </span>
+        }
         @case (endpointsTableColFields.name) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.endpoint">
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.endpoint" data-id="endpointName">
             {{ endpoint?.endpoint }}
           </span>
         }
@@ -80,61 +86,63 @@
           <!--        }-->
         @case (endpointsTableColFields.id) {
           <!--          <sm-id-badge [id]="endpoint.id" [short]="false"></sm-id-badge>-->
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.id">
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.id" data-id="endpointId">
             {{ endpoint?.id }}
           </span>
         }
         @case (endpointsTableColFields.modelName) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.model">
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.model" data-id="endpointModelName">
             {{ endpoint?.model }}
           </span>
         }
         @case (endpointsTableColFields.endpointURL) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.url">
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.url" data-id="endpointUrl">
             {{ endpoint?.url }}
           </span>
         }
         @case (endpointsTableColFields.instances) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.instances">
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.instances" data-id="endpointInstances">
             {{ endpoint?.instances | number }}
           </span>
         }
         @case (endpointsTableColFields.uptime) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.uptime_sec">
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.uptime_sec" data-id="endpointUptime">
             {{ endpoint?.uptime_sec | duration }}
           </span>
         }
         @case (endpointsLoadingTableColFields.age) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.age">
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.age" data-id="endpointAge">
             {{ endpoint?.age_sec | duration }}
           </span>
         }
         @case (endpointsLoadingTableColFields.inputSize) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.input_size">
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.input_size" data-id="endpointInputSize">
             {{ endpoint?.input_size | filesize : fileSizeConfigStorage }}
           </span>
         }
         @case (endpointsTableColFields.totalRequests) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.requests">
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.requests" data-id="endpointTotalRequests">
             {{ endpoint?.requests | number }}
           </span>
         }
         @case (endpointsTableColFields.rpm) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.requests_min">
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.requests_min" data-id="endpointRequestsPerMinute">
             {{ endpoint?.requests_min | number }}
           </span>
         }
         @case (endpointsTableColFields.latency) {
-          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.latency_ms">
-            {{ endpoint?.latency_ms }}ms
+          <span class="ellipsis" smShowTooltipIfEllipsis [smTooltip]="endpoint?.latency_ms" data-id="endpointLatency">
+            @if (endpoint?.latency_ms != null) {
+              {{ endpoint?.latency_ms }}ms
+            }
           </span>
         }
         @default {
           @if (col.type === 'metadata') {
             <span smShowTooltipIfEllipsis
-                  [smTooltip]="endpoint | colGetter: col">{{ endpoint | colGetter: col }}</span>
+                  [smTooltip]="endpoint | colGetter: col" data-id="endpointMetadataValue">{{ endpoint | colGetter: col }}</span>
           } @else {
-            <sm-hyper-param-metric-column [roundedMetricValue]="roundedMetricValues[col.id]"
+            <sm-hyper-param-metric-column [roundedMetricValue]="roundedMetricValues()[col.id]"
                                           [col]="col"
                                           [experiment]="endpoint"
                                           (expandClicked)="columnsWidthChanged($event)">
@@ -144,10 +152,10 @@
       }
     </ng-template>
 
-    <ng-template let-endpoint="rowData" let-selected="selected" pTemplate="card">
+    <ng-template let-endpoint="rowData" let-selected="selected" smTemplate="card">
       <sm-table-card
         [selected]="selected"
-        [cardName]="endpoint.endpoint"
+        [cardName]="tabType() === 'service' ? endpoint.model : endpoint.endpoint"
         [columns]="tableCols()"
         [rowData]="endpoint"
         [checked]="endpoints() | isRowSelected:endpoint"
@@ -158,12 +166,13 @@
         [noSelection]="true"
         [class.no-tags]="true"
       >
-        <span class="uptime ms-auto">Uptime: {{ endpoint.uptime_sec | duration }}</span>
-
+        @if (!endpoint.loading) {
+          <span class="uptime ms-auto" data-id="endpointCardUptime">Uptime: {{ endpoint.uptime_sec | duration }}</span>
+        }
       </sm-table-card>
       <ng-template #compactCol>
         @if (!cardsCollapsed()) {
-          <span class="model-name" [class.selected]="selected" animate.enter="enter" animate.leave="leaving">{{ endpoint.model }}</span>
+          <span class="model-name" [class.selected]="selected" animate.enter="enter" animate.leave="leaving" data-id="endpointCardName">{{ tabType() === 'service' ? endpoint.endpoint : endpoint.model }}</span>
         }
 
       </ng-template>
@@ -177,9 +186,9 @@
 <ng-template #noData let-noDataTop="noDataTop" let-minimizedView="minimizedView">
     <div class="no-output" [class.centered]="minimizedView" [style.top.px]="noDataTop">
       @if (hasActiveFilters()) {
-        <span>No matching results. <a class="link" (click)="clearTableFiltersAndSearch.emit(tableFilters())">Clear filters</a></span>
+        <span data-id="noMatchingResultsMessage">No matching results. <a class="link" (click)="clearTableFiltersAndSearch.emit(tableFilters())" data-id="clearFiltersLink">Clear filters</a></span>
       } @else {
-        <sm-serving-empty-state class="center-message"></sm-serving-empty-state>
+        <sm-serving-empty-state class="center-message" [type]="tabType()"></sm-serving-empty-state>
       }
     </div>
 </ng-template>
